@@ -650,6 +650,11 @@ body:has(dialog[open]) {
     max-width: 50%;
   }
 }
+@media (max-width: 759px) {
+  .hero p span {
+    display: block;
+  }
+}
 @media (max-width: 680px) {
   :root {
     --gap: 16px;
@@ -708,7 +713,7 @@ body:has(dialog[open]) {
     max-width: 67%;
   }
   .hero h1 {
-    font-size: 34px;
+    font-size: clamp(30px, 9.8vw, 34px);
   }
   .hero p {
     font-size: 14px;
@@ -933,11 +938,6 @@ input[type='range']::-moz-range-thumb {
 }
 .radar-values span {
   overflow-wrap: anywhere;
-}
-@media (max-width: 680px) {
-  .hero-content p {
-    max-width: 25ch;
-  }
 }
 .idle-indicator {
   display: flex;

@@ -16,6 +16,10 @@ All seven cards are complete. [Try the static demo](https://lixiaonan354-lang.gi
 - A fresh compiled service processed a real Chromium prototype. The two-minute loopback run exercised all three traffic phases, the terminal event, image readback and graceful shutdown. Compose configuration, non-root runtime, health, a fresh smoke run, exit code zero and a persistent report after restart were verified. The cloud build used a transient BuildKit CA mount for the environment's npm proxy.
 - The [benchmark record](docs/BENCHMARKS.md) separates measured frame pacing and HTTP samples from scenario data. A software WebGL test exercised context loss. Physical GPU and phone performance will vary.
 
+## Mobile presentation check
+
+The `checkpoint/card-final-mobile` follow-up keeps each translated tagline in two phrases through 759 CSS pixels. The desktop wording and the simulation are unchanged. The browser suite checks phrase count, line count and avatar separation for all three languages at seven widths, including both sides of the layout changes. An additional 54-case sweep from 320 to 1440 pixels found no collisions or horizontal overflow. Type checking, lint, formatting, all 62 tests, the production build, the offline artifact, the live smoke run and both demonstration scenarios passed.
+
 ## Maintaining the release
 
 Run `npm ci`, install Chromium, then run `npm run check`, `npm run test:smoke`, `npm run build:offline` and `npm run test:e2e`. CI packages the offline file and the Pages workflow publishes the current main revision after checks. Use the [walkthrough](docs/SHOWCASE_SCRIPT.md) for a one-minute presentation. No further relay card is pending.

@@ -67,7 +67,10 @@ export function Hero({
       </div>
       <div className="hero-content">
         <h1>{t('launch')}</h1>
-        <p>{t('tagline')}</p>
+        <p>
+          {t('taglineLead')}
+          <span>{t('taglineEnd')}</span>
+        </p>
         <button className="text-action" onClick={onExplore}>
           {t('explore')} <ArrowUpRight size={16} />
         </button>

@@ -37,3 +37,7 @@ A bounded fix list is derived from validated findings and measured thresholds. O
 Publish only the Vite client under the repository subpath. A live service identifies itself through the same-origin HTML or an explicit development configuration, so a static page never needs a failed API probe. The standalone file inlines the client. Heavy workspaces load on demand. WebGL 2 batches all stars in one point draw, with a bounded Canvas 2D path for software rendering or lost contexts. A shared animation policy suspends obscured surfaces and honors reduced motion.
 
 Keep the fix rules statically imported within the lazy demo module. A mixed static and dynamic import in the original production bundle could leave the rules uninitialized when the first mission was real. The fresh-process smoke test now runs an uploaded fixture before any demo and verifies redaction, screenshots and fixes. A single-origin, loopback-only Docker deployment keeps browser execution and SQLite separate from public hosting.
+
+## 008 · Split the tagline where each language pauses
+
+A fixed character width left one Chinese character on the second line and put the English sentence against an avatar at 681 pixels. Automatic balancing also split words in Japanese and Chinese. Let each translation choose two phrases and let CSS place them on separate lines below 760 pixels. The browser tests check the actual line count and the text and avatar rectangles on both sides of the breakpoints. This avoids a JavaScript resize listener and leaves the particle animation independent of layout.

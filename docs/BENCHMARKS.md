@@ -82,3 +82,7 @@ Sizes use Node's default `gzipSync` on each production asset. Initial assets are
 HTML, the favicon, protocol overhead and caching are excluded. The optional single-file build inlines assets and is larger than the initial route. The repository CI also tests a fresh compiled server without running a demo first, a nested static path, offline content, exports and a mobile reduced-motion tour.
 
 A repeat with the release bundle completed in 119.94 s, with 114 samples, 3,029 load requests, 34.0 peak QPS and 53 ms worst-window raw P95. It reproduced the five findings and six recommendations. The variation illustrates why this fixture is a regression check rather than a fixed-throughput target.
+
+## Mobile typography follow-up
+
+The same machine ran `npm run benchmark` after the small-screen line break change. The 10,000-point galaxy averaged 59.01, 59.50 and 60.00 frames/s in the three viewports above. The P95 frame interval was 16.7 ms in each. The portrait wave ranged from 59.26 to 59.75 frames/s. The chart averaged 59.26 frames/s. The initial JavaScript and CSS grew by 20 and 11 gzip bytes to 194,318 and 9,381 bytes. The measurements above remain the reference for the tagged 1.0.0 release.

@@ -62,6 +62,35 @@ const settle = (p) =>
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
   )
 
+async function checkLaunchpadCopy(p) {
+  for (const locale of ['zh-CN', 'ja-JP', 'en-US']) {
+    await p.locator('.tools select').selectOption(locale)
+    for (const width of [320, 390, 680, 681, 759, 760, 1380]) {
+      await p.setViewportSize({ width, height: 900 })
+      const copy = await p.locator('.hero p').evaluate(async (el) => {
+        await document.fonts.ready
+        const lineHeight = parseFloat(window.getComputedStyle(el).lineHeight)
+        const lines = Math.round(el.getBoundingClientRect().height / lineHeight)
+        const text = document.createRange()
+        text.selectNodeContents(el)
+        const rects = Array.from(text.getClientRects())
+        const overlap = Array.from(document.querySelectorAll('.hero-art .avatar')).some((face) => {
+          const f = face.getBoundingClientRect()
+          return (
+            f.width > 0 &&
+            rects.some(
+              (r) => r.left < f.right && r.right > f.left && r.top < f.bottom && r.bottom > f.top,
+            )
+          )
+        })
+        return { lines, phrases: el.innerText.split('\n').length, overlap }
+      })
+      const count = width <= 759 ? 2 : 1
+      assert.deepEqual(copy, { lines: count, phrases: count, overlap: false }, locale + ' at ' + width)
+    }
+  }
+}
+
 async function campus() {
   const p = await tab({ permissions: ['clipboard-read', 'clipboard-write'] })
   const el = (sel) => p.locator(sel)
@@ -70,6 +99,7 @@ async function campus() {
   assert.equal(await el('.brand img').evaluate((i) => i.naturalWidth > 0), true)
   assert.equal(await el('.scenario').count(), 2)
   await noOverflow(p)
+  await checkLaunchpadCopy(p)
   await p.setViewportSize({ width: 320, height: 790 })
   await el('.tools select').selectOption('ja-JP')
   await el('.tools button').last().click()
