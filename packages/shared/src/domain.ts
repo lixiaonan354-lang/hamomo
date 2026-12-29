@@ -136,6 +136,9 @@ export const LoadMetricsSchema = z.object({
   throughputKBps: value,
   bandwidthUtilizationPct: score,
   breaking: z.boolean(),
+  workers: z.int().nonnegative().optional(),
+  phase: z.enum(['warmup', 'steady', 'spike']).optional(),
+  modeledP95Ms: value.optional(),
 })
 export type LoadMetrics = z.infer<typeof LoadMetricsSchema>
 export const SocietyPostSchema = z.object({

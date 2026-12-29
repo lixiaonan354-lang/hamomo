@@ -1,3 +1,5 @@
+import { Telemetry } from './Chart'
+import { Filmstrip, Findings } from './Evidence'
 import { useMemo } from 'react'
 import {
   ArrowRight,
@@ -213,7 +215,19 @@ export function MissionControl({
           </p>
         ))}
       </GlassSurface>
-      <AlignmentPreview s={s} />
+      {s.stage === 'queued' || s.stage === 'aligning_crowd' ? (
+        <AlignmentPreview s={s} />
+      ) : (
+        <>
+          {(s.explorers.length > 0 || !finished) && <Filmstrip s={s} />}
+          <div className={s.metrics.length || !finished ? 'engineering-grid' : ''}>
+            {(s.metrics.length > 0 || !finished) && (
+              <Telemetry metrics={s.metrics} brokenAt={s.peak.brokenAt} />
+            )}
+            <Findings s={s} />
+          </div>
+        </>
+      )}
     </div>
   )
 }

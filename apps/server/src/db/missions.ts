@@ -5,6 +5,10 @@ export class MissionStore {
     db.exec(`CREATE TABLE IF NOT EXISTS missions (
  id TEXT PRIMARY KEY,created INTEGER NOT NULL,stage TEXT NOT NULL,body TEXT NOT NULL
  ) STRICT;
+ CREATE TABLE IF NOT EXISTS artifacts(
+ id TEXT PRIMARY KEY, mission TEXT NOT NULL REFERENCES missions(id) ON DELETE CASCADE, jpeg BLOB NOT NULL
+ ) STRICT;
+ CREATE INDEX IF NOT EXISTS artifact_mission ON artifacts(mission);
  CREATE INDEX IF NOT EXISTS mission_time ON missions(created DESC);`)
     // Transient secrets cannot be restored. Keep interrupted snapshots inspectable.
     for (const row of db
@@ -17,13 +21,31 @@ export class MissionStore {
   }
   put(snapshot: ReportSnapshot) {
     this.db
-      .prepare('INSERT OR REPLACE INTO missions VALUES(?,?,?,?)')
+      .prepare(
+        'INSERT INTO missions VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET stage=excluded.stage,body=excluded.body',
+      )
       .run(snapshot.id, snapshot.createdAt, snapshot.stage, JSON.stringify(snapshot))
   }
   trim() {
     this.db.exec(
       "DELETE FROM missions WHERE id IN (SELECT id FROM missions WHERE stage IN ('completed','cancelled','failed') ORDER BY created DESC LIMIT -1 OFFSET 30)",
     )
+  }
+  artifact(id: string, token: string) {
+    const data = this.db
+      .prepare('SELECT jpeg FROM artifacts WHERE mission=? AND id=?')
+      .get(id, token)?.jpeg
+    return data instanceof Uint8Array ? Buffer.from(data) : undefined
+  }
+  saveArtifact(id: string, key: string, bytes: Buffer) {
+    const total = Number(
+      this.db
+        .prepare('SELECT COALESCE(sum(length(jpeg)),0) AS bytes FROM artifacts WHERE mission=?')
+        .get(id)?.bytes,
+    )
+    if (bytes.length > 500000 || total + bytes.length > 5 * 1024 * 1024) return
+    this.db.prepare('INSERT INTO artifacts VALUES(?,?,?)').run(key, id, bytes)
+    return '/api/missions/' + id + '/artifacts/' + key
   }
   list() {
     const rows = this.db

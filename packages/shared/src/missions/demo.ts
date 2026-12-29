@@ -10,6 +10,7 @@ function sample(tick: number, shop: boolean): LoadMetrics {
   const errorRate = spike ? (shop ? 0.09 : 0.053) : 0.002 * (tick % 4)
   return {
     second: tick,
+    phase: spike ? 'spike' : tick < 5 ? 'warmup' : 'steady',
     activeVUs: Math.round(pressure * 1000),
     qps: Math.round(150 + pressure * 460 + 42 * Math.sin(tick * 2)),
     p95Ms,

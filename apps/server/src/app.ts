@@ -1,3 +1,4 @@
+import { realRunner } from './engines/runner'
 import { registerMissions } from './routes/missions'
 import { MissionService, type Runner } from './orchestrator/service'
 import { openDatabase } from './db/database'
@@ -34,6 +35,6 @@ export function buildApp(filename?: string, options: { runner?: Runner; demoMs?:
   const db = openDatabase(filename)
   app.addHook('onClose', async () => db.close())
   registerPersonas(app, db)
-  registerMissions(app, new MissionService(db, options.runner, options.demoMs))
+  registerMissions(app, new MissionService(db, options.runner ?? realRunner(), options.demoMs))
   return app
 }

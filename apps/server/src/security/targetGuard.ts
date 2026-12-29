@@ -138,6 +138,8 @@ export async function validateSubmission(input: Submission, resolver?: Resolver)
     })
     for (const endpoint of endpoints) {
       const dest = new URL(endpoint.path, url)
+      if (!demo && endpoint.method === 'POST' && (c.readOnly || !endpoint.sample))
+        throw new Rejected('postOptIn')
       if (dest.origin !== url.origin || (!target?.local && !demo && endpoint.method === 'POST'))
         throw new Rejected('publicLimits')
     }

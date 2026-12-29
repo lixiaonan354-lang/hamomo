@@ -68,3 +68,15 @@ it('requires known uploads with a matching signature and a safe name', async () 
   for (const name of ['../page.html', 'x.png', 'x.zip', 'unsafe.exe'])
     await expect(readUploads([{ name, base64 }])).rejects.toThrow()
 })
+it('serves HTML through the memory transport without access to network resources', async () => {
+  const { Transport } = await import('./transport')
+  const assets = await readUploads([
+    { name: 'study.html', base64: Buffer.from('<main>Study room</main>').toString('base64') },
+  ])
+  const transport = new Transport({ assets })
+  const signal = new AbortController().signal
+  expect((await transport.fetch(transport.url, { signal })).body.toString()).toContain('Study room')
+  await expect(transport.fetch(new URL('http://127.0.0.1:4100'), { signal })).rejects.toThrow(
+    'blockedTarget',
+  )
+})

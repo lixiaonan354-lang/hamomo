@@ -1,7 +1,7 @@
-# CARD-03 · Intake and orchestration
+# CARD-04 · Browser evidence and bandwidth
 
-Implemented all four intake modes, YAML/JSON and endpoint parsing, local source previews, guarded upload handling, session-only provider settings and a SQLite/SSE mission lifecycle. The two 15-second scenarios work server-side and in static builds. Live measurements wait for CARD-04 and return an explicit notice in this checkpoint.
+Live targets now run the Playwright explorer and bounded load worker pool. Uploaded files are served through an in-memory, same-origin intercept. The evidence API, model adapter, filmstrip and chart have been added. For development run npx playwright install chromium or set HAMOMO_CHROMIUM to a compatible executable.
 
-All four gates passed with 18 tests. Headless Chromium verified invalid inputs, authorization, both scenarios, cancellation, history and completion in local and connected modes. npm audit reported no known issues.
+All four checks passed with 28 tests. Controlled HTTP/DOM fixtures exercised 500 responses, slow responses, console and page errors, overflows, broken images, screenshots, cancellation, API samples, ZIP and screenshot prototypes. A full rapid run took 117.4 s with 106 ticks, peak 34.8 QPS, maximum interval P95 of 134 ms and a clean server exit. These are host-specific numbers. Malformed boundary examples are confined to the disposable fixture.
 
-Next is CARD-04 [H]. Attach a bounded real runner to the existing Job interface. Enforce the validated address and quotas for all browser and protocol requests, restrict API validation to controlled fixtures, capture evidence safely, and extend Mission Control. Do not persist the submission envelope.
+Next is CARD-05 [L]. Use the common telemetry snapshot and exact aligned cohort to stream synthetic reactions, experience metrics and the filterable plaza. Keep model predictions visibly separate from observed evidence.

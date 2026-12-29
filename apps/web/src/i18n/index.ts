@@ -1,3 +1,4 @@
+import { engineering } from './engineering'
 import { intake } from './intake'
 import { society } from './society'
 import { locales, type Locale } from '@hamomo/shared'
@@ -11,7 +12,7 @@ export const languageNames: Record<Locale, string> = {
   'zh-CN': '简体中文',
 }
 export const shortNames: Record<Locale, string> = { 'en-US': 'EN', 'ja-JP': '日本語', 'zh-CN': '中文' }
-export const catalog = { ...shell, ...society, ...intake } satisfies Record<
+export const catalog = { ...shell, ...society, ...intake, ...engineering } satisfies Record<
   string,
   readonly [string, string, string]
 >

@@ -5,7 +5,7 @@ import { ProfileSchema, type Profile } from '@hamomo/shared'
 export function openDatabase(filename = ':memory:') {
   if (filename !== ':memory:') mkdirSync(dirname(filename), { recursive: true, mode: 0o700 })
   const db = new DatabaseSync(filename)
-  db.exec(`PRAGMA journal_mode=WAL;
+  db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;
  PRAGMA busy_timeout=3000;
  CREATE TABLE IF NOT EXISTS cohorts (
   name TEXT PRIMARY KEY, profile TEXT NOT NULL, updated INTEGER NOT NULL

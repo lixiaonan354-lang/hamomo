@@ -306,6 +306,7 @@ export function Launchpad({ missions, profile, setProfile, advisor, inspect, his
                 }}
               />
             </label>
+            {!options.readOnly && <p className="error">{t('postNotice')}</p>}
             <label className="text-action cursor-pointer">
               {t('importSpec')}
               <input

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import {
   advance,
+  cleanUrl,
   align,
   isTerminal,
   makeReport,
@@ -22,6 +23,7 @@ export type Job = {
   emit: Emit
   signal: AbortSignal
   report: () => ReportSnapshot
+  artifact: (jpeg: Buffer) => string | undefined
 }
 export type Runner = (job: Job) => Promise<void>
 interface Active {
@@ -41,6 +43,9 @@ export class MissionService {
     private readonly demoMs = 15000,
   ) {
     this.store = new MissionStore(db)
+  }
+  artifact(id: string, token: string) {
+    return this.store.artifact(id, token)
   }
   list() {
     return this.store.list()
@@ -68,8 +73,7 @@ export class MissionService {
       const config = { ...input.config }
       if (config.mode === 'static') config.target = 'prototype'
       else {
-        const url = new URL(config.target)
-        config.target = url.origin + url.pathname.replace(/[a-zA-Z0-9_=-]{30,}/g, '[redacted]')
+        config.target = cleanUrl(config.target)
       }
       const id = randomUUID()
       const snapshot = makeReport(config, id)
@@ -109,7 +113,15 @@ export class MissionService {
         emit({ type: 'stage_change', stage: 'aligning_crowd' })
         const alignment = align(input.config.profile)
         if (!this.runner) throw new Rejected('liveUnavailable')
-        await this.runner({ input, validated, alignment, emit, signal, report: () => active.snapshot })
+        await this.runner({
+          input,
+          validated,
+          alignment,
+          emit,
+          signal,
+          report: () => active.snapshot,
+          artifact: (bytes) => this.store.saveArtifact(active.snapshot.id, randomUUID(), bytes),
+        })
         if (!isTerminal(active.snapshot.stage)) throw Error('incomplete')
       }
     } catch (error) {

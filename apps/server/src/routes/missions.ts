@@ -7,6 +7,18 @@ export function registerMissions(app: FastifyInstance, service: MissionService) 
   app.addHook('preClose', async () => {
     await service.close()
   })
+  app.get<{ Params: { id: string; token: string } }>(
+    '/api/missions/:id/artifacts/:token',
+    async (req, reply) => {
+      const bytes = service.artifact(req.params.id, req.params.token)
+      if (!bytes) return reply.code(404).send({ error: 'missingMission' })
+      return reply
+        .type('image/jpeg')
+        .header('X-Content-Type-Options', 'nosniff')
+        .header('Cross-Origin-Resource-Policy', 'same-origin')
+        .send(bytes)
+    },
+  )
   app.get('/api/missions', async () => service.list())
   app.post('/api/missions', { bodyLimit: 12 * 1024 * 1024 }, async (req, reply) => {
     const parsed = SubmissionSchema.safeParse(req.body)
