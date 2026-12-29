@@ -18,6 +18,6 @@
 
 ## Optimization
 
-| Card        | Tier | Scope                                                                                             | State | Commit                            | Annotated tag            |
-| ----------- | ---- | ------------------------------------------------------------------------------------------------- | ----- | --------------------------------- | ------------------------ |
-| OPT-PASS-V1 | H    | [Precise cohorts, local previews, evidence-based scoring, UX and stability](docs/OPTIMIZATION.md) | Done  | `checkpoint/opt-pass-v1^{commit}` | `checkpoint/opt-pass-v1` |
+| Card        | Tier | Scope                                                                                             | State | Commit                                     | Annotated tag            |
+| ----------- | ---- | ------------------------------------------------------------------------------------------------- | ----- | ------------------------------------------ | ------------------------ |
+| OPT-PASS-V1 | H    | [Precise cohorts, local previews, evidence-based scoring, UX and stability](docs/OPTIMIZATION.md) | Done  | `8b7bbe01478e983d7b95994ba841235d6edecfa1` | `checkpoint/opt-pass-v1` |
