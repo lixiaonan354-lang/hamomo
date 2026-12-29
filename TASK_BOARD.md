@@ -8,4 +8,4 @@
 | CARD-04    | H    | Real browser and bounded load measurements  | Done  | `00dead5a18426d9303a06df944c331a776634a5a` | `checkpoint/card-04`     |
 | CARD-05    | L    | Experience model, plaza and crowd portrait  | Done  | `0499d836e1b0ee97ebb0f5e9eb3e13a10c2c9208` | `checkpoint/card-05`     |
 | CARD-06    | H    | Verdict, fix advisor, simulator and exports | Done  | `651cff11af878065adb6896261d61fdd5fc148df` | `checkpoint/card-06`     |
-| CARD-FINAL | H    | Hardening, Docker, showcase and release     | Done  | `v1.0.0-hamomo-showcase^{commit}`          | `v1.0.0-hamomo-showcase` |
+| CARD-FINAL | H    | Hardening, Docker, showcase and release     | Done  | `b12b7346d6f1194b9790ad4006077a2092975a70` | `v1.0.0-hamomo-showcase` |
