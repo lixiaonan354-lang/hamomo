@@ -21,4 +21,4 @@
 | Card        | Tier | Scope                                                                                             | State | Commit                                     | Annotated tag            |
 | ----------- | ---- | ------------------------------------------------------------------------------------------------- | ----- | ------------------------------------------ | ------------------------ |
 | OPT-PASS-V1 | H    | [Precise cohorts, local previews, evidence-based scoring, UX and stability](docs/OPTIMIZATION.md) | Done  | `8b7bbe01478e983d7b95994ba841235d6edecfa1` | `checkpoint/opt-pass-v1` |
-| CARD-08     | H    | Precise mobile controls for 1–10,000 citizens and continuous starfield updates                    | Done  | `checkpoint/card-08^{commit}`              | `checkpoint/card-08`     |
+| CARD-08     | H    | Precise mobile controls for 1–10,000 citizens and continuous starfield updates                    | Done  | `7f3763a8d0462a284c46603becfb47eb3946d71c` | `checkpoint/card-08`     |
