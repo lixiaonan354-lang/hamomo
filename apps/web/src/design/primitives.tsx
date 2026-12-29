@@ -1,0 +1,126 @@
+import { motion, useReducedMotion } from 'framer-motion'
+import { X } from 'lucide-react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useCopy } from '../i18n'
+
+type SurfaceProps = { children: ReactNode; className?: string }
+export function GlassSurface({ children, className = '' }: SurfaceProps) {
+  return <section className={'glass ' + className}>{children}</section>
+}
+export function SpringCard({
+  children,
+  className = '',
+  onClick,
+}: { onClick: () => void } & SurfaceProps) {
+  const calm = useReducedMotion()
+  return (
+    <motion.button
+      className={'spring-card ' + className}
+      onClick={onClick}
+      whileHover={calm ? undefined : { y: -3 }}
+      whileTap={calm ? undefined : { scale: 0.98 }}
+      transition={{ type: 'spring', damping: 24, stiffness: 380 }}
+    >
+      {children}
+    </motion.button>
+  )
+}
+export function FluidTabs<T extends string>({
+  items,
+  value,
+  onChange,
+  label,
+  className = '',
+}: {
+  items: ReadonlyArray<{ value: T; label: ReactNode }>
+  value: T
+  onChange: (value: T) => void
+  label: string
+  className?: string
+}) {
+  const layout = useId()
+  const calm = useReducedMotion()
+  return (
+    <div className={'tabs ' + className} role="group" aria-label={label}>
+      {items.map((item) => (
+        <button
+          key={item.value}
+          type="button"
+          aria-pressed={item.value === value}
+          onClick={() => onChange(item.value)}
+        >
+          {item.value === value && (
+            <motion.span
+              aria-hidden
+              className="tab-highlight"
+              layoutId={layout}
+              transition={calm ? { duration: 0 } : { type: 'spring', stiffness: 440, damping: 37 }}
+            />
+          )}
+          <span className="tab-label">{item.label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+export function DynamicStatusPill({
+  children,
+  active = false,
+}: {
+  children?: ReactNode
+  active?: boolean
+}) {
+  const { t } = useCopy()
+  return (
+    <motion.div layout="size" className={'status-pill ' + (active ? 'active' : '')} role="status">
+      <span className="status-dot" />
+      {children ?? t('ready')}
+    </motion.div>
+  )
+}
+export function Dialog({
+  title,
+  children,
+  onClose,
+  drawer = false,
+  className = '',
+}: {
+  title: ReactNode
+  children: ReactNode
+  onClose: () => void
+  drawer?: boolean
+  className?: string
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const id = useId()
+  const { t } = useCopy()
+  useEffect(() => {
+    const element = ref.current
+    element?.showModal()
+    return () => element?.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className={'dialog ' + (drawer ? 'drawer ' : '') + className}
+      aria-labelledby={id}
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+      onClick={(e) => {
+        if (e.currentTarget === e.target) onClose()
+      }}
+    >
+      <div className="dialog-inner">
+        <div className="row spread dialog-head">
+          <h2 id={id}>{title}</h2>
+          <button className="icon-button" onClick={onClose} aria-label={t('close')}>
+            <X />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  )
+}

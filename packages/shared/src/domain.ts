@@ -1,0 +1,153 @@
+import { z } from 'zod'
+
+export const locales = ['en-US', 'zh-CN', 'ja-JP'] as const
+export type Locale = (typeof locales)[number]
+export const roles = [
+  'student',
+  'developer',
+  'manager',
+  'designer',
+  'operations',
+  'parent',
+  'freelancer',
+  'qa',
+  'buyer',
+  'access',
+  'creator',
+  'teacher',
+] as const
+export const aesthetics = ['minimal', 'vivid', 'dense', 'cozy', 'contrast', 'retro'] as const
+export const devices = ['ios', 'android', 'mac', 'windows', 'ipad'] as const
+export const networks = ['fiber', '5g', '4g', 'subway', 'delayed'] as const
+export const traits = [
+  'openness',
+  'conscientiousness',
+  'extraversion',
+  'agreeableness',
+  'neuroticism',
+] as const
+export const categories = ['saas', 'shop', 'education', 'community', 'ai', 'portfolio'] as const
+export const sensitivities = ['relaxed', 'standard', 'strict'] as const
+export const stages = [
+  'queued',
+  'aligning_crowd',
+  'exploring_ui',
+  'load_testing',
+  'simulating_society',
+  'generating_fixes',
+  'completed',
+  'cancelled',
+  'failed',
+] as const
+export const sentiments = ['delighted', 'constructive', 'frustrated', 'alert'] as const
+export type Role = (typeof roles)[number]
+export type Aesthetic = (typeof aesthetics)[number]
+export type Device = (typeof devices)[number]
+export type Network = (typeof networks)[number]
+export type LocaleText = Record<Locale, string>
+export type Stage = (typeof stages)[number]
+export type Sensitivity = (typeof sensitivities)[number]
+const score = z.number().min(0).max(100)
+const grade = z.int().min(1).max(10)
+const value = z.number().nonnegative()
+const text = z.string().trim().min(1).max(2048)
+
+export const CitizenPersonaSchema = z.object({
+  id: text,
+  name: text,
+  age: z.int().min(18).max(85),
+  region: z.int().nonnegative(),
+  cityTier: z.int().min(1).max(3),
+  role: z.enum(roles),
+  story: z.int().nonnegative(),
+  outlier: z.boolean(),
+  big5: z.record(z.enum(traits), score),
+  patienceSeconds: z.int().min(3).max(60),
+  techLiteracy: grade,
+  bugSensitivity: grade,
+  aestheticPreference: z.enum(aesthetics),
+  clutterTolerance: grade,
+  motionTolerance: grade,
+  device: z.enum(devices),
+  networkTier: z.enum(networks),
+  language: z.enum(locales),
+})
+export type CitizenPersona = z.infer<typeof CitizenPersonaSchema>
+export const ProfileSchema = z
+  .strictObject({
+    category: z.enum(categories),
+    minAge: z.int().min(18).max(85).default(18),
+    maxAge: z.int().min(18).max(85).default(85),
+    roles: z.array(z.enum(roles)).max(roles.length).default([]),
+    aesthetic: z.enum(aesthetics).optional(),
+    devices: z.array(z.enum(devices)).max(devices.length).default([]),
+    cohortSize: z.int().min(1000).max(10000).default(10000),
+    squadSize: z.int().min(5).max(20).default(8),
+  })
+  .refine((p) => p.minAge <= p.maxAge, { path: ['maxAge'], message: 'ageOrder' })
+export type Profile = z.infer<typeof ProfileSchema>
+export const GrayTestConfigSchema = z.strictObject({
+  mode: z.enum(['url', 'local', 'api', 'static']),
+  target: text,
+  profile: ProfileSchema,
+  duration: z.enum(['demo', 'rapid', 'standard', 'soak']),
+  sensitivity: z.enum(sensitivities),
+  mix: z.enum(['real', 'weak', 'spike']),
+  authorized: z.boolean().default(false),
+})
+export type GrayTestConfig = z.infer<typeof GrayTestConfigSchema>
+export const BugFindingSchema = z.object({
+  id: text,
+  kind: z.enum([
+    'javascript',
+    'http',
+    'overflow',
+    'image',
+    'accessibility',
+    'console',
+    'latency',
+    'friction',
+    'contrast',
+  ]),
+  detail: text,
+  url: text,
+  steps: z.array(text),
+  citizenId: text,
+  screenshot: z.string().optional(),
+  selector: z.string().optional(),
+  status: z.int().optional(),
+})
+export type BugFinding = z.infer<typeof BugFindingSchema>
+export const LoadMetricsSchema = z.object({
+  second: z.int().nonnegative(),
+  activeVUs: z.int().nonnegative(),
+  qps: value,
+  p50Ms: value,
+  p95Ms: value,
+  p99Ms: value,
+  errorRate: z.number().min(0).max(1),
+  throughputKBps: value,
+  bandwidthUtilizationPct: score,
+  breaking: z.boolean(),
+})
+export type LoadMetrics = z.infer<typeof LoadMetricsSchema>
+export const SocietyPostSchema = z.object({
+  id: text,
+  citizenId: text,
+  sentiment: z.enum(sentiments),
+  message: z.record(z.enum(locales), text),
+  agrees: z.int().nonnegative(),
+  parentId: z.string().optional(),
+  bugId: z.string().optional(),
+})
+export type SocietyPost = z.infer<typeof SocietyPostSchema>
+export const ReportSnapshotSchema = z.object({
+  id: text,
+  config: GrayTestConfigSchema,
+  stage: z.enum(stages),
+  createdAt: value,
+  bugs: z.array(BugFindingSchema),
+  metrics: z.array(LoadMetricsSchema),
+  posts: z.array(SocietyPostSchema),
+})
+export type ReportSnapshot = z.infer<typeof ReportSnapshotSchema>
