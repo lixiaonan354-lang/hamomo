@@ -1,0 +1,465 @@
+import { useRef, useState, type ReactNode } from 'react'
+import {
+  Braces,
+  ChevronRight,
+  Clock3,
+  CloudUpload,
+  Globe2,
+  History,
+  Image,
+  Layers,
+  Link2,
+  Laptop,
+  Play,
+  Rocket,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Users,
+  X,
+} from 'lucide-react'
+import {
+  categories,
+  durations,
+  modes,
+  parseSpec,
+  scenarioConfig,
+  scenarios,
+  SubmissionSchema,
+  type Advisor,
+  type GrayTestConfig,
+  type Profile,
+  type Submission,
+  type Upload,
+} from '@hamomo/shared'
+import { FluidTabs, GlassSurface, SpringCard } from '../../design/primitives'
+import { Avatar } from '../../design/Hero'
+import { Select, Slider } from '../../design/fields'
+import { useCopy, type MessageKey } from '../../i18n'
+import type { MissionState } from '../mission/useMissions'
+import { Advanced, initialOptions } from './Options'
+import './launchpad.css'
+
+type Props = {
+  missions: MissionState
+  profile: Profile
+  setProfile: (p: Profile) => void
+  advisor: Advisor
+  inspect: () => void
+  history: () => void
+  extra?: ReactNode
+}
+const icons = { url: Globe2, local: Laptop, api: Braces, static: Image }
+const examples = {
+  url: 'https://your-app.com',
+  local: 'http://localhost:3000',
+  api: 'http://localhost:3000',
+  static: '',
+}
+function asFile(file: File): Promise<Upload> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () =>
+      resolve({ name: file.name, base64: String(reader.result).split(',')[1] ?? '' })
+    reader.onerror = () => reject(Error('invalidUpload'))
+    reader.readAsDataURL(file)
+  })
+}
+function toUrl(v: string) {
+  try {
+    const url = new URL(/^(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(v) ? 'http://' + v : v)
+    if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) return url
+  } catch {
+    return
+  }
+}
+export function Launchpad({ missions, profile, setProfile, advisor, inspect, history, extra }: Props) {
+  const { t, locale } = useCopy()
+  const [mode, setMode] = useState<GrayTestConfig['mode']>('url')
+  const [urls, setUrls] = useState({ url: '', local: '', api: '', static: '' })
+  const [source, setSource] = useState('')
+  const [spec, setSpec] = useState('')
+  const [attachments, setAttachments] = useState<File[]>([])
+  const [drag, setDrag] = useState(false)
+  const [preset, setPreset] = useState<GrayTestConfig['duration']>()
+  const [hours, setHours] = useState(2)
+  const [authorized, authorize] = useState(false)
+  const [options, setOptions] = useState(initialOptions)
+  const [advanced, setAdvanced] = useState(false)
+  const [error, setError] = useState<MessageKey>()
+  const [validating, setValidating] = useState(false)
+  const file = useRef<HTMLInputElement>(null)
+  const url = toUrl(urls[mode].trim())
+  const remote = url && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+  const duration = preset ?? (missions.connected ? 'rapid' : 'demo')
+  const demo = duration === 'demo'
+  const busy = missions.sending || validating
+  const issue = error ?? missions.alert
+  const clear = () => {
+    setError(undefined)
+    missions.setAlert(undefined)
+  }
+  async function start(input: Submission) {
+    clear()
+    if (await missions.launch(input)) inspect()
+  }
+  async function submit() {
+    clear()
+    if (missions.active) return inspect()
+    if (mode !== 'static' && !url) return setError('invalidTarget')
+    if (mode === 'local' && remote) return setError('localOnly')
+    if (remote && !demo && !authorized) return setError('authorization')
+    if (mode === 'static' && !attachments.length) return setError('invalidUpload')
+    setValidating(true)
+    try {
+      if (mode === 'api') {
+        try {
+          await parseSpec(spec)
+        } catch {
+          return setError('invalidSpec')
+        }
+      }
+      const { focus, headers, ...params } = options
+      const input = SubmissionSchema.safeParse({
+        config: {
+          ...params,
+          mode,
+          profile,
+          target: url?.href ?? 'prototype',
+          duration,
+          authorized,
+          sensitivity: options.sensitivity,
+          soakHours: hours,
+        },
+        advisor: demo ? undefined : advisor,
+        focus: focus || undefined,
+        headers: headers.trim() && !demo ? JSON.parse(headers) : undefined,
+        source: mode === 'local' && source ? source : undefined,
+        spec: mode === 'api' ? spec : undefined,
+        files: mode === 'static' ? await Promise.all(attachments.map(asFile)) : undefined,
+      })
+      if (!input.success) return setError('invalidRequest')
+      await start(input.data)
+    } catch {
+      setError('invalidRequest')
+    } finally {
+      setValidating(false)
+    }
+  }
+  function choose(files: FileList | null) {
+    clear()
+    setDrag(false)
+    const items = Array.from(files ?? [])
+    if (!items.length) return
+    if (
+      items.length > 6 ||
+      items.some(
+        (f) =>
+          !f.size ||
+          !(
+            /\.(png|webp|jpe?g)$/i.test(f.name) ||
+            (items.length === 1 && /\.(html?|zip)$/i.test(f.name))
+          ),
+      ) ||
+      items.reduce((s, i) => s + i.size, 0) > 8 * 1024 * 1024
+    ) {
+      setAttachments([])
+      setError('invalidUpload')
+      return
+    }
+    setAttachments(items)
+  }
+  function changeMode(value: GrayTestConfig['mode']) {
+    clear()
+    setMode(value)
+    authorize(false)
+  }
+  const targetLabel = t(mode === 'local' ? 'localUrl' : mode === 'api' ? 'apiUrl' : 'targetUrl')
+  return (
+    <div className="intake-grid">
+      <GlassSurface className="studio panel">
+        <div className="row spread">
+          <h2>{t('newMission')}</h2>
+          <button className="text-action subtle" onClick={() => setAdvanced(true)}>
+            <SlidersHorizontal size={16} />
+            {t('advanced')}
+          </button>
+        </div>
+        <FluidTabs
+          label={t('mode')}
+          className="target-tabs"
+          items={modes.map((value) => {
+            const Icon = icons[value]
+            return {
+              value,
+              label: (
+                <>
+                  <Icon size={17} />
+                  {t(value)}
+                </>
+              ),
+            }
+          })}
+          value={mode}
+          onChange={changeMode}
+        />
+        {mode !== 'static' ? (
+          <label className="field">
+            {targetLabel}
+            <span className="select-wrap with-icon">
+              <Link2 size={17} />
+              <input
+                className="control"
+                inputMode="url"
+                spellCheck={false}
+                placeholder={examples[mode]}
+                value={urls[mode]}
+                onChange={(e) => {
+                  clear()
+                  authorize(false)
+                  setUrls({ ...urls, [mode]: e.target.value })
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !busy) void submit()
+                }}
+              />
+            </span>
+          </label>
+        ) : (
+          <div>
+            <button
+              className={'drop-area ' + (drag ? 'drag' : '')}
+              onClick={() => file.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault()
+                setDrag(true)
+              }}
+              onDragLeave={() => setDrag(false)}
+              onDrop={(e) => {
+                e.preventDefault()
+                choose(e.dataTransfer.files)
+              }}
+            >
+              <CloudUpload />
+              <strong>{t('drag')}</strong>
+              <small>{t('dragHint')}</small>
+            </button>
+            <input
+              ref={file}
+              aria-label={t('drag')}
+              type="file"
+              hidden
+              accept=".html,.htm,.zip,.png,.jpg,.jpeg,.webp"
+              multiple
+              onChange={(e) => {
+                choose(e.target.files)
+                e.target.value = ''
+              }}
+            />
+            {attachments.map((a, i) => (
+              <div key={i} className="row spread">
+                <small className="break-all">{a.name}</small>
+                <button
+                  className="icon-button"
+                  aria-label={t('clear')}
+                  onClick={() => setAttachments(attachments.filter((_, n) => n !== i))}
+                >
+                  <X />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {mode === 'local' && (
+          <div>
+            <label className="field">
+              {t('source')}
+              <input
+                className="control"
+                value={source}
+                placeholder="./my-app"
+                onChange={(e) => setSource(e.target.value)}
+              />
+            </label>
+            <small>{t('sourceInfo')}</small>
+            <code className="source-preview">
+              {/^https:\/\/(github|gitlab)\.com\/[\w.-]+\/[\w.-]+\/?$/.test(source)
+                ? 'git clone ' + source + ' app && cd app && '
+                : ''}
+              npm ci && npm run dev
+            </code>
+          </div>
+        )}
+        {mode === 'api' && (
+          <div>
+            <label className="field">
+              {t('spec')}
+              <textarea
+                rows={3}
+                className="control code"
+                value={spec}
+                maxLength={256000}
+                placeholder={'GET /products\nGET /categories'}
+                onChange={(e) => {
+                  setSpec(e.target.value)
+                  clear()
+                }}
+              />
+            </label>
+            <label className="text-action cursor-pointer">
+              {t('importSpec')}
+              <input
+                type="file"
+                accept=".json,.yaml,.yml"
+                hidden
+                onChange={async (e) => {
+                  const f = e.target.files?.[0]
+                  if (!f) return
+                  if (f.size > 256000) return setError('invalidSpec')
+                  setSpec(await f.text())
+                  clear()
+                }}
+              />
+            </label>
+          </div>
+        )}
+        {remote && !demo && mode !== 'local' && (
+          <div className="auth-box">
+            <label className="row">
+              <input
+                type="checkbox"
+                checked={authorized}
+                onChange={(e) => {
+                  authorize(e.target.checked)
+                  clear()
+                }}
+              />
+              {t('authConfirm')}
+            </label>
+            <small>{t('authInfo')}</small>
+          </div>
+        )}
+        <div className="form-grid">
+          <Select
+            icon={<Layers size={17} />}
+            label={t('category')}
+            value={profile.category}
+            values={categories}
+            format={(k) => t(k)}
+            onChange={(category) => setProfile({ ...profile, category, roles: [] })}
+          />
+          <Select
+            icon={<Clock3 size={17} />}
+            label={t('duration')}
+            value={duration}
+            values={durations}
+            format={(key) => t(key === 'standard' ? 'standardDuration' : key)}
+            onChange={(v) => {
+              setPreset(v)
+              clear()
+            }}
+          />
+        </div>
+        {duration === 'soak' && (
+          <Slider min={1} max={8} label={t('hours')} value={hours} onChange={setHours} />
+        )}
+        <div className="audience-row">
+          <Slider
+            label={t('audience')}
+            min={1000}
+            max={10000}
+            step={100}
+            value={profile.cohortSize}
+            display={
+              <span className="row">
+                <Users size={16} />
+                {profile.cohortSize.toLocaleString(locale)}
+              </span>
+            }
+            onChange={(cohortSize) => setProfile({ ...profile, cohortSize })}
+          />
+          <div className="row spread muted">
+            <span>1,000</span>
+            <span>10,000</span>
+          </div>
+        </div>
+        <div className="launch-actions">
+          {issue && (
+            <p className="error" role="alert">
+              {t(issue)}
+            </p>
+          )}
+          <button className="btn primary launch-btn" disabled={busy} onClick={() => void submit()}>
+            <Rocket size={18} />
+            {t(busy ? 'loading' : missions.active ? 'inspect' : demo ? 'startDemo' : 'launchNow')}
+          </button>
+          <p className="safety">
+            <ShieldCheck size={15} />
+            {demo
+              ? t(missions.connected ? 'demoOnly' : 'staticInfo')
+              : t(missions.connected ? 'privacy' : 'liveUnavailable')}
+          </p>
+        </div>
+      </GlassSurface>
+      <aside className="intake-rail stack">
+        <GlassSurface className="showcase panel">
+          <div className="row spread">
+            <h2 className="row">
+              <Sparkles size={20} />
+              {t('demoTitle')}
+            </h2>
+            <span className="duration-badge">
+              <Clock3 size={13} />
+              {t('seconds', { n: 15 })}
+            </span>
+          </div>
+          {scenarios.map((scenario) => (
+            <SpringCard
+              key={scenario}
+              className={'scenario ' + scenario}
+              onClick={() => {
+                if (!busy) void start({ config: scenarioConfig(scenario) })
+              }}
+            >
+              <strong>{t(scenario)}</strong>
+              <span>{t(scenario === 'campus' ? 'campusLine' : 'checkoutLine')}</span>
+              <b>
+                <Play size={11} fill="currentColor" />
+                {t('playDemo')}
+              </b>
+            </SpringCard>
+          ))}
+          {extra}
+        </GlassSurface>
+        <button className="history-link glass row spread" onClick={history}>
+          <span className="row">
+            <History size={18} />
+            {t('history')}
+          </span>
+          <span className="row">
+            {missions.history.length > 0 && <small>{missions.history.length}</small>}
+            <ChevronRight size={17} />
+          </span>
+        </button>
+      </aside>
+      {advanced && (
+        <Advanced
+          options={options}
+          profile={profile}
+          setOptions={setOptions}
+          setProfile={setProfile}
+          onClose={() => setAdvanced(false)}
+        />
+      )}
+    </div>
+  )
+}
+export function CrowdFaces() {
+  return (
+    <span aria-hidden className="crowd-faces">
+      {[3, 4, 1, 0].map((idx) => (
+        <Avatar key={idx} index={idx} size={24} />
+      ))}
+    </span>
+  )
+}

@@ -72,7 +72,14 @@ export function DynamicStatusPill({
 }) {
   const { t } = useCopy()
   return (
-    <motion.div layout="size" className={'status-pill ' + (active ? 'active' : '')} role="status">
+    <motion.div
+      layout="size"
+      initial={active ? { opacity: 0, scale: 0.9, y: -4 } : false}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+      className={'status-pill ' + (active ? 'active' : '')}
+      role="status"
+    >
       <span className="status-dot" />
       {children ?? t('ready')}
     </motion.div>

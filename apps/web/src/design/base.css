@@ -838,6 +838,7 @@ body:has(dialog[open]) {
   left: 13px;
   right: auto;
 }
+.select-wrap.with-icon input,
 .select-wrap.with-icon select,
 .search-box input {
   padding-left: 39px;

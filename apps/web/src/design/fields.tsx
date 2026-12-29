@@ -72,7 +72,7 @@ export function Slider({
         style={{
           background:
             'linear-gradient(90deg, var(--accent) ' +
-            (100 * (value - min)) / (max - min) +
+            (100 * (value - min)) / Math.max(1, max - min) +
             '%,var(--line) 0)',
         }}
       />

@@ -13,9 +13,12 @@
     "@fastify/cors": "^11.2.0",
     "@hamomo/shared": "*",
     "fastify": "^5.7.0",
+    "ipaddr.js": "^2.5.0",
+    "yauzl": "^3.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/yauzl": "^3.4.0",
     "esbuild": "^0.28.2",
     "tsx": "^4.21.0"
   }

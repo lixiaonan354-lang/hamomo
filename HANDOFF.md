@@ -1,7 +1,7 @@
-# CARD-02 · Synthetic society
+# CARD-03 · Intake and orchestration
 
-Both clients share the same 10,000 seeded citizens and audience ranking. The API stores cohort definitions in SQLite WAL and defaults to an in-memory database for tests. The web directory works offline, and the starfield animates with spring transitions. A named preset is saved to the server when connected and to local storage in the static app.
+Implemented all four intake modes, YAML/JSON and endpoint parsing, local source previews, guarded upload handling, session-only provider settings and a SQLite/SSE mission lifecycle. The two 15-second scenarios work server-side and in static builds. Live measurements wait for CARD-04 and return an explicit notice in this checkpoint.
 
-The four gates passed, including 10 tests. A local Node 24 generation took about 20 ms, with 1,478 outliers. Headless Chromium at 1380 × 930 measured about 58 fps over three grouping transitions. Pointer selection, ID filtering and Escape passed.
+All four gates passed with 18 tests. Headless Chromium verified invalid inputs, authorization, both scenarios, cancellation, history and completion in local and connected modes. npm audit reported no known issues.
 
-Next is CARD-03 [L]. Wire the launch studio into the shared profile, isolate transient secrets, validate targets and uploads, persist the mission state machine and stream events. Start from checkpoint/card-02.
+Next is CARD-04 [H]. Attach a bounded real runner to the existing Job interface. Enforce the validated address and quotas for all browser and protocol requests, restrict API validation to controlled fixtures, capture evidence safely, and extend Mission Control. Do not persist the submission envelope.

@@ -96,6 +96,11 @@ export const GrayTestConfigSchema = z.strictObject({
   sensitivity: z.enum(sensitivities),
   mix: z.enum(['real', 'weak', 'spike']),
   authorized: z.boolean().default(false),
+  scenario: z.enum(['campus', 'checkout']).optional(),
+  soakHours: z.int().min(1).max(8).default(2),
+  readOnly: z.boolean().default(true),
+  bandwidthMbps: z.number().min(0.25).max(100).default(10),
+  virtualUsers: z.int().min(100).max(10000).default(1000),
 })
 export type GrayTestConfig = z.infer<typeof GrayTestConfigSchema>
 export const BugFindingSchema = z.object({
@@ -143,6 +148,24 @@ export const SocietyPostSchema = z.object({
   bugId: z.string().optional(),
 })
 export type SocietyPost = z.infer<typeof SocietyPostSchema>
+export const ExplorerStepSchema = z.object({
+  citizenId: text,
+  action: z.enum(['navigate', 'inspect', 'scroll', 'click', 'fill', 'wait', 'audit', 'api']),
+  at: value,
+  detail: text.optional(),
+  screenshot: z.string().optional(),
+  timing: z.object({ ttfb: value, dom: value, lcp: value, bytes: value, load: value }).optional(),
+  ux: z
+    .object({
+      contrast: value,
+      unlabelled: value,
+      density: value,
+      clicks: value,
+      impression: z.string().max(1000).optional(),
+    })
+    .optional(),
+})
+export type ExplorerStep = z.infer<typeof ExplorerStepSchema>
 export const ReportSnapshotSchema = z.object({
   id: text,
   config: GrayTestConfigSchema,
@@ -151,5 +174,17 @@ export const ReportSnapshotSchema = z.object({
   bugs: z.array(BugFindingSchema),
   metrics: z.array(LoadMetricsSchema),
   posts: z.array(SocietyPostSchema),
+  explorers: z.array(ExplorerStepSchema),
+  progress: score,
+  notices: z.array(z.string()),
+  updatedAt: value,
+  peak: z.object({
+    qps: value,
+    p95Ms: value,
+    throughputKBps: value,
+    errorRate: value,
+    ticks: value,
+    brokenAt: value.optional(),
+  }),
 })
 export type ReportSnapshot = z.infer<typeof ReportSnapshotSchema>

@@ -1,3 +1,7 @@
+import { useMissions } from './features/mission/useMissions'
+import { HistoryDrawer, LivePill, MissionControl } from './features/mission/Control'
+import { Launchpad } from './features/launchpad/Launchpad'
+import { AISettings } from './features/launchpad/Options'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { MotionConfig } from 'framer-motion'
 import {
@@ -10,9 +14,18 @@ import {
   Orbit,
   Rocket,
   Settings,
+  History,
   Sun,
 } from 'lucide-react'
-import { locales, displayName, getCitizens, type CitizenPersona, type Locale } from '@hamomo/shared'
+import {
+  ProfileSchema,
+  type Advisor,
+  locales,
+  displayName,
+  getCitizens,
+  type CitizenPersona,
+  type Locale,
+} from '@hamomo/shared'
 import { Dialog, DynamicStatusPill, FluidTabs, GlassSurface } from './design/primitives'
 import { Hero } from './design/Hero'
 import { languageNames, preference, setLocale, shortNames, useCopy } from './i18n'
@@ -74,6 +87,11 @@ export function Empty({ page, navigate }: { page: Page; navigate: (page: Page) =
 }
 export function App() {
   const { t, locale } = useCopy()
+  const [profile, setProfile] = useState(() => ProfileSchema.parse({ category: 'saas' }))
+  const [advisor, setAdvisor] = useState<Advisor>({ provider: 'zero' })
+  const [history, setHistory] = useState(false)
+  const missions = useMissions()
+  const inspect = () => navigate('mission')
   const [person, setPerson] = useState<CitizenPersona>()
   const [page, setPage] = useState(currentPage)
   const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark')
@@ -148,7 +166,10 @@ export function App() {
           </div>
         </div>
       </header>
-      <main className="shell">
+      {missions.active && missions.snapshot && (
+        <LivePill s={missions.snapshot} inspect={inspect} stop={() => void missions.stop()} />
+      )}
+      <main className={'shell ' + (missions.active ? 'running' : '')}>
         {page === 'launch' ? (
           <Hero
             onExplore={() => navigate('society')}
@@ -170,16 +191,44 @@ export function App() {
         ) : (
           <div className="page-head">
             <h1>{t(page)}</h1>
+            {page === 'mission' && (
+              <button className="btn" onClick={() => setHistory(true)}>
+                <History size={16} />
+                {t('history')}
+              </button>
+            )}
           </div>
         )}
         <Suspense fallback={<p role="status">{t('loading')}</p>}>
-          {page === 'society' ? <Society /> : <Empty page={page} navigate={navigate} />}
+          {page === 'launch' ? (
+            <Launchpad
+              missions={missions}
+              profile={profile}
+              setProfile={setProfile}
+              advisor={advisor}
+              inspect={inspect}
+              history={() => setHistory(true)}
+            />
+          ) : page === 'society' ? (
+            <Society profile={profile} onChange={setProfile} />
+          ) : page === 'mission' && missions.snapshot ? (
+            <MissionControl
+              s={missions.snapshot}
+              stop={() => void missions.stop()}
+              review={() => navigate('verdict')}
+            />
+          ) : (
+            <Empty page={page} navigate={navigate} />
+          )}
         </Suspense>
         {person && <Dossier person={person} onClose={() => setPerson(undefined)} />}
         <div className="idle-indicator">
-          <DynamicStatusPill />
+          <DynamicStatusPill>{t(missions.connected ? 'ready' : 'sandbox')}</DynamicStatusPill>
         </div>
       </main>
+      {history && (
+        <HistoryDrawer missions={missions} onClose={() => setHistory(false)} inspect={inspect} />
+      )}
       {settings && (
         <Dialog title={t('settings')} onClose={() => setSettings(false)}>
           <div className="row spread">
@@ -198,6 +247,13 @@ export function App() {
             <span>{t('language')}</span>
             <LanguagePicker />
           </div>
+          <AISettings
+            advisor={advisor}
+            onSave={(v) => {
+              setAdvisor(v)
+              setSettings(false)
+            }}
+          />
         </Dialog>
       )}
     </MotionConfig>

@@ -1,0 +1,134 @@
+.history-row {
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 15px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.history-row:hover {
+  background: var(--accent-soft);
+}
+.history-row small {
+  display: block;
+  margin-top: 4px;
+}
+.history-row strong {
+  font-weight: 590;
+}
+.live-position {
+  position: sticky;
+  top: 9px;
+  z-index: 7;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  height: 0;
+}
+.live-position .status-pill.active {
+  pointer-events: auto;
+  position: relative;
+  left: auto;
+  top: 12px;
+  transform: none;
+  min-height: 46px;
+  white-space: nowrap;
+  gap: 16px;
+  font-size: 13px;
+  box-shadow: 0 6px 20px #17122c29;
+  border: 1px solid #ffffff20;
+}
+.live-position .status-pill.active > button:first-of-type {
+  gap: 15px;
+}
+.pill-stop {
+  color: #ffb3b3;
+}
+.mission-top {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.mission-top h2 {
+  margin-top: 11px;
+  overflow-wrap: anywhere;
+}
+.mission-top > .row:first-child > div {
+  min-width: 0;
+}
+.mission-top strong {
+  font-weight: 610;
+  font-size: 14px;
+}
+.progress-track {
+  background: var(--soft);
+  height: 7px;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.progress-track > span {
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #6743ee, #9271fc, #66c9ff);
+  transition: width 0.32s linear;
+}
+.stages {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+.stages li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.stages li > span {
+  font-size: 11px;
+  border: 1px solid var(--line);
+  min-width: 17px;
+  border-radius: 50%;
+  text-align: center;
+}
+.stages .done {
+  color: var(--green);
+}
+.stages .now {
+  color: var(--accent-ink);
+  font-weight: 620;
+}
+.spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 680px) {
+  .live-position {
+    top: 5px;
+  }
+  .live-position .status-pill.active {
+    font-size: 11px;
+    padding: 9px 12px;
+    gap: 9px;
+  }
+  .live-position .status-pill.active > button:first-of-type {
+    gap: 8px;
+  }
+  .live-position button > svg {
+    width: 30px;
+  }
+  .mission-top > .row:first-child {
+    gap: 16px;
+  }
+  .stages {
+    font-size: 12px;
+  }
+}
+.shell.running {
+  padding-top: 54px;
+}
