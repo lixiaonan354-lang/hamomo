@@ -20,6 +20,7 @@ export const society = {
   cohort: ['Cohort size', '人群规模', '対象人数'],
   alignAudience: ['Target audience', '目标人群', '対象ユーザー'],
   category: ['Product type', '产品类型', 'プロダクトの種類'],
+  general: ['General', '通用产品', '一般'],
   saas: ['SaaS tool', 'SaaS 工具', 'SaaS ツール'],
   shop: ['E-commerce', '电子商务', 'EC サイト'],
   education: ['Education', '校园教育', '教育'],

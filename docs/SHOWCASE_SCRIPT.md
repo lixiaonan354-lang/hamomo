@@ -19,6 +19,12 @@ Open the [static demo](https://lixiaonan354-lang.github.io/hamomo/) in a fresh b
 
 The built-in four-step Guided tour offers a shorter route through the same concepts. It waits for the presenter and advances through live stages as the demo runs. For a phone demonstration, use the [QR code](images/demo-qr.png).
 
+## Optional audience and evidence demonstration
+
+Choose **Try an example**, type `2357` in the audience field and press the up arrow. Open **Matched terms**, change one role manually, then turn **Auto apply** back on. Press `/` to search the directory. The selected count travels to the demo, while the scenario supplies its own fictional audience preferences. Use a fresh tab to start the 10,000-profile storyboard.
+
+In a local demonstration, upload a trusted HTML fixture and inspect **What was checked**. Point to the browser records and explain why a prototype has no release score. The optional [scoring walkthrough](SCORING.md) covers local interaction evidence, the load requirement, and how projections differ from measurements.
+
 ## Screenshot list
 
 Capture at 1440 × 930 after fonts load. Leave the browser chrome and cursor outside the frame and use only the fictional scenarios. These are application captures.

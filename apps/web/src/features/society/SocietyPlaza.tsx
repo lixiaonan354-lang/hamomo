@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ArrowUpRight,
   Bug,
@@ -98,7 +98,7 @@ function Post({
   const hue = (p.surnameIndex * 97 + p.nameIndex * 8) % 360
   const strongest = traits.reduce((max, key) => (p.big5[max] >= p.big5[key] ? max : key))
   return (
-    <div className={'post' + (post.parentId ? ' reply' : '')}>
+    <div id={'voice-' + post.id} tabIndex={-1} className={'post' + (post.parentId ? ' reply' : '')}>
       <div className="row post-head">
         <button className="row post-author" onClick={() => open(p)}>
           {post.parentId ? (
@@ -159,7 +159,9 @@ const allMoods = ['all', ...sentiments] as const
 export default function SocietyPlaza({
   s,
   review,
+  focusPost,
 }: {
+  focusPost?: string
   s: ReportSnapshot
   review?: (id: string) => void
 }) {
@@ -171,7 +173,21 @@ export default function SocietyPlaza({
   const [style, setStyle] = useState<Style>('all')
   const [device, setDevice] = useState<Device>('all')
   const [filter, setFilter] = useState(false)
-  const [limit, more] = useState(6)
+  const [limit, more] = useState(() => {
+    const hit = s.posts.find((p) => p.id === focusPost)
+    if (!hit) return 6
+    const index = s.posts.filter((p) => !p.parentId).findIndex((p) => p.id === (hit.parentId ?? hit.id))
+    return Math.max(6, index + 1)
+  })
+  useEffect(() => {
+    if (!focusPost) return
+    const frame = requestAnimationFrame(() => {
+      const post = document.getElementById('voice-' + focusPost)
+      post?.focus({ preventScroll: true })
+      post?.scrollIntoView?.({ block: 'center', behavior: 'instant' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [focusPost])
   const [view, switchTo] = useState<'voices' | 'insights'>('voices')
   const matches = (post: SocietyPost) => {
     const p = citizenById(post.citizenId)

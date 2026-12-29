@@ -35,6 +35,7 @@ async function checkEndpoints(job: Job, client: Transport) {
       step: {
         citizenId: p.id,
         action: 'api',
+        status,
         at: Date.now() - job.report().createdAt,
         detail: clean(job, detail + ' → ' + (status || 'ERR_CONNECTION')),
         timing: { ttfb: ms, load: ms, dom: 0, lcp: 0, bytes: response?.body.length ?? 0 },

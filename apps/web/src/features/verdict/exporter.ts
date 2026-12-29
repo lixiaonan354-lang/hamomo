@@ -18,6 +18,7 @@ import {
   type Sensitivity,
   type Reaction,
 } from '@hamomo/shared'
+import { browserRuns, browserRows, supportedPlans, scopeMessage } from './evidence'
 import { copyFor, planText } from './language'
 
 export type ExportOptions = {
@@ -60,17 +61,25 @@ function portrait(s: ReportSnapshot, locale: Locale) {
 // Whitelist measurements field by field. Raw settings, request bodies, images and model replies stay out.
 export function createReport({ s, plans, selected, mode, locale }: ExportOptions) {
   const t = copyFor(locale)
-  const baseline = simulate(s, plans, new Set(), mode)
-  const projection = simulate(s, plans, selected, mode)
-  const fmt = (value: ReturnType<typeof simulate>) => ({ ...value, label: t(value.status) })
+  const info = coverage(s)
+  const supported = supportedPlans(s, plans, info.scorable)
+  const baseline = simulate(s, supported, new Set(), mode)
+  const projection = info.scorable ? simulate(s, supported, selected, mode) : baseline
+  const fmt = (value: ReturnType<typeof simulate>) => ({
+    ...value,
+    label: t(value.status),
+    ...(value.status === 'insufficient'
+      ? { readiness: null, engineering: null, crowd: null, deductions: null, scores: null }
+      : {}),
+  })
   const name = s.config.scenario
     ? t(s.config.scenario)
     : s.config.mode === 'static'
       ? t('static')
       : cleanUrl(s.config.target)
-  const { peak, experience } = s
-  const style = bestStyle(s)
-  const info = coverage(s)
+  const { peak } = s
+  const experience = info.scorable ? s.experience : undefined
+  const style = experience ? bestStyle(s) : undefined
   const findings = s.bugs.map((b) => ({
     id: redact(b.id),
     kind: b.kind,
@@ -82,7 +91,7 @@ export function createReport({ s, plans, selected, mode, locale }: ExportOptions
     steps: b.steps.map((item) => redact(item)),
     citizenId: redact(b.citizenId),
   }))
-  const fixes = plans.map((p) => ({
+  const fixes = supported.map((p) => ({
     id: redact(p.id),
     bugId: p.bugId ? redact(p.bugId) : undefined,
     kind: p.kind,
@@ -95,20 +104,25 @@ export function createReport({ s, plans, selected, mode, locale }: ExportOptions
     context: redact(p.context),
     language: p.language,
     code: redact(p.code),
-    selected: selected.has(p.id),
-    quotes: linkedQuotes(s, p).map((q) => selectedQuote(q, locale)),
+    selected: info.scorable && selected.has(p.id),
+    quotes: info.scorable ? linkedQuotes(s, p).map((q) => selectedQuote(q, locale)) : [],
   }))
-  const all = s.posts.filter((p) => !p.parentId)
+  const all = s.posts.filter((p) => info.scorable && !p.parentId)
   const top = [...all].sort((a, b) => b.agrees - a.agrees).slice(0, 5)
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     language: locale,
     mission: {
       name,
       started: new Date(s.createdAt).toISOString(),
       type: t(s.config.duration === 'demo' ? 'simulated' : 'measured'),
       sensitivity: mode,
+      check: s.config.duration === 'demo' ? undefined : s.config.mode,
+      audienceSource: 'synthetic',
+      scoringBasis:
+        s.config.duration === 'demo' ? 'scenario' : info.scorable ? 'observed' : 'insufficient',
     },
+    browserRuns: browserRuns(s),
     verdict: { baseline: fmt(baseline), projection: fmt(projection), coverage: info },
     audience: {
       count: s.config.profile.cohortSize,
@@ -162,27 +176,78 @@ export function reportSections(r: Report) {
   const t = copyFor(language)
   const n = (v?: number, unit = '') => (v === undefined ? '—' : v.toLocaleString(language) + unit)
   const metric = (v: number | undefined, unit = '') => (c.hasTraffic ? n(v, unit) : '—')
-  const format = (v: typeof baseline) => v.label + ' · ' + v.readiness + '/100'
+  const format = (v: typeof baseline) =>
+    v.status === 'insufficient' ? v.label : v.label + ' · ' + v.readiness + '/100'
   type Section = {
-    id: 'launchReadiness' | 'telemetry' | 'testedPortrait' | 'expRadar' | 'projection'
+    id: 'launchReadiness' | 'browserLog' | 'telemetry' | 'testedPortrait' | 'expRadar' | 'projection'
     title: string
     rows: [string, string][]
   }
+  const rows: Section['rows'] = [
+    [t('approach'), c.scorable ? mission.type + ' · ' + t(mission.sensitivity) : mission.type],
+    [t('date'), new Date(mission.started).toLocaleString(language, { timeZone: 'UTC' }) + ' UTC'],
+  ]
   const result: Section[] = [
-    {
-      id: 'launchReadiness',
-      title: t('launchReadiness'),
-      rows: [
-        [t('approach'), mission.type + ' · ' + t(mission.sensitivity)],
-        [t('date'), new Date(mission.started).toLocaleString(language, { timeZone: 'UTC' }) + ' UTC'],
-        [t('baseline'), format(baseline)],
-        [t('engineeringHealth') + ' (50%)', baseline.engineering + '/100'],
-        [t('crowdVerdict') + ' (50%)', baseline.crowd + '/100'],
-        [t('openBlockers'), n(baseline.blockers)],
-        [t('issueList'), n(r.findings.length)],
-        [t(c.http ? 'passRate' : 'squadPass'), n(c.passRate, '%')],
+    { id: 'launchReadiness', title: t(c.scorable ? 'launchReadiness' : 'evidenceScope'), rows },
+  ]
+  if (mission.check) {
+    const api = mission.check === 'api'
+    rows.push(
+      [t(api ? 'apiCoverage' : 'browserCoverage'), n(c.completed) + ' / ' + n(c.attempts)],
+      [t('observedSteps'), n(c.steps) + (api ? '' : ' · ' + t('clickCount') + ' ' + n(c.clicks))],
+      [t('loadRange'), c.minLoad !== undefined ? n(c.minLoad) + '–' + n(c.maxLoad, ' ms') : '—'],
+    )
+    if (c.medianLoad !== undefined) rows.push([t('medianLoad'), n(c.medianLoad, ' ms')])
+    if (c.planned !== undefined && c.planned !== c.attempts) rows.push([t('squad'), n(c.planned)])
+    if (!api) {
+      rows.push([t('changedUI'), c.clicks ? n(c.changes) : '—'])
+      if (c.longestTaskMs !== undefined) rows.push([t('longest'), n(c.longestTaskMs, ' ms')])
+      if (c.maxLayoutShift !== undefined) rows.push([t('maxShift'), n(c.maxLayoutShift)])
+    }
+  }
+  rows.push([t('baseline'), format(baseline)])
+  if (c.scorable) {
+    rows.push(
+      [t('engineeringHealth') + ' (50%)', n(baseline.engineering ?? undefined, '/100')],
+      [
+        t(mission.check ? 'observedExperience' : 'crowdVerdict') + ' (50%)',
+        n(baseline.crowd ?? undefined, '/100'),
       ],
-    },
+    )
+  }
+  if (c.scorable || baseline.blockers) rows.push([t('openBlockers'), n(baseline.blockers)])
+  rows.push([t('issueList'), n(r.findings.length)])
+  if (c.passRate !== undefined) rows.push([t(c.http ? 'passRate' : 'squadPass'), n(c.passRate, '%')])
+  if (mission.check) {
+    if (!c.scorable) {
+      if (!c.hasTraffic) rows.push([t('telemetry'), t('noLoadRun')])
+      rows.push([t('noScore'), t(scopeMessage(mission.check, c))])
+      if (c.available && !r.findings.length) rows.push([t('checkList'), t('noMeasuredFindings')])
+      rows.push([t('forecastAudience'), n(a.count) + ' · ' + t('reportSetup')])
+    } else if (c.uxChecks && baseline.deductions) {
+      rows.push([t('evidenceScope'), t('measuredLimit')])
+      rows.push([
+        t('observedPenalty'),
+        Object.values(baseline.deductions)
+          .map((x) => n(Math.round(x * 10) / 10))
+          .join(' / '),
+      ])
+      for (const [label, v] of [
+        [t('checkSpeed'), c.uxChecks.timely],
+        [t('checkStable'), c.uxChecks.stable],
+        [t('checkTask'), c.uxChecks.responsive],
+        [t('checkClear'), c.uxChecks.clear],
+      ] as const)
+        rows.push([label, n(v) + ' / ' + n(c.completed)])
+    }
+    if (r.browserRuns.length)
+      result.splice(1, 0, {
+        id: 'browserLog',
+        title: t('browserLog'),
+        rows: browserRows(r.browserRuns, language),
+      })
+  }
+  const optional: Section[] = [
     {
       id: 'telemetry',
       title: t('telemetry'),
@@ -198,8 +263,9 @@ export function reportSections(r: Report) {
     },
     {
       id: 'testedPortrait',
-      title: t('testedPortrait'),
+      title: t(mission.check ? 'forecastAudience' : 'testedPortrait'),
       rows: [
+        ...(mission.check ? [[t('approach'), t('reportSetup')] as [string, string]] : []),
         [t('cohort'), n(a.count)],
         ...a.breakdown.map((d): [string, string] => [
           d.label,
@@ -209,7 +275,7 @@ export function reportSections(r: Report) {
     },
     {
       id: 'expRadar',
-      title: t('expRadar'),
+      title: t(mission.check ? 'forecastRadar' : 'expRadar'),
       rows: [
         ...axes.map((k): [string, string] => [t(k), n(a.scores?.[k])]),
         [t('modeledNps'), n(a.nps)],
@@ -219,7 +285,18 @@ export function reportSections(r: Report) {
       ],
     },
   ]
-  if (projection.applied)
+  for (const section of optional) {
+    if (mission.check) {
+      if (section.id === 'telemetry' && !c.hasTraffic) continue
+      if (section.id === 'testedPortrait' && !c.scorable) continue
+      if (section.id === 'expRadar') {
+        if (!a.scores) continue
+        section.rows.push([t('approach'), t('modeledOnly')])
+      }
+    }
+    result.push(section)
+  }
+  if (projection.applied && c.scorable)
     result.splice(1, 0, {
       id: 'projection',
       title: t('projection'),
@@ -255,9 +332,13 @@ export function markdown(r: Report) {
     )
   }
   if (r.verdict.coverage.limited) lines.push(t('incomplete'))
-  lines.push(t('methodology'), t('projectionHint'))
+  if (r.verdict.coverage.scorable)
+    lines.push(
+      t(r.mission.check ? 'rubric' : 'methodology'),
+      t(r.mission.check ? 'modeledOnly' : 'projectionHint'),
+    )
   if (r.verdict.projection.applied) lines.push(t('forecastNote'))
-  lines.push('## ' + t('roadmap'), t('reviewPatch'))
+  if (r.fixes.length) lines.push('## ' + t('roadmap'), t('reviewPatch'))
   for (const item of r.fixes) {
     const bug = r.findings.find((b) => b.id === item.bugId)
     lines.push(
@@ -275,7 +356,7 @@ export function markdown(r: Report) {
     for (const q of item.quotes) lines.push('> ' + inline(q.author + ' · ' + q.text))
     lines.push(item.check, block(item.code, item.language))
   }
-  lines.push('## ' + t('cohortQuotes'))
+  if (r.quotes.length) lines.push('## ' + t(r.mission.check ? 'forecastQuotes' : 'cohortQuotes'))
   for (const q of r.quotes) lines.push('> ' + inline(q.author + ' · ' + q.text))
   return lines.join('\n\n') + '\n'
 }

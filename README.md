@@ -29,11 +29,23 @@ The public demo runs entirely in the browser. It uses labeled, synthetic telemet
 
 <br clear="right">
 
+## Choose the audience before starting
+
+[Audience preview](docs/images/audience-zh.jpg) · [Optimization audit in Chinese](docs/OPTIMIZATION.md)
+
+1. Try **Campus timetable for students and teachers on mobile** on the Launchpad. The preview shows a category, roles, devices and the number of matching roles in the selected cohort. Expand **Matched terms** to inspect the evidence.
+2. Enter `2357` and use `+`, `−` or the arrow keys to adjust one person at a time. Values from 1 to 10,000 are valid. Paste grouped or full-width digits. Press `Esc` to discard an invalid draft. The two demo cards keep the chosen count and use their own fictional scenario profiles.
+3. Use **Edit audience** to change roles, devices and age. Manual edits take precedence until you turn **Auto apply** back on. These are ranking preferences. Additional profiles fill the requested size when the matching group is smaller.
+
+The preview uses a fixed English, Chinese and Japanese vocabulary and leaves uncertain categories open. It can inspect a description, a URL host and path, an HTML or ZIP entry point, or supported API definitions locally. Image previews use filenames and thumbnails only. In the local edition, **Read page once** optionally requests a single inert HTML preview. A public URL requires authorization first. Client-rendered content may need a short product description.
+
 ## What does the score mean?
 
 A green HTTP response can hide a checkout button that is off the screen on a phone. A spike in latency can matter more to commuters than to a team testing on fiber. Hamomo gathers engineering evidence, estimates which groups may struggle, and shows how those estimates change under a proposed fix.
 
-Engineering health and projected audience experience each account for half of the readiness score. Unresolved blockers can still prevent a release. The baseline stays visible while you test a hypothesis. Confirm it by fixing the product, testing again and speaking to actual users.
+Check the browser log first. Eight successful page loads with zero clicks and no load samples establish only what happened during those visits. Public, read-only, API-only, static and incomplete runs withhold a release score. Their exports omit speculative scores, projected funnels and modeled reactions.
+
+For qualified interactive loopback missions, engineering and measured browser checks count equally. The sender, aesthetic preferences, simulated votes and optional AI advice have no direct scoring weight. Demo scores remain illustrative. A simulated fix preserves the measured baseline. See the [evidence requirements and scoring rules](docs/SCORING.md).
 
 ## Run the full stack
 
@@ -68,13 +80,13 @@ flowchart TD
     S --> M["Mission Control"]
 ```
 
-| Layer   | Observable output                                                                              | Limits                                                                                               |
-| ------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Browser | Steps, console exceptions, failed requests, accessibility signals and viewport screenshots     | 5–20 personas selected per squad. Up to three concurrent local contexts or one public context.       |
-| HTTP    | Requests, failures, QPS, latency percentiles, transfer rate, warm-up, steady and spike phases  | 100–10,000 virtual users describe the demand curve. Real workers and requests are capped separately. |
-| Society | Seeded profiles, group comparisons, projected NPS, five experience axes and threaded reactions | Predictions from the recorded signals. No human panel or observed retention is implied.              |
+| Layer   | Observable output                                                                              | Limits                                                                                                     |
+| ------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Browser | Steps, console exceptions, failed requests, accessibility signals and viewport screenshots     | 1–20 browser profiles, capped by cohort size. Up to three concurrent local contexts or one public context. |
+| HTTP    | Requests, failures, QPS, latency percentiles, transfer rate, warm-up, steady and spike phases  | 1–10,000 virtual users describe the demand curve. Real workers and requests are capped separately.         |
+| Society | Seeded profiles, group comparisons, projected NPS, five experience axes and threaded reactions | Predictions from the recorded signals. No human panel or observed retention is implied.                    |
 
-The live edition supports a two-minute Rapid Pulse, a 15-minute standard run and a bounded local soak. Budgets, cancellation and failure protection can end a phase early. Static uploads have no network load phase. The 15-second sandbox accelerates twenty illustrative samples.
+Loopback targets support a two-minute Rapid Pulse, a 15-minute standard run and a bounded local soak. Budgets, cancellation and failure protection can end a phase early. Public checks and static uploads skip the load phase. The 15-second sandbox accelerates twenty illustrative samples.
 
 ## Gallery
 
@@ -88,18 +100,18 @@ The live edition supports a two-minute Rapid Pulse, a 15-minute standard run and
 
 The starfield batches points in WebGL 2 and falls back to a CPU renderer when needed. Motion respects the operating system's reduced-motion setting. The English, Simplified Chinese and Japanese UI can change mid-run. Report language is independent.
 
-Use `1`–`4` for the four workspaces, `T` for theme, `H` for mission history, `?` for shortcuts and `Esc` to close a dialog. You can also search for a citizen by name or ID instead of selecting a moving point.
+Use `1`–`4` for the four workspaces, `T` for theme, `H` for mission history, `?` for shortcuts and `Esc` to close a dialog. Press `/` to focus citizen search by name or ID. Filters persist, search text stays in memory. Open a linked discussion from a recommendation and return without losing the selected simulated fixes.
 
 ## Performance
 
 | Measurement                  | Linux x64, Chromium 156                             |
 | ---------------------------- | --------------------------------------------------- |
-| Generate 10,000 profiles     | 13.72 ms median, 35.85 ms P95                       |
-| Align Campus AI              | 7.36 ms median                                      |
-| 10k galaxy during regrouping | 58.76–60.00 frames/s across three emulated displays |
-| Live chart                   | 59.75 frames/s, 16.8 ms P95 frame interval          |
-| Two-minute local run         | 3,063 load requests, 34.3 peak QPS                  |
-| Initial JavaScript and CSS   | 189.7 KiB and 9.2 KiB, gzip                         |
+| Generate 10,000 profiles     | 10.13 ms median, 67.59 ms P95                       |
+| Align Campus AI              | 4.52 ms median                                      |
+| 10k galaxy during regrouping | 58.76–59.51 frames/s across three emulated displays |
+| Live chart                   | 59.01 frames/s, 16.8 ms P95 frame interval          |
+| Two-minute local run         | 3,010 load requests, 34.0 peak QPS                  |
+| Initial JavaScript and CSS   | 200.6 KiB and 10.1 KiB, gzip                        |
 
 Measurements and reproduction instructions are in [Benchmarks](docs/BENCHMARKS.md). Frame rates vary by device, browser and power mode.
 
@@ -107,7 +119,7 @@ Measurements and reproduction instructions are in [Benchmarks](docs/BENCHMARKS.m
 
 Use only trusted, disposable targets you own or have permission to test. Keep the live edition on loopback. It is a single-operator tool with no multi-user authentication. Public hosting should contain only the static demo.
 
-- Public testing requires an ownership declaration. Only default HTTP(S) ports, same-origin reads, one in-flight request, one request per second and 45 requests total are allowed. No custom headers, POST or soak runs.
+- Public testing requires an ownership declaration. Only default HTTP(S) ports, same-origin reads, one in-flight request, one request per second and 45 requests total are allowed. No custom headers, POST, load phase or soak runs. An explicitly requested one-page preview is separate from the mission budget.
 - DNS answers are checked before a connection is pinned. Private network ranges, metadata endpoints and redirects are excluded. Explicit loopback targets have a separate policy and a shared ceiling of eight HTTP workers and 36 starts per second.
 - API checks use supplied GET or HEAD operations. A sample JSON POST runs once only on loopback with read-only mode disabled. Samples are excluded from the load phase. Malformed inputs are tested against in-process fixtures only.
 - The default advisor runs locally. Optional OpenAI, Gemini, Anthropic and local Ollama adapters receive selected categorical and numeric signals only when configured for live runs. Never enter production credentials. Inspect logs, screenshots and exported snippets before sharing.

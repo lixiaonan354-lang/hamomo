@@ -7,7 +7,6 @@ export const showcase = {
   ],
   liveShowcase: ['Hamomo Live Showcase Sandbox', '灰模互动演示沙盒', 'Hamomo ライブデモ環境'],
   playShowcase: ['Launch demo', '演示灰测', 'デモ開始'],
-  runShowcase: ['Launch showcase gray-test', '启动演示灰测', 'デモテストを開始'],
   tour: ['Guided tour', '新手导览', 'ガイドツアー'],
   oneMinute: ['60 s', '60 秒', '60 秒'],
   tourClose: ['Exit tour', '退出导览', 'ツアーを終了'],

@@ -65,7 +65,7 @@ export function Starfield({ mode, selected, onPick }: Props) {
         onClick={(e) => {
           if (!onPick) return
           cancelAnimationFrame(pointer.current)
-          const item = hover ?? find(e.clientX, e.clientY)
+          const item = find(e.clientX, e.clientY)
           if (item) {
             engine.current?.leave()
             setHover(undefined)

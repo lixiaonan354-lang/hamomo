@@ -1,4 +1,12 @@
 export const intake = {
+  countPlus: ['Increase {{label}} by one', '{{label}}加一', '{{label}}を1増やす'],
+  countMinus: ['Decrease {{label}} by one', '{{label}}减一', '{{label}}を1減らす'],
+  countSlider: ['Adjust {{label}}', '拖动调整{{label}}', '{{label}}を調整'],
+  countInvalid: [
+    'Enter a whole number from 1 to {{limit}}.',
+    '请输入 1 到 {{limit}} 的整数。',
+    '1〜{{limit}}の整数を入力してください。',
+  ],
   privacy: [
     'Only test products you own or have permission to test.',
     '仅测试你拥有或已获得测试许可的产品。',
@@ -42,9 +50,9 @@ export const intake = {
     'この対象を所有しているか、明示的なテスト許可があります。',
   ],
   authInfo: [
-    'Public sites are limited to read-only requests, 1 per second and 45 per mission.',
-    '公网只读，每秒 1 次，每场最多 45 次。',
-    '公開サイトは読み取り専用、毎秒1件、合計45件まで。',
+    'Read only on public sites. No load test. At most 1 request/s and 45 per mission.',
+    '公网仅做只读检查，不压测。每秒最多 1 次，每场最多 45 次。',
+    '公開サイトは読み取り専用。負荷試験なし。毎秒1件、合計45件まで。',
   ],
   duration: ['Test duration', '测试时长', 'テスト時間'],
   demo: ['Instant demo · 15s', '即时演示 · 15 秒', 'デモ · 15秒'],

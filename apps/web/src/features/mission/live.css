@@ -75,3 +75,10 @@
 .shell.running {
   padding-top: 54px;
 }
+
+.stream-retry {
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  margin-bottom: var(--gap);
+  font-size: 14px;
+}

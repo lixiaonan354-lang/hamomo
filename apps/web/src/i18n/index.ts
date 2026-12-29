@@ -1,3 +1,4 @@
+import { analysis } from './analysis'
 import { showcase } from './showcase'
 import { plaza } from './plaza'
 import { engineering } from './engineering'
@@ -15,6 +16,7 @@ export const languageNames: Record<Locale, string> = {
 }
 export const shortNames: Record<Locale, string> = { 'en-US': 'EN', 'ja-JP': '日本語', 'zh-CN': '中文' }
 export const catalog = {
+  ...analysis,
   ...showcase,
   ...shell,
   ...society,

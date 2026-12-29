@@ -2,7 +2,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
 import { availableParallelism, arch, platform } from 'node:os'
 import assert from 'node:assert/strict'
-import { generateCitizens, align, scenarioConfig } from '@hamomo/shared'
+import { generateCitizens, align, scenarioConfig, rankAudience, ProfileSchema } from '@hamomo/shared'
 import { openShowcase } from './browser.mjs'
 import { localLoad } from './local-load.mjs'
 
@@ -28,6 +28,30 @@ const { value: pool, ...generation } = time(() => generateCitizens())
 const profile = scenarioConfig('campus').profile
 const { value: chosen, ...alignment } = time(() => align(profile, pool))
 assert.equal(chosen.societyCohort.length, 10000)
+// The Society directory used to call align() on each count edit. Measure
+// the list operation separately from DOM, Canvas, filtering and first ranking.
+function resizeAudience() {
+  const profile = ProfileSchema.parse({ category: 'education' })
+  const ranked = rankAudience(profile, pool)
+  const times = []
+  let sizeSum = 0
+  for (let j = -4; j < 120; j++) {
+    const size = 1000 + (((j + 4) * 719) % 9001)
+    const begin = performance.now()
+    const selected = ranked.slice(0, size)
+    const elapsed = performance.now() - begin
+    assert.equal(selected.length, size)
+    sizeSum += selected.length
+    if (j >= 0) times.push(elapsed)
+  }
+  return {
+    samples: times.length,
+    medianUs: round(1000 * quantile(times, 0.5)),
+    p95Us: round(1000 * quantile(times, 0.95)),
+    sizeSum,
+  }
+}
+const resize = resizeAudience()
 async function measureBundle() {
   const directory = 'apps/web/dist/'
   const files = await readdir(directory + 'assets/')
@@ -130,7 +154,9 @@ try {
     os: platform() + ' ' + arch(),
     parallelism: availableParallelism(),
   }
-  console.log(JSON.stringify({ environment, generation, alignment, bytes: await measureBundle() }))
+  console.log(
+    JSON.stringify({ environment, generation, alignment, resize, bytes: await measureBundle() }),
+  )
   for (const [width, height, dpr] of [
     [1380, 930, 1],
     [1380, 930, 2],

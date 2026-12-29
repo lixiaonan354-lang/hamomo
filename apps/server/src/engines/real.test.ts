@@ -5,6 +5,8 @@ import { beforeAll, afterAll, expect, it, vi } from 'vitest'
 import {
   advance,
   align,
+  coverage,
+  simulate,
   makeReport,
   scenarioConfig,
   ReportSnapshotSchema,
@@ -22,6 +24,13 @@ import { extractReply, providerRequest } from '../services/advisor'
 let origin = ''
 let foreign = 0
 const fixture = createServer((req, res) => {
+  if (req.url === '/controls') {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8')
+    res.end(
+      '<!doctype html><main><details><summary>More details</summary><p>Ready</p></details><input hidden><div style="display:none"><button></button><span style="color:#eee;background:#eee">Invisible</span></div><label>Name<input type="text"></label><button type="button" aria-label="Tools"></button><img alt="" hidden></main>',
+    )
+    return
+  }
   if (req.url === '/err') {
     res.statusCode = 500
     res.end('Oops')
@@ -139,6 +148,7 @@ it('collects real browser evidence, streams a connected mission and protects ima
     expect(report.explorers.some((step) => step.action === 'fill')).toBe(true)
     expect(report.explorers.some((step) => step.action === 'click')).toBe(true)
     expect(foreign).toBe(0)
+    expect(coverage(report)).toMatchObject({ scorable: false, changes: 0 })
     const link = report.bugs.find((b) => b.screenshot)?.screenshot
     expect(link).toBeTruthy()
     const image = await app.inject(link!)
@@ -277,3 +287,47 @@ it('requests one optional model draft using only safe signals and falls back loc
     vi.unstubAllGlobals()
   }
 })
+
+it('never starts a load worker for a public target', async () => {
+  const { job, client } = await jobOf()
+  const target = job.validated.target!
+  target.local = false
+  const before = client.remaining
+  await loadSwarm(job, client, 1)
+  expect(client.remaining).toBe(before)
+  expect(job.report().notices).toContain('publicReadOnly')
+  expect(job.report().metrics).toHaveLength(0)
+})
+
+it('measures a local disclosure change, skips hidden controls and separates the forecast from real browser observations', async () => {
+  const data = input()
+  data.config.mode = 'local'
+  data.config.target = origin + '/controls'
+  data.config.profile = { ...data.config.profile, squadSize: 2, cohortSize: 3 }
+  const app = buildApp(undefined, { runner: realRunner({ loadSeconds: 2 }) })
+  try {
+    const created = await app.inject({ url: '/api/missions', method: 'POST', payload: data })
+    expect(created.statusCode).toBe(202)
+    const id = created.json<ReportSnapshot>().id
+    await app.inject('/api/missions/' + id + '/stream')
+    const response = await app.inject('/api/missions/' + id)
+    const report = ReportSnapshotSchema.parse(response.json())
+    expect(report.stage).toBe('completed')
+    expect(report.bugs).toEqual([])
+    expect(coverage(report)).toMatchObject({
+      scorable: true,
+      completed: 2,
+      changes: 2,
+      clicks: 2,
+      uxChecks: { changed: 2, clear: 2 },
+    })
+    const result = simulate(report, report.plans!, new Set())
+    delete report.experience
+    expect(simulate(report, report.plans!, new Set())).toMatchObject({
+      readiness: result.readiness,
+      status: result.status,
+    })
+  } finally {
+    await app.close()
+  }
+}, 30000)

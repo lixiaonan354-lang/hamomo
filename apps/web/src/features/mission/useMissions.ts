@@ -35,9 +35,14 @@ export function rowOf(s: ReportSnapshot): MissionRow {
 }
 function stored(): ReportSnapshot[] {
   try {
-    return ReportSnapshotSchema.array()
-      .parse(JSON.parse(preference('history') ?? '[]'))
-      .slice(0, 5)
+    const records: unknown = JSON.parse(preference('history') ?? '[]')
+    if (!Array.isArray(records)) return []
+    return records.slice(0, 5).flatMap((row) => {
+      const result = ReportSnapshotSchema.safeParse(row)
+      return result.success && result.data.id.startsWith('demo-') && isTerminal(result.data.stage)
+        ? [result.data]
+        : []
+    })
   } catch {
     return []
   }
@@ -53,6 +58,12 @@ export function useMissions() {
   const [history, setHistory] = useState<MissionRow[]>(() => initialReports.map(rowOf))
   const [alert, setAlert] = useState<MessageKey>()
   const [sending, setSending] = useState(false)
+  const [disconnected, setDisconnected] = useState<string>()
+  const [memoryOnly, setMemoryOnly] = useState(false)
+  const pending = useRef<AbortController | undefined>(undefined)
+  const stopping = useRef<AbortController | undefined>(undefined)
+  const opening = useRef<AbortController | undefined>(undefined)
+  const mounted = useRef(true)
   const cleanup = useRef<() => void>(() => {})
   const current = useRef<ReportSnapshot | undefined>(undefined)
   const local = useRef<AbortController | undefined>(undefined)
@@ -66,13 +77,14 @@ export function useMissions() {
         setHistory(reports.map(rowOf))
         if (isTerminal(s.stage)) {
           localReports.current = reports
-          preference('history', JSON.stringify(reports))
+          setMemoryOnly(!preference('history', JSON.stringify(reports)))
         }
       } else setHistory((rows) => [rowOf(s), ...rows.filter((row) => row.id !== s.id)].slice(0, 30))
     }
   }, [])
   const receive = useCallback(
     (event: StreamEvent) => {
+      if (!mounted.current) return
       const next =
         event.type === 'snapshot'
           ? event.snapshot
@@ -89,44 +101,86 @@ export function useMissions() {
   const follow = useCallback(
     (id: string) => {
       cleanup.current()
-      const source = new EventSource(apiBase + '/missions/' + id + '/stream')
-      source.onmessage = (e) => receive(JSON.parse(e.data) as StreamEvent)
-      source.onerror = () => {
-        if (source.readyState === EventSource.CLOSED) {
-          setAlert('missionError')
-          if (current.current && !isTerminal(current.current.stage))
-            receive({ type: 'stage_change', stage: 'failed' })
+      let closed = false
+      const source = new EventSource(apiBase + '/missions/' + encodeURIComponent(id) + '/stream')
+      const close = () => {
+        closed = true
+        source.onmessage = null
+        source.onerror = null
+        source.close()
+      }
+      cleanup.current = close
+      source.onmessage = (e) => {
+        if (closed) return
+        try {
+          const event = JSON.parse(e.data) as StreamEvent
+          if (event.type === 'snapshot') {
+            const snapshot = ReportSnapshotSchema.parse(event.snapshot)
+            if (snapshot.id !== id) throw Error('wrongMission')
+            receive({ type: 'snapshot', snapshot })
+          } else if (current.current?.id === id) receive(event)
+          setDisconnected(undefined)
+        } catch {
+          close()
+          setDisconnected(id)
         }
       }
-      cleanup.current = () => source.close()
+      // A lost connection is not a failed job. Native SSE retries while the
+      // server keeps the run. A manual reconnect starts with its latest snapshot.
+      source.onerror = () => {
+        if (!closed) setDisconnected(id)
+      }
     },
     [receive],
   )
   useEffect(() => {
-    let valid = true
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      opening.current?.abort()
+      stopping.current?.abort()
+      pending.current?.abort()
+      cleanup.current()
+    }
+  }, [])
+  useEffect(() => {
+    const controller = new AbortController()
     if (connected)
-      void fetch(apiBase + '/missions')
-        .then((res) => res.json())
+      void fetch(apiBase + '/missions', { signal: controller.signal })
+        .then((res) => {
+          if (!res.ok) throw Error()
+          return res.json()
+        })
         .then((rows: MissionRow[]) => {
-          if (!valid || current.current) return
+          if (controller.signal.aborted || current.current || pending.current || opening.current) return
+          if (!Array.isArray(rows)) throw Error()
           setHistory(rows)
           const live = rows.find((row) => !isTerminal(row.stage))
           if (live) follow(live.id)
         })
         .catch(() => {
-          if (valid) setAlert('missionError')
+          if (!controller.signal.aborted) setAlert('missionError')
         })
-    return () => {
-      valid = false
-      cleanup.current()
-    }
+    return () => controller.abort()
   }, [connected, follow])
+  function reconnect() {
+    if (disconnected) follow(disconnected)
+  }
   const active = Boolean(snapshot && !isTerminal(snapshot.stage))
   async function launch(input: Submission) {
-    if (active || sending) {
+    if (
+      active ||
+      sending ||
+      pending.current ||
+      (current.current && !isTerminal(current.current.stage))
+    ) {
       setAlert('busy')
       return false
     }
+    opening.current?.abort()
+    stopping.current?.abort()
+    const request = new AbortController()
+    pending.current = request
     setAlert(undefined)
     setSending(true)
     try {
@@ -160,8 +214,10 @@ export function useMissions() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(input),
+          signal: request.signal,
         })
         const data = await res.json()
+        if (request.signal.aborted) return false
         if (!res.ok) throw Error(data.error)
         const report = ReportSnapshotSchema.parse(data)
         update(report)
@@ -169,34 +225,52 @@ export function useMissions() {
       }
       return true
     } catch (e) {
-      setAlert(messageKey(e instanceof Error ? e.message : undefined))
+      if (!request.signal.aborted) setAlert(messageKey(e instanceof Error ? e.message : undefined))
       return false
     } finally {
-      setSending(false)
+      if (pending.current === request) pending.current = undefined
+      if (!request.signal.aborted) setSending(false)
     }
   }
   async function open(id: string) {
-    if (active && current.current?.id !== id) {
+    if (
+      pending.current ||
+      (current.current && !isTerminal(current.current.stage) && current.current.id !== id)
+    ) {
       setAlert('busy')
       return false
     }
-    if (current.current?.id === id) return true
+    opening.current?.abort()
+    if (current.current?.id === id) {
+      reconnect()
+      return true
+    }
     const saved = localReports.current.find((s) => s.id === id)
     if (saved) {
       update(saved)
       return true
     }
     if (!connected) return false
+    const request = new AbortController()
+    opening.current = request
     try {
-      const response = await fetch(apiBase + '/missions/' + id)
+      const response = await fetch(apiBase + '/missions/' + encodeURIComponent(id), {
+        signal: request.signal,
+      })
       if (!response.ok) throw Error()
       const report = ReportSnapshotSchema.parse(await response.json())
+      if (request.signal.aborted || report.id !== id) return false
+      cleanup.current()
+      setDisconnected(undefined)
+      setAlert(undefined)
       update(report)
       if (!isTerminal(report.stage)) follow(report.id)
       return true
     } catch {
-      setAlert('missingMission')
+      if (!request.signal.aborted) setAlert('missingMission')
       return false
+    } finally {
+      if (opening.current === request) opening.current = undefined
     }
   }
   async function stop() {
@@ -205,15 +279,41 @@ export function useMissions() {
       local.current?.abort()
       return
     }
+    if (stopping.current && !stopping.current.signal.aborted) return
+    const request = new AbortController()
+    stopping.current = request
     try {
-      const res = await fetch(apiBase + '/missions/' + snapshot.id + '/cancel', { method: 'POST' })
+      const res = await fetch(apiBase + '/missions/' + encodeURIComponent(snapshot.id) + '/cancel', {
+        method: 'POST',
+        signal: request.signal,
+      })
       if (!res.ok) throw Error()
-      update(ReportSnapshotSchema.parse(await res.json()))
+      const report = ReportSnapshotSchema.parse(await res.json())
+      if (request.signal.aborted || current.current?.id !== report.id) return
+      update(report)
+      setDisconnected(undefined)
+      setAlert(undefined)
       cleanup.current()
     } catch {
-      setAlert('missionError')
+      if (!request.signal.aborted) setAlert('missionError')
+    } finally {
+      if (stopping.current === request) stopping.current = undefined
     }
   }
-  return { connected, snapshot, history, active, launch, open, stop, alert, setAlert, sending }
+  return {
+    connected,
+    snapshot,
+    history,
+    active,
+    launch,
+    open,
+    stop,
+    alert,
+    setAlert,
+    sending,
+    disconnected,
+    reconnect,
+    memoryOnly,
+  }
 }
 export type MissionState = ReturnType<typeof useMissions>

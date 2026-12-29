@@ -41,3 +41,9 @@ Keep the fix rules statically imported within the lazy demo module. A mixed stat
 ## 008 · Split the tagline where each language pauses
 
 A fixed character width left one Chinese character on the second line and put the English sentence against an avatar at 681 pixels. Automatic balancing also split words in Japanese and Chinese. Let each translation choose two phrases and let CSS place them on separate lines below 760 pixels. The browser tests check the actual line count and the text and avatar rectangles on both sides of the breakpoints. This avoids a JavaScript resize listener and leaves the particle animation independent of layout.
+
+## 009 · Separate targeting and forecasts from measured readiness
+
+Match a fixed trilingual vocabulary locally, let manual choices take precedence and use an explicit single-page read for authorized live previews. Rank a 10,000-person pool once per targeting change. A count-only list update now slices the cached order. Median selection time fell from 5,015.04 to 4.53 µs across 120 sizes. The production entry grew from 194,318 to 205,446 gzip JS bytes and 9,381 to 10,362 CSS bytes. The Worker and archive parsers load on demand. Galaxy frame pacing stayed close to 60 Hz, with 58.76–59.51 frames/s in the final run and 59.01–60.00 at the prior checkpoint.
+
+Require a completed interactive loopback run and usable local load evidence for a measured score. Give engineering and observed browser checks equal weight. Keep synthetic taste, votes and optional AI advice out of that baseline. Public runs skip load. Report format 2 preserves individual observations and exports null scores when evidence is insufficient. The suite grew from 62 to 108 tests, including metadata invariance, single-person cohorts, bounded previews, interrupted streams and unavailable storage. See [measurements](BENCHMARKS.md) and [scoring](SCORING.md).

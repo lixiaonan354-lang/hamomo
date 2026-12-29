@@ -34,7 +34,6 @@ export function signals(s: ReportSnapshot) {
     apparent: Math.max(slowMs, s.peak.modeledP95Ms ?? 0, ...s.metrics.map((m) => m.modeledP95Ms ?? 0)),
     hasTiming: stats.length > 0 || s.metrics.length > 0,
     staticOnly: s.config.mode === 'static',
-    context: s.config.profile.aesthetic,
   }
 }
 export type Signals = ReturnType<typeof signals>
@@ -65,8 +64,7 @@ export function scorePerson(p: CitizenPersona, g: Signals): Scores {
   )
   const aesthetics = score(
     89 +
-      openness +
-      (p.aestheticPreference === g.context ? 7 : 0) -
+      openness -
       layout * 0.7 -
       clutter -
       g.broken * 10 -

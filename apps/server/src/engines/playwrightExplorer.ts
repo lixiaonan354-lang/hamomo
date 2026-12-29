@@ -57,6 +57,37 @@ async function intercept(
     }
   })
   await ctx.addInitScript(() => {
+    const marks = window as Window & {
+      __hamomoShift?: number
+      __hamomoTask?: number
+    }
+    const types = PerformanceObserver.supportedEntryTypes ?? []
+    if (types.includes('layout-shift')) {
+      marks.__hamomoShift = 0
+      let first = -Infinity,
+        last = -Infinity,
+        value = 0
+      new PerformanceObserver((entries) => {
+        for (const entry of entries.getEntries()) {
+          if ((entry as PerformanceEntry & { hadRecentInput: boolean }).hadRecentInput) continue
+          if (entry.startTime - last >= 1000 || entry.startTime - first >= 5000) {
+            value = 0
+            first = entry.startTime
+          }
+          last = entry.startTime
+          value += (entry as PerformanceEntry & { value: number }).value
+          marks.__hamomoShift = Math.max(marks.__hamomoShift ?? 0, value)
+        }
+      }).observe({ type: 'layout-shift', buffered: true })
+    }
+    if (types.includes('longtask')) {
+      marks.__hamomoTask = 0
+      new PerformanceObserver((entries) => {
+        for (const entry of entries.getEntries()) {
+          marks.__hamomoTask = Math.max(marks.__hamomoTask ?? 0, Math.round(entry.duration))
+        }
+      }).observe({ type: 'longtask', buffered: true })
+    }
     try {
       new PerformanceObserver((entries) => {
         const mark = entries.getEntries().at(-1)
@@ -175,8 +206,13 @@ async function explore(
         })
     })
     record('navigate', url)
-    await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 12000 })
+    const documentResponse = await page.goto(target.href, {
+      waitUntil: 'domcontentloaded',
+      timeout: 12000,
+    })
     await page.waitForLoadState('load', { timeout: 3500 }).catch(() => {})
+    // Let Chromium commit the initial UI before testing late-mounted controls.
+    await page.waitForTimeout(120)
     const before = await auditDom(page)
     if (before.overflow)
       push({
@@ -192,15 +228,18 @@ async function explore(
       push({ kind: 'contrast', detail: 'WCAG AA < threshold × ' + before.contrast, url })
     shot = await capture(page, job)
     record('inspect', undefined, { screenshot: shot })
-    let clicks = 0
+    let clicks = 0,
+      changed = false
     if (!images) {
-      clicks = await exercise(
+      const result = await exercise(
         page,
         p,
         client.local && !job.input.config.readOnly,
         job.input.focus ?? '',
         async (action, detail) => record(action, detail),
-      ).catch(() => 0)
+      ).catch(() => ({ clicks: 0, changed: false }))
+      clicks = result.clicks
+      changed = result.changed
     }
     const after = await auditDom(page)
     if (!before.overflow && after.overflow)
@@ -218,6 +257,12 @@ async function explore(
       unlabelled: images ? 0 : after.unlabelled,
       density: stats ? stats.edges : after.density,
       clicks,
+      changed,
+      content: after.content || !!stats,
+      loaded: after.loaded,
+      overflow: before.overflow || after.overflow,
+      layoutShift: after.layoutShift,
+      longestTaskMs: after.longestTaskMs,
     }
     const impression =
       index === 0
@@ -228,11 +273,15 @@ async function explore(
             style: p.aestheticPreference,
             patience: p.patienceSeconds,
             load: timing.load,
-            ...ux,
+            contrast: ux.contrast,
+            unlabelled: ux.unlabelled,
+            density: ux.density,
+            clicks,
           })
         : undefined
     const finalShot = clicks || observations.length !== 0 ? await capture(page, job) : undefined
     record('audit', undefined, {
+      status: documentResponse?.status() ?? 0,
       screenshot: finalShot ?? shot,
       timing,
       ux: { ...ux, impression: impression?.slice(0, 1000) },

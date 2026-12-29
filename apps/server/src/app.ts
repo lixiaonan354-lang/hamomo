@@ -1,3 +1,4 @@
+import { registerPreview } from './routes/preview'
 import { registerWeb } from './routes/web'
 import { realRunner } from './engines/runner'
 import { registerMissions } from './routes/missions'
@@ -59,13 +60,14 @@ export function buildApp(
     if (req.headers['sec-fetch-site'] === 'cross-site') return reply.code(403).send({ error: 'origin' })
     if (
       req.method === 'POST' &&
-      req.url === '/api/missions' &&
+      (req.url.split('?')[0] === '/api/missions' || req.url.split('?')[0] === '/api/preview') &&
       !req.headers['content-type']?.startsWith('application/json')
     )
       return reply.code(415).send({ error: 'invalidRequest' })
   })
   if (options.webRoot) registerWeb(app, options.webRoot)
   registerHealth(app)
+  registerPreview(app)
   const db = openDatabase(filename)
   app.addHook('onClose', async () => db.close())
   registerPersonas(app, db)

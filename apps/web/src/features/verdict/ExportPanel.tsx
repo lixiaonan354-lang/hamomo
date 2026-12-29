@@ -149,12 +149,12 @@ function PrintPage({ r, back }: { r: Report; back: () => void }) {
                 r="47"
                 pathLength="100"
                 stroke="#6947e5"
-                strokeDasharray={`${r.verdict.baseline.readiness} 100`}
+                strokeDasharray={`${r.verdict.baseline.readiness ?? 0} 100`}
                 strokeLinecap="round"
                 transform="rotate(-90 52 52)"
               />
             </svg>
-            <b>{r.verdict.baseline.readiness}</b>
+            <b>{r.verdict.baseline.status === 'insufficient' ? '—' : r.verdict.baseline.readiness}</b>
             <span>{t('baseline')}</span>
           </div>
         </header>
@@ -180,11 +180,21 @@ function PrintPage({ r, back }: { r: Report; back: () => void }) {
           </section>
         ))}
         <p>
-          {t('methodology')} {t('projectionHint')} {r.verdict.coverage.limited ? t('incomplete') : ''}{' '}
+          {r.verdict.coverage.scorable && (
+            <>
+              {t(r.mission.check ? 'rubric' : 'methodology')}{' '}
+              {t(r.mission.check ? 'modeledOnly' : 'projectionHint')}
+            </>
+          )}{' '}
+          {r.verdict.coverage.limited ? t('incomplete') : ''}{' '}
           {r.verdict.projection.applied ? t('forecastNote') : ''}
         </p>
-        <h2 className="print-roadmap">{t('roadmap')}</h2>
-        <p>{t('reviewPatch')}</p>
+        {r.fixes.length > 0 && (
+          <>
+            <h2 className="print-roadmap">{t('roadmap')}</h2>
+            <p>{t('reviewPatch')}</p>
+          </>
+        )}
         {r.fixes.map((item, i) => {
           const b = r.findings.find((v) => v.id === item.bugId)
           return (
@@ -219,7 +229,7 @@ function PrintPage({ r, back }: { r: Report; back: () => void }) {
             </section>
           )
         })}
-        <h2>{t('cohortQuotes')}</h2>
+        {r.quotes.length > 0 && <h2>{t(r.mission.check ? 'forecastQuotes' : 'cohortQuotes')}</h2>}
         {r.quotes.map((q, i) => (
           <blockquote key={i}>
             {q.author} · {q.text}

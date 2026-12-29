@@ -318,6 +318,9 @@ body:has(.print-page) #root {
   .report-paper > section {
     break-inside: avoid;
   }
+  .report-paper > section.print-browserLog {
+    break-inside: auto;
+  }
   .report-paper dl div {
     padding-block: 3px;
   }

@@ -17,7 +17,7 @@ function validate(endpoint: Endpoint) {
   return endpoint
 }
 // Never follow server URLs, external references or embedded credentials in a submitted spec.
-export async function parseSpec(input: string): Promise<Endpoint[]> {
+export async function parseSpec(input: string, onLabel?: (label: string) => void): Promise<Endpoint[]> {
   const text = input.trim()
   if (!text || text.length > 256000) throw Error('invalidSpec')
   if (/^(GET|HEAD|POST)\s+\//i.test(text)) {
@@ -49,12 +49,15 @@ export async function parseSpec(input: string): Promise<Endpoint[]> {
   if (Array.isArray(doc)) return z.array(endpointSchema).min(1).max(30).parse(doc).map(validate)
   const schema = object(doc)
   if (!schema.openapi && !schema.swagger) throw Error('invalidSpec')
+  const title = object(schema.info).title
+  if (typeof title === 'string') onLabel?.(title.slice(0, 256))
   const endpoints: Endpoint[] = []
   for (const [rawPath, operations] of Object.entries(object(schema.paths))) {
     for (const [verb, operation] of Object.entries(object(operations))) {
       const method = verb.toUpperCase()
       if (method !== 'GET' && method !== 'HEAD' && method !== 'POST') continue
       const op = object(operation)
+      if (typeof op.summary === 'string') onLabel?.(op.summary.slice(0, 256))
       const json = object(object(object(op.requestBody).content)['application/json'])
       const body = object(json.schema)
       const example = json.example ?? body.example

@@ -9,7 +9,7 @@
   --bg: #f7f8fc;
   --fg: #181929;
   --secondary: #55596e;
-  --muted: #696d84;
+  --muted: #62667b;
   --hair: #e6e7ef;
   --line: #dcddea;
   --paper: #fff;
@@ -19,11 +19,11 @@
   --accent-ink: #5e39dd;
   --accent-soft: #efebff;
   --accent-line: #ccbefd;
-  --green: #0b8161;
+  --green: #087355;
   --green-soft: #def8ed;
-  --amber: #a55d09;
+  --amber: #925308;
   --amber-soft: #fff1db;
-  --red: #c63b56;
+  --red: #b82c49;
   --red-soft: #fde8ef;
   --shadow: 0 4px 8px #24275803, 0 12px 30px #26285006, 0 1px 3px #24275804;
   --lift: 0 12px 40px #24275814, 0 1px 4px #2427580b;
@@ -269,7 +269,7 @@ small,
     0 4px 12px #653eda26;
 }
 .btn.primary:hover:not(:disabled) {
-  background: linear-gradient(104deg, #835eff, #6a45f0);
+  background: linear-gradient(104deg, #774efa, #663beb);
   box-shadow: 0 5px 18px #653eda3b;
 }
 .tabs {
@@ -534,6 +534,11 @@ small,
   box-shadow: var(--lift);
   padding: 10px 18px;
   max-width: 94vw;
+}
+@media screen and (min-width: 600px) {
+  html {
+    scrollbar-gutter: stable;
+  }
 }
 body:has(dialog[open]) {
   overflow: hidden;

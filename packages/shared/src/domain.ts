@@ -27,7 +27,15 @@ export const traits = [
   'agreeableness',
   'neuroticism',
 ] as const
-export const categories = ['saas', 'shop', 'education', 'community', 'ai', 'portfolio'] as const
+export const categories = [
+  'general',
+  'saas',
+  'shop',
+  'education',
+  'community',
+  'ai',
+  'portfolio',
+] as const
 export const sensitivities = ['relaxed', 'standard', 'strict'] as const
 export const stages = [
   'queued',
@@ -76,6 +84,8 @@ export const CitizenPersonaSchema = z.object({
   language: z.enum(locales),
 })
 export type CitizenPersona = z.infer<typeof CitizenPersonaSchema>
+export const MAX_CITIZENS = 10000
+export const MAX_EXPLORERS = 20
 export const ProfileSchema = z
   .strictObject({
     category: z.enum(categories),
@@ -84,10 +94,11 @@ export const ProfileSchema = z
     roles: z.array(z.enum(roles)).max(roles.length).default([]),
     aesthetic: z.enum(aesthetics).optional(),
     devices: z.array(z.enum(devices)).max(devices.length).default([]),
-    cohortSize: z.int().min(1000).max(10000).default(10000),
-    squadSize: z.int().min(5).max(20).default(8),
+    cohortSize: z.int().min(1).max(MAX_CITIZENS).default(MAX_CITIZENS),
+    squadSize: z.int().min(1).max(MAX_EXPLORERS).default(8),
   })
   .refine((p) => p.minAge <= p.maxAge, { path: ['maxAge'], message: 'ageOrder' })
+  .transform((p) => ({ ...p, squadSize: Math.min(p.squadSize, p.cohortSize) }))
 export type Profile = z.infer<typeof ProfileSchema>
 export const GrayTestConfigSchema = z.strictObject({
   mode: z.enum(['url', 'local', 'api', 'static']),
@@ -101,7 +112,7 @@ export const GrayTestConfigSchema = z.strictObject({
   soakHours: z.int().min(1).max(8).default(2),
   readOnly: z.boolean().default(true),
   bandwidthMbps: z.number().min(0.25).max(100).default(10),
-  virtualUsers: z.int().min(100).max(10000).default(1000),
+  virtualUsers: z.int().min(1).max(10000).default(1000),
 })
 export type GrayTestConfig = z.infer<typeof GrayTestConfigSchema>
 export const BugFindingSchema = z.object({
@@ -158,6 +169,7 @@ export const ExplorerStepSchema = z.object({
   citizenId: text,
   action: z.enum(['navigate', 'inspect', 'scroll', 'click', 'fill', 'wait', 'audit', 'api']),
   at: value,
+  status: z.int().min(0).max(999).optional(),
   detail: text.optional(),
   screenshot: z.string().optional(),
   timing: z.object({ ttfb: value, dom: value, lcp: value, bytes: value, load: value }).optional(),
@@ -167,6 +179,12 @@ export const ExplorerStepSchema = z.object({
       unlabelled: value,
       density: value,
       clicks: value,
+      changed: z.boolean().optional(),
+      overflow: z.boolean().optional(),
+      content: z.boolean().optional(),
+      loaded: z.boolean().optional(),
+      longestTaskMs: value.optional(),
+      layoutShift: value.optional(),
       impression: z.string().max(1000).optional(),
     })
     .optional(),

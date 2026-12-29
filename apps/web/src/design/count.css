@@ -1,0 +1,92 @@
+.field.count-field,
+.studio .field.count-field {
+  container-type: inline-size;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.count-heading,
+.count-caption,
+.count-editor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+.count-heading,
+.count-caption {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.count-heading label {
+  font-weight: 580;
+  color: var(--fg);
+}
+.count-editor {
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  padding: 2px;
+  background: var(--soft);
+}
+.count-editor button,
+.count-editor input {
+  height: 36px;
+  color: var(--accent-ink);
+  border-radius: 10px;
+}
+.count-editor button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  flex: none;
+}
+.count-editor button:enabled:hover {
+  background: var(--paper);
+}
+.count-editor input {
+  min-width: 0;
+  width: 76px;
+  padding: 0 4px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 650;
+  background: var(--paper);
+  box-shadow: 0 1px 3px #15114d0a;
+}
+.count-editor input[aria-invalid='true'] {
+  outline: 2px solid var(--red);
+}
+.count-caption {
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.count-caption [role='alert'] {
+  color: var(--red);
+}
+.count-field input[type='range'] {
+  margin-block: 12px 9px;
+}
+.count-field input[type='range']:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+@container (max-width: 255px) {
+  .count-editor {
+    width: 100%;
+  }
+  .count-editor input {
+    flex: 1;
+  }
+}
+@media (pointer: coarse) {
+  .count-editor button,
+  .count-editor input {
+    height: 42px;
+  }
+  .count-editor button {
+    width: 42px;
+  }
+  .count-field input[type='range'] {
+    margin-block: 16px;
+  }
+}

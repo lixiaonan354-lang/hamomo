@@ -70,6 +70,8 @@ function Patch({
 export function FixCard({
   s,
   plan: p,
+  scorable,
+  showPost,
   selected,
   expanded,
   toggle,
@@ -77,6 +79,8 @@ export function FixCard({
 }: {
   s: ReportSnapshot
   plan: ActionableFixPlan
+  scorable: boolean
+  showPost?: (id: string) => void
   selected: boolean
   expanded: boolean
   toggle: () => void
@@ -110,16 +114,18 @@ export function FixCard({
           <h3>{text.title}</h3>
           <ChevronDown size={19} className="expander" />
         </button>
-        <button
-          className="row simulate-toggle"
-          role="switch"
-          aria-checked={selected}
-          aria-label={t('simulateThis') + ' · ' + text.title}
-          onClick={toggle}
-        >
-          <span>{t('simulateThis')}</span>
-          <i />
-        </button>
+        {scorable && (
+          <button
+            className="row simulate-toggle"
+            role="switch"
+            aria-checked={selected}
+            aria-label={t('simulateThis') + ' · ' + text.title}
+            onClick={toggle}
+          >
+            <span>{t('simulateThis')}</span>
+            <i />
+          </button>
+        )}
       </div>
       {expanded && (
         <div className="fix-details" id={id}>
@@ -153,6 +159,11 @@ export function FixCard({
                         </div>
                       )}
                       <p>{q.message[locale]}</p>
+                      {q.id && showPost && (
+                        <button className="text-action open-voice" onClick={() => showPost(q.id!)}>
+                          {t('viewReply')}
+                        </button>
+                      )}
                     </blockquote>
                   )
                 })}

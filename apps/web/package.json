@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.8",
     "@hamomo/shared": "*",
+    "fflate": "^0.8.4",
     "framer-motion": "^12.24.0",
     "i18next": "^27.2.17",
     "lucide-react": "^0.562.0",

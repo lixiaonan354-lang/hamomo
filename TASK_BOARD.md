@@ -15,3 +15,9 @@
 | Card              | Tier | Scope                                                                                       | State | Commit                                     | Annotated tag                  |
 | ----------------- | ---- | ------------------------------------------------------------------------------------------- | ----- | ------------------------------------------ | ------------------------------ |
 | CARD-FINAL-MOBILE | L    | Keep the three Launchpad sentences legible beside the portraits on phones and small tablets | Done  | `fb3faa60b4c43a80b3abca2f98ab0671d410b138` | `checkpoint/card-final-mobile` |
+
+## Optimization
+
+| Card        | Tier | Scope                                                                                             | State | Commit                            | Annotated tag            |
+| ----------- | ---- | ------------------------------------------------------------------------------------------------- | ----- | --------------------------------- | ------------------------ |
+| OPT-PASS-V1 | H    | [Precise cohorts, local previews, evidence-based scoring, UX and stability](docs/OPTIMIZATION.md) | Done  | `checkpoint/opt-pass-v1^{commit}` | `checkpoint/opt-pass-v1` |

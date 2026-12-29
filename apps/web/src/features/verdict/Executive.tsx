@@ -146,7 +146,7 @@ export function Executive({
         <div className="row spread">
           <h2 className="row">
             <UsersRound size={20} />
-            {t('crowdVerdict')}
+            {t(c.uxChecks ? 'observedExperience' : 'crowdVerdict')}
           </h2>
           <span>50%</span>
         </div>
@@ -157,25 +157,47 @@ export function Executive({
           <small>/ 100</small>
           {p.applied > 0 && <span className="pill green">+{p.crowd - b.crowd}</span>}
         </div>
-        <dl>
-          <Stat label={t('retention')}>{p.scores.retention}%</Stat>
-          <Stat label={t('modeledNps')}>{nps === undefined ? '—' : (nps > 0 ? '+' : '') + nps}</Stat>
-          <Stat label={t('smoothness')}>{p.scores.smoothness}</Stat>
-          <Stat label={t('aesthetics')}>{p.scores.aesthetics}</Stat>
-          <Stat label={t('topStyle')}>{style ? describe(style, locale) : '—'}</Stat>
-        </dl>
+        {c.uxChecks ? (
+          <dl>
+            <Stat label={t('checkSpeed')}>
+              {c.uxChecks.timely}/{c.completed}
+            </Stat>
+            <Stat label={t('checkStable')}>
+              {c.uxChecks.stable}/{c.completed}
+            </Stat>
+            <Stat label={t('checkTask')}>
+              {c.uxChecks.responsive}/{c.completed}
+            </Stat>
+            <Stat label={t('checkClear')}>
+              {c.uxChecks.clear}/{c.completed}
+            </Stat>
+            <Stat label={t('changedUI')}>
+              {c.changes}/{c.completed}
+            </Stat>
+          </dl>
+        ) : (
+          <dl>
+            <Stat label={t('retention')}>{p.scores.retention}%</Stat>
+            <Stat label={t('modeledNps')}>{nps === undefined ? '—' : (nps > 0 ? '+' : '') + nps}</Stat>
+            <Stat label={t('smoothness')}>{p.scores.smoothness}</Stat>
+            <Stat label={t('aesthetics')}>{p.scores.aesthetics}</Stat>
+            <Stat label={t('topStyle')}>{style ? describe(style, locale) : '—'}</Stat>
+          </dl>
+        )}
       </GlassSurface>
     </div>
   )
 }
 
 export function Simulator({
+  measured,
   projection: p,
   quick,
   reset,
   remaining,
 }: {
   projection: Projection
+  measured: boolean
   quick: () => void
   reset: () => void
   remaining: number
@@ -227,7 +249,7 @@ export function Simulator({
         <small>{t('forecastNote')}</small>
         <details>
           <summary>{t('assumptions')}</summary>
-          <p>{t('methodology')}</p>
+          <p>{t(measured ? 'rubric' : 'methodology')}</p>
           <small>
             {t('betaReady')} ≥ {p.cutoffs.beta} · {t('launchReady')} ≥ {p.cutoffs.launch}
           </small>

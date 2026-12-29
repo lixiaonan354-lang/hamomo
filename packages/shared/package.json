@@ -6,13 +6,17 @@
   "version": "1.0.0",
   "exports": {
     ".": "./src/index.ts",
-    "./demo": "./src/missions/demo.ts"
+    "./demo": "./src/missions/demo.ts",
+    "./audience": "./src/audience/analysis.ts",
+    "./html": "./src/audience/html.ts",
+    "./spec": "./src/missions/spec.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc --emitDeclarationOnly --declaration --outDir dist"
   },
   "dependencies": {
+    "htmlparser2": "^12.0.0",
     "yaml": "^2.9.1",
     "zod": "^4.3.5"
   }

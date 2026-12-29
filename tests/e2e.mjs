@@ -20,6 +20,9 @@ async function tab(options = {}) {
     if (r.status() >= 400) errors.push(String(r.status()) + ' ' + r.url().slice(0, 180))
   })
   p.on('request', (req) => {
+    // A same-document Blob points to the embedded parser worker, not HTTP.
+    const origin = options.offline ? 'null' : new URL(url).origin
+    if (req.url().startsWith('blob:' + origin + '/')) return
     if (options.offline || !req.url().startsWith(url) || new URL(req.url()).pathname.includes('/api/'))
       unexpected.push(req.url().slice(0, 120))
   })
@@ -89,6 +92,79 @@ async function checkLaunchpadCopy(p) {
       assert.deepEqual(copy, { lines: count, phrases: count, overlap: false }, locale + ' at ' + width)
     }
   }
+}
+
+async function targeting() {
+  const p = await tab({
+    locale: 'zh-CN',
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  await p.goto(url)
+  const el = (sel) => p.locator(sel).first()
+  const number = el('.studio .count-editor input')
+  const info = el('.preview-description input')
+  const product = el('.studio .form-grid select')
+  const matched = (category) =>
+    p.waitForFunction(
+      (expected) => document.querySelector('.studio .form-grid select')?.value === expected,
+      category,
+    )
+  await number.fill('２，３５７')
+  await number.press('ArrowUp')
+  assert.equal(await number.getAttribute('aria-valuenow'), '2358')
+  await number.press('ArrowDown')
+  await el('.studio input[inputmode=url]').fill('https://neutral.example/?key=checkout')
+  await matched('general')
+  await info.fill('大学校园课表，学生和教师用手机上课')
+  await matched('education')
+  await p.getByText(/1,676 .* 2,357/).waitFor()
+  assert.equal(await number.getAttribute('aria-valuenow'), '2357')
+  await noOverflow(p)
+  await product.selectOption('portfolio')
+  await info.fill('商城结算')
+  assert.equal(await product.inputValue(), 'portfolio')
+  await el('.auto-switch').click()
+  await matched('shop')
+  await info.clear()
+  await p.locator('.target-tabs button').nth(2).click()
+  await el('textarea.code').fill('GET /courses')
+  await el('textarea.code').fill('GET /checkout')
+  await matched('shop')
+  await p.locator('.target-tabs button').nth(3).click()
+  await el('input[type=file]').setInputFiles({
+    name: 'test.html',
+    mimeType: 'text/html',
+    buffer: Buffer.from(
+      '<html><title>智慧校园课表</title><script>throw new Error("not executed")</script><img src="https://never-fetch.invalid/image"></html>',
+    ),
+  })
+  await matched('education')
+  await number.fill('10001')
+  assert.equal(await el('.launch-btn').isDisabled(), true)
+  await number.fill('7')
+  await el('.studio .subtle').click()
+  assert.equal(await el('dialog .count-editor input').getAttribute('aria-valuemax'), '7')
+  await noOverflow(p)
+  await p.keyboard.press('Escape')
+  await el('.campus').click()
+  await p.locator('.mission-top .btn.primary').waitFor({ timeout: 24000 })
+  await el('.mission-top .btn.primary').click()
+  await el('.export-trigger').click()
+  const report = JSON.parse(await download(p, 1))
+  assert.equal(report.audience.count, 7)
+  assert.equal(report.audience.funnel.landing, 7)
+  assert.equal(report.mission.scoringBasis, 'scenario')
+  await p.keyboard.press('Escape')
+  await p.keyboard.press('/')
+  await p.waitForFunction(() => document.activeElement?.type === 'search')
+  await el('input[type=search]').fill('HM-01234')
+  await p.waitForFunction(() => document.querySelectorAll('.citizen-item').length === 1)
+  await p.close()
+  console.log(
+    'PASS · Exact counts, manual overrides, inert previews, sample export and search shortcut',
+  )
 }
 
 async function campus() {
@@ -190,6 +266,10 @@ async function campus() {
   await el('.fix-card.expanded .copy-control').first().click()
   await p.waitForFunction(async () => /max-inline-size/.test(await navigator.clipboard.readText()))
   await el('.fix-card.expanded .simulate-toggle').click()
+  await el('.fix-card.expanded .open-voice').first().click()
+  await p.waitForFunction(() => document.activeElement?.id.startsWith('voice-'))
+  await el('.post:focus .issue-link').click()
+  await el('.fix-card.expanded .simulate-toggle[aria-checked=true]').waitFor()
   await el('.simulator button').first().click()
   const score = async () =>
     Number((await el('.gauge-reading strong').getAttribute('aria-label')).match(/\d+$/)?.[0])
@@ -288,6 +368,10 @@ async function checkout() {
 async function offline() {
   const p = await tab({ locale: 'zh-CN', offline: true })
   await p.setContent(await readFile('dist/Hamomo.html', 'utf8'))
+  await p.locator('.target-tabs button').nth(2).click()
+  await p.locator('textarea.code').fill('openapi: 3.0.0\npaths:\n  /cart:\n    get: {}')
+  await p.waitForFunction(() => document.querySelector('.studio .form-grid select')?.value === 'shop')
+  await p.locator('.target-tabs button').first().click()
   await p.locator('.campus').click()
   await p.locator('.preview-stars canvas').waitFor()
   await p.locator('.mission-top .btn.primary').waitFor({ timeout: 24000 })
@@ -302,7 +386,7 @@ async function offline() {
   console.log('PASS · Standalone HTML, networking disabled, no external files, Chinese report')
 }
 try {
-  await campus()
+  await Promise.all([campus(), targeting()])
   await Promise.all([checkout(), offline()])
   assert.deepEqual(unexpected, [])
   assert.deepEqual(errors, [])

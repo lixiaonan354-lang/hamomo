@@ -20,6 +20,11 @@ export function HistoryDrawer({
   const { t, locale } = useCopy()
   return (
     <Dialog drawer title={t('history')} onClose={onClose}>
+      {missions.memoryOnly && (
+        <p role="status" className="small">
+          {t('historyMemory')}
+        </p>
+      )}
       {!missions.history.length && (
         <div className="empty">
           <History size={30} />
@@ -65,19 +70,23 @@ export function LivePill({
 }) {
   const { t } = useCopy()
   const last = s.metrics.at(-1)
-  const testers =
-    s.stage === 'aligning_crowd' || s.stage === 'simulating_society'
-      ? s.config.profile.cohortSize
-      : (last?.activeVUs ?? s.config.profile.squadSize)
+  const cohort = s.stage === 'aligning_crowd' || s.stage === 'simulating_society'
+  const load = s.stage === 'load_testing' && !!last
+  const testers = cohort
+    ? s.config.profile.cohortSize
+    : load
+      ? last.activeVUs
+      : s.config.profile.squadSize
   const samples = s.metrics.slice(-20)
   return (
     <div className="live-position">
       <DynamicStatusPill active>
         <button className="row" onClick={inspect} aria-label={t('inspect')}>
           <span>{t(s.stage)}</span>
-          <span className="row">
+          <span className="row" title={t(cohort ? 'cohort' : load ? 'usersModeled' : 'squad')}>
             <Users size={14} />
             {testers}
+            {load ? ' VU' : ''}
           </span>
           <span className="row">
             <Bug size={14} />

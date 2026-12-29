@@ -1,0 +1,216 @@
+.audience-preview {
+  padding: 13px 15px;
+  display: grid;
+  gap: 7px;
+  border-radius: 16px;
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--accent-soft) 64%, var(--paper)),
+    var(--soft)
+  );
+  border: 1px solid color-mix(in srgb, var(--accent-line) 58%, var(--hair));
+  font-size: 13px;
+  line-height: 1.5;
+  grid-template-columns: minmax(0, 1fr);
+}
+.audience-preview strong {
+  font-size: 14px;
+  gap: 6px;
+}
+.audience-preview strong svg,
+.audience-preview .text-action {
+  color: var(--accent-ink);
+}
+.audience-preview .text-action {
+  font-size: 13px;
+  gap: 5px;
+  min-height: 30px;
+}
+.audience-preview small {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--secondary);
+}
+.audience-preview small.error {
+  color: var(--red);
+}
+.auto-switch {
+  gap: 8px;
+  min-height: 30px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.auto-switch span {
+  padding: 3px;
+  width: 34px;
+  height: 20px;
+  display: block;
+  border-radius: 100px;
+  background: var(--muted);
+}
+.auto-switch[aria-checked='true'] span {
+  background: var(--accent);
+}
+.auto-switch span::after {
+  content: '';
+  display: block;
+  background: #fff;
+  height: 14px;
+  width: 14px;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #20203540;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auto-switch span::after {
+    transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.26, 1);
+  }
+  .match-rail i {
+    transition: width 0.22s ease-out;
+  }
+}
+.auto-switch[aria-checked='true'] span::after {
+  transform: translateX(14px);
+}
+.preview-description {
+  position: relative;
+}
+.studio .preview-description .control {
+  height: 40px;
+  min-height: 40px;
+  background: var(--paper);
+  font-size: 13px;
+  padding: 8px 36px 8px 11px;
+}
+.preview-description button {
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  height: 38px;
+  width: 34px;
+  display: grid;
+  place-items: center;
+}
+.preview-meta {
+  gap: 3px 10px;
+}
+.preview-meta small {
+  flex: 1 1 174px;
+}
+.audience-preview [role='status']:empty {
+  display: none;
+}
+.preview-result {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--accent-line);
+}
+.preview-result b {
+  font-size: 15px;
+}
+.preview-result em {
+  font-size: 12px;
+  color: var(--accent-ink);
+  font-weight: 550;
+  font-style: normal;
+  margin-left: 5px;
+}
+.preview-result details {
+  color: var(--secondary);
+  font-size: 12px;
+}
+.preview-result summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  overflow-wrap: anywhere;
+  width: fit-content;
+  min-height: 26px;
+}
+.preview-result details[open] svg {
+  transform: rotate(180deg);
+}
+.match-summary {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+.match-chips {
+  gap: 5px;
+}
+.match-chips span {
+  color: var(--accent-ink);
+  padding: 4px 9px;
+  border-radius: 9px;
+  background: var(--paper);
+  font-weight: 570;
+}
+.match-chips small {
+  margin-inline-start: 3px;
+}
+.match-rail {
+  display: block;
+  background: var(--line);
+  height: 5px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-top: 5px;
+}
+.match-rail i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--accent), #ab76fa);
+}
+.input-thumbs img {
+  object-fit: cover;
+  border-radius: 9px;
+  border: 1px solid var(--accent-line);
+}
+@media (max-width: 520px) {
+  .audience-preview {
+    padding: 10px 12px;
+  }
+  .studio .preview-description .control {
+    font-size: 16px;
+  }
+  .studio .preview-description .control::placeholder {
+    font-size: 13px;
+  }
+  .auto-switch,
+  .audience-preview .text-action {
+    min-height: 36px;
+  }
+}
+
+.profile-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.profile-options legend {
+  margin-bottom: 9px;
+  font-size: 13px;
+  color: var(--secondary);
+  font-weight: 550;
+}
+.profile-options button {
+  padding: 7px 11px;
+  min-height: 36px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 13px;
+  border-radius: 11px;
+  color: var(--secondary);
+}
+.profile-options button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.profile-options button:hover {
+  border-color: var(--accent);
+}

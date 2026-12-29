@@ -3,7 +3,16 @@ import type { Page } from 'playwright'
 export async function auditDom(page: Page) {
   return page.evaluate(() => {
     const root = document.documentElement
-    const nodes = Array.from(document.querySelectorAll<HTMLElement>('body *')).slice(0, 2000)
+    // Walk only a bounded prefix, and ignore non-rendered controls and decorative
+    // internals. A hidden template must not make an empty response look usable.
+    const nodes: Element[] = []
+    const walker = document.createTreeWalker(document.body ?? root, NodeFilter.SHOW_ELEMENT)
+    for (let visited = 0; visited < 5000 && nodes.length < 2000; visited++) {
+      const el = walker.nextNode()
+      if (!(el instanceof Element)) break
+      if (!(el instanceof HTMLElement || el instanceof SVGSVGElement)) continue
+      if (el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) nodes.push(el)
+    }
     const overflow = nodes.find(
       (el) =>
         el.getBoundingClientRect().right > root.clientWidth + 2 && el.clientWidth > root.clientWidth,
@@ -14,21 +23,34 @@ export async function auditDom(page: Page) {
         : overflow?.classList[0] && /^[a-zA-Z][\w-]{0,49}$/.test(overflow.classList[0])
           ? '.' + overflow.classList[0]
           : (overflow?.tagName.toLowerCase() ?? 'body')
-    const images = Array.from(document.images).slice(0, 400)
+    const images = nodes.filter((el) => el instanceof HTMLImageElement).slice(0, 400)
     const broken = images.find((img) => img.currentSrc && img.complete && !img.naturalWidth)
-    const controls = Array.from(
-      document.querySelectorAll('input:not([type="hidden"]),textarea,select,button'),
-    ).slice(0, 500)
+    const controls = nodes
+      .filter((el) => el.matches('input:not([type="hidden"]),textarea,select,button'))
+      .slice(0, 500)
+    const named = (el: Element) => {
+      if (el.getAttribute('aria-label')?.trim() || el.getAttribute('title')?.trim()) return true
+      const labelled = el
+        .getAttribute('aria-labelledby')
+        ?.split(/\s+/)
+        .some((id) => document.getElementById(id)?.textContent?.trim())
+      if (labelled) return true
+      if (el instanceof HTMLImageElement)
+        return el.hasAttribute('alt') || el.getAttribute('role') === 'presentation'
+      if (Array.from((el as HTMLInputElement).labels ?? []).some((label) => label.textContent?.trim()))
+        return true
+      if (el instanceof HTMLInputElement) {
+        if (el.type === 'submit' || el.type === 'reset') return true
+        if (el.type === 'button') return Boolean(el.value.trim())
+        if (el.type === 'image') return Boolean(el.alt.trim())
+      }
+      return (
+        el instanceof HTMLButtonElement &&
+        Boolean(el.textContent?.trim() || el.querySelector('img[alt]')?.getAttribute('alt')?.trim())
+      )
+    }
     const unlabelled =
-      images.filter((el) => !el.hasAttribute('alt')).length +
-      controls.filter(
-        (el) =>
-          !el.getAttribute('aria-label') &&
-          !el.getAttribute('aria-labelledby') &&
-          !el.getAttribute('title') &&
-          !el.textContent?.trim() &&
-          !(el as HTMLInputElement).labels?.length,
-      ).length
+      images.filter((el) => !named(el)).length + controls.filter((el) => !named(el)).length
     let contrast = 0
     // Consider opaque foreground/background pairs only. Transparent overlays need visual review.
     for (const el of nodes.slice(0, 300)) {
@@ -43,14 +65,29 @@ export async function auditDom(page: Page) {
         return (v[0] ?? 0) * 0.2126 + (v[1] ?? 0) * 0.7152 + (v[2] ?? 0) * 0.0722
       })
       const ratio = (Math.max(...lum) + 0.05) / (Math.min(...lum) + 0.05)
-      if (ratio < (parseFloat(style.fontSize) >= 24 ? 3 : 4.5)) contrast++
+      const px = parseFloat(style.fontSize)
+      const large = px >= 24 || (px >= 18.67 && Number(style.fontWeight) >= 700)
+      if (ratio < (large ? 3 : 4.5)) contrast++
     }
     const navigation = performance.getEntriesByType('navigation')[0] as
       PerformanceNavigationTiming | undefined
     const paints = performance.getEntriesByType('paint')
     const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
     const ttfb = Math.max(0, (navigation?.responseStart ?? 0) - (navigation?.requestStart ?? 0))
+    const observed = window as Window & { __hamomoShift?: number; __hamomoTask?: number }
+    const content =
+      !!document.body?.innerText.trim() ||
+      nodes.some(
+        (el) =>
+          el.matches('img,svg,canvas,video,button,input,select,textarea') &&
+          el.clientWidth > 0 &&
+          el.clientHeight > 0,
+      )
     return {
+      content,
+      loaded: Boolean(navigation?.loadEventEnd),
+      layoutShift: observed.__hamomoShift,
+      longestTaskMs: observed.__hamomoTask,
       selector,
       overflow: root.scrollWidth > root.clientWidth + 1,
       width: root.scrollWidth,

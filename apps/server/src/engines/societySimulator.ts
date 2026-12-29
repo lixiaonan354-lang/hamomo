@@ -1,4 +1,4 @@
-import { community, experience, pause } from '@hamomo/shared'
+import { community, coverage, experience, pause } from '@hamomo/shared'
 import type { Job } from '../orchestrator/service'
 
 export async function societySimulator(job: Job) {
@@ -9,6 +9,11 @@ export async function societySimulator(job: Job) {
   } = job
   signal.throwIfAborted()
   const report = job.report()
+  // A navigation attempt or an HTTP error page is not evidence of a usable product.
+  if (!coverage(report).available) {
+    emit({ type: 'notice', code: 'noEvidence' })
+    return
+  }
   emit({ type: 'experience', experience: experience(report, societyCohort) })
   const posts = community(report, societyCohort)
   const start = Date.now()

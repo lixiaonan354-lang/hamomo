@@ -874,3 +874,117 @@
     display: none;
   }
 }
+
+.evidence-coverage {
+  display: grid;
+  gap: 14px;
+}
+.evidence-coverage h2 {
+  font-size: 17px;
+}
+.evidence-coverage h2 svg {
+  color: var(--accent-ink);
+}
+.evidence-coverage dl {
+  background: var(--soft);
+  border-radius: 15px;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(122px, 100%), 1fr));
+  gap: 14px;
+}
+.evidence-coverage dt {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.evidence-coverage dd {
+  margin: 5px 0 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.evidence-coverage p,
+.evidence-coverage details {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.evidence-coverage small {
+  color: var(--secondary);
+  line-height: 1.5;
+}
+.evidence-coverage summary {
+  cursor: pointer;
+  color: var(--accent-ink);
+}
+.evidence-coverage ul {
+  padding-inline-start: 1.2rem;
+}
+
+.open-voice {
+  font-size: 13px;
+  min-height: 34px;
+  margin-top: 4px;
+}
+.evidence-coverage .visit-log dl {
+  display: block;
+  margin-top: 10px;
+  padding: 4px 14px;
+}
+.visit-log dl div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  justify-content: space-between;
+  padding: 9px 0;
+  overflow-wrap: anywhere;
+}
+.visit-log dl div + div {
+  border-top: 1px solid var(--line);
+}
+.evidence-coverage .visit-log dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.visit-log dd {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+  min-width: min(100%, 340px);
+}
+.visit-log dt {
+  min-width: 212px;
+}
+.visit-scale {
+  display: block;
+  border-radius: 4px;
+  height: 6px;
+  flex: 1;
+  min-width: 32px;
+  max-width: 470px;
+  background: var(--line);
+}
+.visit-scale span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent), #5abaed 65%));
+}
+@media (max-width: 760px) {
+  .visit-log dt {
+    min-width: 0;
+  }
+  .visit-log dd {
+    flex-basis: 100%;
+    align-items: stretch;
+    flex-direction: column-reverse;
+    gap: 7px;
+  }
+  .visit-scale {
+    flex: none;
+    max-width: none;
+  }
+}

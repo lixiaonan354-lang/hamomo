@@ -17,7 +17,7 @@ function sample(tick: number, shop: boolean, config: GrayTestConfig): LoadMetric
     requests,
     failed: Math.round(requests * errorRate),
     phase: spike ? 'spike' : tick < 5 ? 'warmup' : 'steady',
-    activeVUs: Math.round(pressure * config.virtualUsers),
+    activeVUs: Math.max(1, Math.round(pressure * config.virtualUsers)),
     qps: requests,
     p95Ms,
     p50Ms: Math.round(p95Ms * 0.43),

@@ -92,3 +92,79 @@ it.each(locales)('builds Markdown, JSON, print and prompts with no raw credentia
   expect(report.load.ticks).toBe(20)
   expect(report.fixes.every((x) => x.check && x.code)).toBe(true)
 })
+
+it.each(locales)('separates read-only observations from synthetic predictions in %s', (locale) => {
+  const source = structuredClone(s)
+  source.config = {
+    ...source.config,
+    scenario: undefined,
+    mode: 'url',
+    duration: 'rapid',
+    readOnly: true,
+  }
+  source.metrics = []
+  source.peak = makeReport(source.config, 'empty').peak
+  source.bugs = []
+  source.explorers = [
+    { action: 'navigate', at: 0, citizenId: 'HM-00001', detail: 'private-observation' },
+    { action: 'scroll', at: 200, citizenId: 'HM-00001' },
+    {
+      action: 'audit',
+      at: 300,
+      citizenId: 'HM-00001',
+      timing: { ttfb: 10, load: 241, lcp: 220, dom: 190, bytes: 12000 },
+    },
+    { action: 'navigate', at: 0, citizenId: 'HM-00002' },
+    { action: 'audit', at: 400, citizenId: 'HM-00002', status: 503 },
+  ]
+  const r = createReport({
+    s: source,
+    plans: s.plans!,
+    selected: new Set([s.plans![0]!.id]),
+    mode: 'relaxed',
+    locale,
+  })
+  expect(r.verdict.baseline).toMatchObject({
+    status: 'insufficient',
+    readiness: null,
+    engineering: null,
+    crowd: null,
+  })
+  expect(r.verdict.projection.applied).toBe(0)
+  expect(r.verdict.coverage).toMatchObject({
+    completed: 1,
+    attempts: 2,
+    steps: 5,
+    clicks: 0,
+    hasTraffic: false,
+  })
+  expect(r.browserRuns).toHaveLength(2)
+  expect(r.browserRuns[0]).toMatchObject({ loadMs: 241, clicks: 0, scrolls: 1 })
+  expect(r.browserRuns[0]?.status).toBeUndefined()
+  expect(r.audience.scores).toBeUndefined()
+  expect(r.audience.funnel).toBeUndefined()
+  expect(r.quotes).toHaveLength(0)
+  expect(r.fixes).toHaveLength(0)
+  const text = markdown(r)
+  const t = copyFor(locale)
+  for (const value of [
+    t('noScore'),
+    t('browserLog'),
+    t('noLoadRun'),
+    t('forecastAudience'),
+    '241 ms',
+    'HTTP 503',
+  ])
+    expect(text).toContain(value)
+  for (const value of [
+    'HTTP 200',
+    '100%',
+    t('squadPass'),
+    t('expRadar'),
+    t('cohortQuotes'),
+    t('roadmap'),
+    '/100',
+  ])
+    expect(text).not.toContain(value)
+  expect(JSON.stringify(r)).not.toContain('private-observation')
+})

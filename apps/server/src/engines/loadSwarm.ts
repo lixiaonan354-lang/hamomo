@@ -34,14 +34,21 @@ export function ramp(t: number, config: Job['input']['config'], workers: number)
   const phase: LoadMetrics['phase'] = t < 0.24 ? 'warmup' : t < 0.72 ? 'steady' : 'spike'
   const factor =
     phase === 'warmup' ? 0.15 + t : phase === 'steady' ? (config.mix === 'spike' ? 0.34 : 0.6) : 1
+  const activeVUs = Math.max(1, Math.round(config.virtualUsers * factor))
   return {
     phase,
-    workers: Math.max(1, Math.round(factor * workers)),
-    activeVUs: Math.round(config.virtualUsers * factor),
+    workers: Math.min(activeVUs, Math.max(1, Math.round(factor * workers))),
+    activeVUs,
   }
 }
 
 export async function loadSwarm(job: Job, client: Transport, seconds: number) {
+  // Public authorization is for the read-only browser/API walkthrough only.
+  // Keep even a single simulated load worker on a verified loopback target.
+  if (job.validated.target && !job.validated.target.local) {
+    job.emit({ type: 'notice', code: 'publicReadOnly' })
+    return
+  }
   const { config } = job.input
   const endpoints: Endpoint[] = job.validated.endpoints?.filter((item) => item.method !== 'POST') ?? [
     { method: 'GET', path: client.url.pathname + client.url.search },

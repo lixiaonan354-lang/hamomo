@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
   Braces,
   ChevronRight,
@@ -15,14 +15,14 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
-  Users,
   X,
 } from 'lucide-react'
 import {
+  MAX_CITIZENS,
   categories,
   durations,
   modes,
-  parseSpec,
+  sensitivities,
   scenarioConfig,
   scenarios,
   SubmissionSchema,
@@ -34,13 +34,32 @@ import {
 } from '@hamomo/shared'
 import { FluidTabs, GlassSurface, SpringCard } from '../../design/primitives'
 import { Avatar } from '../../design/Hero'
+import { CountField } from '../../design/CountField'
 import { Select, Slider } from '../../design/fields'
-import { useCopy, type MessageKey } from '../../i18n'
+import { useCopy, preference, type MessageKey } from '../../i18n'
 import type { MissionState } from '../mission/useMissions'
 import { Advanced, initialOptions } from './Options'
+import { AudiencePreview } from './AudiencePreview'
+import { useDetection, sameTarget } from './useDetection'
 import './launchpad.css'
 
+// In-memory draft only. Neither authorization nor secrets follow the user across pages.
+export type StudioDraft = {
+  mode: GrayTestConfig['mode']
+  urls: Record<GrayTestConfig['mode'], string>
+  source: string
+  spec: string
+  attachments: File[]
+  description: string
+  auto: boolean
+}
+function defaultOptions() {
+  const sensitivity = sensitivities.find((v) => v === preference('sensitivity'))
+  return { ...initialOptions, sensitivity: sensitivity ?? 'standard' }
+}
+
 type Props = {
+  cache: RefObject<StudioDraft | undefined>
   missions: MissionState
   profile: Profile
   setProfile: (p: Profile) => void
@@ -73,27 +92,73 @@ function toUrl(v: string) {
     return
   }
 }
-export function Launchpad({ missions, profile, setProfile, advisor, inspect, history, extra }: Props) {
-  const { t, locale } = useCopy()
-  const [mode, setMode] = useState<GrayTestConfig['mode']>('url')
-  const [urls, setUrls] = useState({ url: '', local: '', api: '', static: '' })
-  const [source, setSource] = useState('')
-  const [spec, setSpec] = useState('')
-  const [attachments, setAttachments] = useState<File[]>([])
+export function Launchpad({
+  cache,
+  missions,
+  profile: requested,
+  setProfile,
+  advisor,
+  inspect,
+  history,
+  extra,
+}: Props) {
+  const { t } = useCopy()
+  const [initial] = useState(() => cache.current)
+  const [mode, setMode] = useState<GrayTestConfig['mode']>(initial?.mode ?? 'url')
+  const [auto, setAuto] = useState(initial?.auto ?? requested.category === 'general')
+  const [description, setDescription] = useState(initial?.description ?? '')
+  const importId = useRef(0)
+  const [urls, setUrls] = useState(initial?.urls ?? { url: '', local: '', api: '', static: '' })
+  const [source, setSource] = useState(initial?.source ?? '')
+  const [spec, setSpec] = useState(initial?.spec ?? '')
+  const [attachments, setAttachments] = useState<File[]>(initial?.attachments ?? [])
+  const [countValid, setCountValid] = useState(true)
   const [drag, setDrag] = useState(false)
   const [preset, setPreset] = useState<GrayTestConfig['duration']>()
   const [hours, setHours] = useState(2)
   const [authorized, authorize] = useState(false)
-  const [options, setOptions] = useState(initialOptions)
+  const [options, setOptions] = useState(defaultOptions)
   const [advanced, setAdvanced] = useState(false)
   const [error, setError] = useState<MessageKey>()
   const [validating, setValidating] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const url = toUrl(urls[mode].trim())
   const remote = url && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-  const duration = preset ?? (missions.connected ? 'rapid' : 'demo')
+  const noLoad = !!remote || mode === 'static'
+  const duration =
+    !missions.connected || preset === 'demo' ? 'demo' : noLoad ? 'rapid' : (preset ?? 'rapid')
   const demo = duration === 'demo'
-  const busy = missions.sending || validating
+  const analysis = useDetection({
+    mode,
+    source,
+    address: url?.href ?? '',
+    authorized,
+    description,
+    attachments,
+    spec,
+    auto,
+    profile: requested,
+    setProfile,
+  })
+  const profile = analysis.detected
+  useEffect(() => {
+    cache.current = {
+      mode,
+      urls,
+      source,
+      spec,
+      attachments,
+      description,
+      auto: auto && analysis.origin !== 'sourcePage',
+    }
+  }, [cache, mode, urls, source, spec, attachments, description, auto, analysis.origin])
+  useEffect(
+    () => () => {
+      importId.current++
+    },
+    [],
+  )
+  const busy = missions.sending || validating || !countValid || analysis.pending || !!analysis.error
   const issue = error ?? missions.alert
   const clear = () => {
     setError(undefined)
@@ -106,26 +171,23 @@ export function Launchpad({ missions, profile, setProfile, advisor, inspect, his
   async function submit() {
     clear()
     if (missions.active) return inspect()
-    if (mode !== 'static' && !url) return setError('invalidTarget')
+    if (busy) return
+    if (mode === 'api' && (!spec.trim() || !analysis.endpoints)) return setError('invalidSpec')
+    const textDemo = demo && mode === 'url' && !urls.url.trim() && !!description.trim()
+    if (mode !== 'static' && !textDemo && !url) return setError('invalidTarget')
     if (mode === 'local' && remote) return setError('localOnly')
     if (remote && !demo && !authorized) return setError('authorization')
     if (mode === 'static' && !attachments.length) return setError('invalidUpload')
     setValidating(true)
     try {
-      if (mode === 'api') {
-        try {
-          await parseSpec(spec)
-        } catch {
-          return setError('invalidSpec')
-        }
-      }
       const { focus, headers, ...params } = options
       const input = SubmissionSchema.safeParse({
         config: {
           ...params,
           mode,
           profile,
-          target: url?.href ?? 'prototype',
+          target: textDemo ? 'https://simulation.example/' : (url?.href ?? 'prototype'),
+          readOnly: remote ? true : options.readOnly,
           duration,
           authorized,
           sensitivity: options.sensitivity,
@@ -133,7 +195,8 @@ export function Launchpad({ missions, profile, setProfile, advisor, inspect, his
         },
         advisor: demo ? undefined : advisor,
         focus: focus || undefined,
-        headers: headers.trim() && !demo ? JSON.parse(headers) : undefined,
+        headers:
+          !remote && mode !== 'static' && headers.trim() && !demo ? JSON.parse(headers) : undefined,
         source: mode === 'local' && source ? source : undefined,
         spec: mode === 'api' ? spec : undefined,
         files: mode === 'static' ? await Promise.all(attachments.map(asFile)) : undefined,
@@ -171,6 +234,7 @@ export function Launchpad({ missions, profile, setProfile, advisor, inspect, his
   }
   function changeMode(value: GrayTestConfig['mode']) {
     clear()
+    importId.current++
     setMode(value)
     authorize(false)
   }
@@ -301,12 +365,13 @@ export function Launchpad({ missions, profile, setProfile, advisor, inspect, his
                 maxLength={256000}
                 placeholder={'GET /products\nGET /categories'}
                 onChange={(e) => {
+                  importId.current++
                   setSpec(e.target.value)
                   clear()
                 }}
               />
             </label>
-            {!options.readOnly && <p className="error">{t('postNotice')}</p>}
+            {!options.readOnly && !remote && !demo && <p className="error">{t('postNotice')}</p>}
             <label className="text-action cursor-pointer">
               {t('importSpec')}
               <input
@@ -316,9 +381,19 @@ export function Launchpad({ missions, profile, setProfile, advisor, inspect, his
                 onChange={async (e) => {
                   const f = e.target.files?.[0]
                   if (!f) return
-                  if (f.size > 256000) return setError('invalidSpec')
-                  setSpec(await f.text())
-                  clear()
+                  e.target.value = ''
+                  const id = ++importId.current
+                  setSpec('')
+                  if (!f.size || f.size > 256000) return setError('invalidSpec')
+                  try {
+                    const text = await f.text()
+                    if (importId.current === id) {
+                      setSpec(text)
+                      clear()
+                    }
+                  } catch {
+                    if (importId.current === id) setError('invalidSpec')
+                  }
                 }}
               />
             </label>
@@ -340,6 +415,27 @@ export function Launchpad({ missions, profile, setProfile, advisor, inspect, his
             <small>{t('authInfo')}</small>
           </div>
         )}
+        <AudiencePreview
+          analysis={analysis}
+          auto={auto}
+          onAuto={setAuto}
+          description={description}
+          onDescribe={(value) => {
+            clear()
+            setDescription(value)
+          }}
+          edit={() => setAdvanced(true)}
+          readAllowed={
+            missions.connected &&
+            !demo &&
+            !!url &&
+            (mode === 'url' || mode === 'local') &&
+            (!remote || (mode === 'url' && authorized))
+          }
+          images={
+            mode === 'static' ? attachments.filter((f) => /\.(?:png|webp|jpe?g)$/i.test(f.name)) : []
+          }
+        />
         <div className="form-grid">
           <Select
             icon={<Layers size={17} />}
@@ -347,14 +443,31 @@ export function Launchpad({ missions, profile, setProfile, advisor, inspect, his
             value={profile.category}
             values={categories}
             format={(k) => t(k)}
-            onChange={(category) => setProfile({ ...profile, category, roles: [] })}
+            onChange={(category) => {
+              setAuto(false)
+              setProfile({ ...profile, category, roles: [] })
+            }}
           />
           <Select
             icon={<Clock3 size={17} />}
-            label={t('duration')}
+            label={t(noLoad || !missions.connected ? 'testMethod' : 'duration')}
             value={duration}
-            values={durations}
-            format={(key) => t(key === 'standard' ? 'standardDuration' : key)}
+            values={
+              !missions.connected
+                ? (['demo'] as const)
+                : noLoad
+                  ? (['demo', 'rapid'] as const)
+                  : durations
+            }
+            format={(key) =>
+              t(
+                key === 'rapid' && noLoad
+                  ? 'singleCheck'
+                  : key === 'standard'
+                    ? 'standardDuration'
+                    : key,
+              )
+            }
             onChange={(v) => {
               setPreset(v)
               clear()
@@ -364,35 +477,36 @@ export function Launchpad({ missions, profile, setProfile, advisor, inspect, his
         {duration === 'soak' && (
           <Slider min={1} max={8} label={t('hours')} value={hours} onChange={setHours} />
         )}
-        <div className="audience-row">
-          <Slider
-            label={t('audience')}
-            min={1000}
-            max={10000}
-            step={100}
-            value={profile.cohortSize}
-            display={
-              <span className="row">
-                <Users size={16} />
-                {profile.cohortSize.toLocaleString(locale)}
-              </span>
-            }
-            onChange={(cohortSize) => setProfile({ ...profile, cohortSize })}
-          />
-          <div className="row spread muted">
-            <span>1,000</span>
-            <span>10,000</span>
-          </div>
-        </div>
+        <CountField
+          label={t('audience')}
+          value={profile.cohortSize}
+          max={MAX_CITIZENS}
+          onValid={setCountValid}
+          onChange={(cohortSize) => setProfile({ ...profile, cohortSize })}
+        />
         <div className="launch-actions">
           {issue && (
             <p className="error" role="alert">
               {t(issue)}
             </p>
           )}
-          <button className="btn primary launch-btn" disabled={busy} onClick={() => void submit()}>
+          <button
+            className="btn primary launch-btn"
+            disabled={
+              (busy || (!!remote && !demo && !authorized && mode !== 'local')) && !missions.active
+            }
+            onClick={() => void submit()}
+          >
             <Rocket size={18} />
-            {t(busy ? 'loading' : missions.active ? 'inspect' : demo ? 'startDemo' : 'launchNow')}
+            {t(
+              missions.sending || validating
+                ? 'loading'
+                : missions.active
+                  ? 'inspect'
+                  : demo
+                    ? 'startDemo'
+                    : 'launchNow',
+            )}
           </button>
           <p className="safety">
             <ShieldCheck size={15} />
@@ -417,10 +531,16 @@ export function Launchpad({ missions, profile, setProfile, advisor, inspect, his
           {scenarios.map((scenario) => (
             <SpringCard
               key={scenario}
-              label={t('runShowcase') + ' · ' + t(scenario)}
               className={'scenario ' + scenario}
               onClick={() => {
-                if (!busy) void start({ config: scenarioConfig(scenario) })
+                if (!missions.sending && !validating && countValid)
+                  void start({
+                    config: {
+                      ...scenarioConfig(scenario, profile.cohortSize),
+                      sensitivity: options.sensitivity,
+                      virtualUsers: options.virtualUsers,
+                    },
+                  })
               }}
             >
               <strong>{t(scenario)}</strong>
@@ -447,20 +567,28 @@ export function Launchpad({ missions, profile, setProfile, advisor, inspect, his
       {advanced && (
         <Advanced
           connected={missions.connected}
+          publicMode={!!remote && !demo}
+          staticMode={mode === 'static' && !demo}
           options={options}
           profile={profile}
-          setOptions={setOptions}
-          setProfile={setProfile}
+          setOptions={(value) => {
+            setOptions(value)
+            preference('sensitivity', value.sensitivity)
+          }}
+          setProfile={(value) => {
+            if (!sameTarget(profile, value)) setAuto(false)
+            setProfile(value)
+          }}
           onClose={() => setAdvanced(false)}
         />
       )}
     </div>
   )
 }
-export function CrowdFaces() {
+export function CrowdFaces({ count = 4 }: { count?: number }) {
   return (
     <span aria-hidden className="crowd-faces">
-      {[3, 4, 1, 0].map((idx) => (
+      {[3, 4, 1, 0].slice(0, count).map((idx) => (
         <Avatar key={idx} index={idx} size={24} />
       ))}
     </span>

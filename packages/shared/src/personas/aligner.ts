@@ -2,6 +2,7 @@ import { devices, type CitizenPersona, type Profile, type Role } from '../domain
 import { getCitizens } from './generator'
 
 export const audiences: Record<Profile['category'], Role[]> = {
+  general: [],
   saas: ['developer', 'manager', 'operations', 'buyer'],
   shop: ['parent', 'buyer', 'freelancer'],
   education: ['student', 'teacher', 'parent'],
@@ -9,7 +10,7 @@ export const audiences: Record<Profile['category'], Role[]> = {
   ai: ['developer', 'designer', 'qa', 'creator'],
   portfolio: ['designer', 'freelancer', 'creator'],
 }
-export function relevance(p: CitizenPersona, profile: Profile) {
+export function relevance(p: CitizenPersona, profile: Targeting) {
   const targetRoles = profile.roles.length ? profile.roles : audiences[profile.category]
   const distance = Math.max(0, profile.minAge - p.age, p.age - profile.maxAge)
   return (
@@ -50,11 +51,26 @@ export function portrait(pool: CitizenPersona[]) {
     total: pool.length,
   }
 }
+export type Targeting = Omit<Profile, 'cohortSize' | 'squadSize'>
+
+// Relevance lies on a quarter-point grid. A stable bucket pass preserves the
+// original pool order for ties. Rank once when the criteria change, slice on resize.
+export function rankAudience(profile: Targeting, pool = getCitizens()) {
+  const buckets: CitizenPersona[][] = []
+  for (const p of pool) {
+    const score = relevance(p, profile) * 4
+    ;(buckets[score] ??= []).push(p)
+  }
+  const ranked: CitizenPersona[] = []
+  for (let i = buckets.length - 1; i >= 0; i--) {
+    const bucket = buckets[i]
+    if (bucket) for (const p of bucket) ranked.push(p)
+  }
+  return ranked
+}
+
 export function align(profile: Profile, pool = getCitizens()) {
-  const ranked = pool
-    .map((person) => ({ person, score: relevance(person, profile) }))
-    .sort((a, b) => b.score - a.score)
-  const societyCohort = ranked.slice(0, profile.cohortSize).map((x) => x.person)
+  const societyCohort = rankAudience(profile, pool).slice(0, profile.cohortSize)
   const chosen = new Set<CitizenPersona>()
   const edgeCount = profile.squadSize >= 10 ? 2 : 1
   const choose = (c?: CitizenPersona) => {

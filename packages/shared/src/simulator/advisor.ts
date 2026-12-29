@@ -165,7 +165,7 @@ export function generatePlans(s: ReportSnapshot, endpoints: Endpoint[] = []): Ac
   )
 }
 
-export type Reaction = Pick<SocietyPost, 'citizenId' | 'message'>
+export type Reaction = Pick<SocietyPost, 'citizenId' | 'message'> & { id?: string }
 export function linkedQuotes(s: ReportSnapshot, plan: ActionableFixPlan): Reaction[] {
   if (plan.bugId) {
     const posts = s.posts.filter((post) => post.bugId === plan.bugId)

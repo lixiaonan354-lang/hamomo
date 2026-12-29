@@ -168,6 +168,7 @@ export function Insights({ experience: e, profile }: { experience: Experience; p
                   </span>
                 </div>
                 <div
+                  role="img"
                   className="consensus-track neutral"
                   aria-label={
                     t('favorable') +

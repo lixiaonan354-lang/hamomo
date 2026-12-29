@@ -1,8 +1,8 @@
 import { useMissions } from './features/mission/useMissions'
 import { HistoryDrawer, LivePill } from './features/mission/Live'
-import { Launchpad } from './features/launchpad/Launchpad'
+import { Launchpad, type StudioDraft } from './features/launchpad/Launchpad'
 import { AISettings } from './features/launchpad/Options'
-import { lazy, Suspense, useEffect, useEffectEvent, useState } from 'react'
+import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useCalm } from './design/motion'
 import { MotionConfig } from 'framer-motion'
 import {
@@ -94,6 +94,7 @@ const commands = [
   ['2', 'society'],
   ['3', 'mission'],
   ['4', 'verdict'],
+  ['/', 'search'],
   ['H', 'history'],
   ['T', 'cycleTheme'],
   ['?', 'shortcuts'],
@@ -167,13 +168,17 @@ function Empty({
 }
 export function App() {
   const { t, locale } = useCopy()
-  const [profile, setProfile] = useState(() => ProfileSchema.parse({ category: 'saas' }))
+  const [profile, setProfile] = useState(() => ProfileSchema.parse({ category: 'general' }))
+  const draft = useRef<StudioDraft | undefined>(undefined)
   const [advisor, setAdvisor] = useState<Advisor>({ provider: 'zero' })
   const [history, setHistory] = useState(false)
   const missions = useMissions()
   const inspect = () => navigate('mission')
   const [person, setPerson] = useState<CitizenPersona>()
   const [issue, setIssue] = useState<string>()
+  const [thread, setThread] = useState<string>()
+  const [searchRequest, requestSearch] = useState(0)
+  const selection = useRef<{ id: string; selected: Set<string> } | undefined>(undefined)
   const [page, setPage] = useState(currentPage)
   const [plaza, setPlaza] = useState<'plaza' | 'universe'>('plaza')
   const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark')
@@ -201,6 +206,8 @@ export function App() {
   function navigate(next: Page) {
     setGuide(undefined)
     setIssue(undefined)
+    setThread(undefined)
+    if (next !== 'society') requestSearch(0)
     if (next === 'society') setPlaza('plaza')
     location.hash = next
     setPage(next)
@@ -246,7 +253,11 @@ export function App() {
     const command = event.key.toLowerCase()
     const to = pages[Number(command) - 1]
     if (to) navigate(to)
-    else if (command === '?') showKeys(true)
+    else if (command === '/') {
+      navigate('society')
+      setPlaza('universe')
+      requestSearch((value) => value + 1)
+    } else if (command === '?') showKeys(true)
     else if (command === 'h') setHistory(true)
     else if (command === 't') theme(!dark)
     else return
@@ -358,9 +369,23 @@ export function App() {
             )}
           </div>
         )}
+        {missions.disconnected && (
+          <div className="glass row spread stream-retry" role="status">
+            <span>{t('interrupted')}</span>
+            <button className="btn" onClick={missions.reconnect}>
+              {t('reconnect')}
+            </button>
+          </div>
+        )}
+        {page === 'mission' && missions.alert && (
+          <p className="error" role="alert">
+            {t(missions.alert)}
+          </p>
+        )}
         <Suspense fallback={<Loading />}>
           {page === 'launch' ? (
             <Launchpad
+              cache={draft}
               missions={missions}
               profile={profile}
               setProfile={setProfile}
@@ -381,9 +406,29 @@ export function App() {
               }
             />
           ) : page === 'society' && missions.snapshot?.experience && plaza === 'plaza' ? (
-            <SocietyPlaza key={missions.snapshot.id} s={missions.snapshot} review={review} />
+            <SocietyPlaza
+              key={missions.snapshot.id}
+              s={missions.snapshot}
+              review={review}
+              focusPost={thread}
+            />
           ) : page === 'society' ? (
-            <Society profile={profile} onChange={setProfile} />
+            <Society
+              searchRequest={searchRequest}
+              profile={profile}
+              onChange={(next) => {
+                if (
+                  draft.current &&
+                  (next.category !== profile.category ||
+                    next.roles !== profile.roles ||
+                    next.devices !== profile.devices ||
+                    next.minAge !== profile.minAge ||
+                    next.maxAge !== profile.maxAge)
+                )
+                  draft.current.auto = false
+                setProfile(next)
+              }}
+            />
           ) : page === 'mission' && missions.snapshot ? (
             <MissionControl
               s={missions.snapshot}
@@ -392,7 +437,16 @@ export function App() {
               plaza={() => navigate('society')}
             />
           ) : page === 'verdict' && missions.snapshot?.stage === 'completed' ? (
-            <Verdict key={missions.snapshot.id} s={missions.snapshot} focusIssue={issue} />
+            <Verdict
+              key={missions.snapshot.id}
+              s={missions.snapshot}
+              focusIssue={issue}
+              selection={selection}
+              showPost={(id) => {
+                navigate('society')
+                setThread(id)
+              }}
+            />
           ) : (
             <Empty page={page} navigate={navigate} missions={missions} />
           )}

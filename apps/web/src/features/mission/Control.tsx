@@ -46,6 +46,7 @@ export default function MissionControl({
 }) {
   const { t, locale } = useCopy()
   const finished = isTerminal(s.stage)
+  const skipped = s.notices.some((code) => code === 'publicReadOnly' || code === 'loadSkipped')
   const calm = useCalm()
   const arrival = Math.floor(Math.max(0, s.posts.length - 1) / 14) * 14
   const post = finished ? (s.posts.find((p) => p.bugId) ?? s.posts[0]) : s.posts[arrival]
@@ -73,7 +74,7 @@ export default function MissionControl({
             </h2>
           </div>
           <div className="row">
-            <CrowdFaces />
+            <CrowdFaces count={s.config.profile.cohortSize} />
             <strong>{s.config.profile.cohortSize.toLocaleString(locale)}</strong>
           </div>
           {finished ? (
@@ -106,6 +107,13 @@ export default function MissionControl({
         </div>
         <ol className="stages">
           {stages.slice(1, 6).map((key, i) => {
+            if (key === 'load_testing' && skipped)
+              return (
+                <li key={key}>
+                  <span>—</span>
+                  {t('phaseSkipped')}
+                </li>
+              )
             const complete = stages.indexOf(s.stage) > i + 1 && (!finished || s.stage === 'completed')
             return (
               <li key={key} className={complete ? 'done' : s.stage === key ? 'now' : ''}>
@@ -122,7 +130,13 @@ export default function MissionControl({
           })}
         </ol>
         {s.notices.map((code) => (
-          <p role="status" className="error" key={code}>
+          <p
+            role="status"
+            className={
+              ['publicReadOnly', 'loadSkipped', 'privateImages'].includes(code) ? 'small' : 'error'
+            }
+            key={code}
+          >
             {t(messageKey(code))}
           </p>
         ))}

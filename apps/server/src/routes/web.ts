@@ -25,7 +25,7 @@ export function registerWeb(app: FastifyInstance, root: string) {
   const policy =
     "default-src 'self'; script-src 'self'" +
     allowed +
-    "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    "; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
   function mount(route: string, content: Buffer, type: string, immutable = false) {
     const zipped = /^(?:text|image\/svg)/.test(type) ? gzipSync(content) : undefined
     app.get(route, async (req, reply) => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,7 +12,8 @@ import {
 } from 'lucide-react'
 import {
   aesthetics,
-  align,
+  rankAudience,
+  MAX_CITIZENS,
   categories,
   describe,
   devices,
@@ -28,7 +29,8 @@ import {
 } from '@hamomo/shared'
 import { useCopy, preference } from '../../i18n'
 import { Dialog, FluidTabs, GlassSurface } from '../../design/primitives'
-import { Select, Slider } from '../../design/fields'
+import { CountField } from '../../design/CountField'
+import { Select } from '../../design/fields'
 import { Avatar, portraitIndex } from '../../design/Hero'
 import { apiBase, useBackend } from '../../api'
 import { modes, type Mode } from './layout'
@@ -46,12 +48,29 @@ function localProfiles(): Saved[] {
     return []
   }
 }
-export const initialProfile = ProfileSchema.parse({ category: 'saas', cohortSize: 3000 })
+function recentFilters() {
+  try {
+    const v = JSON.parse(preference('directoryFilters') ?? '{}')
+    return {
+      role: roles.find((item) => item === v.role) ?? '',
+      style: aesthetics.find((item) => item === v.style) ?? '',
+      device: devices.find((item) => item === v.device) ?? '',
+      network: networks.find((item) => item === v.network) ?? '',
+      trait: traits.find((item) => item === v.trait) ?? '',
+      outliers: v.outliers === true,
+    }
+  } catch {
+    return
+  }
+}
+export const initialProfile = ProfileSchema.parse({ category: 'general', cohortSize: 3000 })
 export default function Society({
   profile = initialProfile,
+  searchRequest,
   onChange,
 }: {
   profile?: Profile
+  searchRequest?: number
   onChange?: (profile: Profile) => void
 }) {
   const { t, locale } = useCopy()
@@ -61,21 +80,60 @@ export default function Society({
   const [target, setTarget] = useState(profile)
   const [selected, setSelected] = useState<CitizenPersona>()
   const [presets, setPresets] = useState<Saved[]>(localProfiles)
+  const [countValid, setCountValid] = useState(true)
+  const [countRevision, setCountRevision] = useState(0)
+  const presetName = useMemo(() => {
+    if (!presets.length) return ''
+    const serialized = JSON.stringify(ProfileSchema.parse(target))
+    return presets.find((x) => JSON.stringify(x.profile) === serialized)?.name ?? ''
+  }, [target, presets])
   const [saving, setSaving] = useState(false)
   const [feedback, setFeedback] = useState<'presetSaved' | 'saveOffline' | 'storageError'>()
   const [name, setName] = useState('')
   const [page, setPage] = useState(0)
   const [query, setQuery] = useState('')
-  const [role, setRole] = useState('')
-  const [style, setStyle] = useState('')
-  const [device, setDevice] = useState('')
-  const [network, setNetwork] = useState('')
-  const [trait, setTrait] = useState<(typeof traits)[number] | ''>('')
-  const [outliers, setOutliers] = useState(false)
+  const [recent] = useState(recentFilters)
+  const [role, setRole] = useState<string>(recent?.role ?? '')
+  const [style, setStyle] = useState<string>(recent?.style ?? '')
+  const [device, setDevice] = useState<string>(recent?.device ?? '')
+  const [network, setNetwork] = useState<string>(recent?.network ?? '')
+  const [trait, setTrait] = useState<(typeof traits)[number] | ''>(
+    () => traits.find((k) => k === recent?.trait) ?? '',
+  )
+  const [outliers, setOutliers] = useState(recent?.outliers ?? false)
+  const search = useRef<HTMLInputElement>(null)
+  const needle = query.trim().toLowerCase()
+  useEffect(() => {
+    preference('directoryFilters', JSON.stringify({ role, style, device, network, trait, outliers }))
+  }, [role, style, device, network, trait, outliers])
+  useEffect(() => {
+    if (!searchRequest) return
+    const handle = requestAnimationFrame(() => {
+      search.current?.focus({ preventScroll: true })
+      search.current?.select()
+      search.current?.scrollIntoView?.({ block: 'center', behavior: 'instant' })
+    })
+    return () => cancelAnimationFrame(handle)
+  }, [searchRequest])
   const pool = getCitizens()
-  const aligned = useMemo(() => align(target).societyCohort, [target])
+  const { category, roles: targetRoles, devices: targetDevices, minAge, maxAge, aesthetic } = target
+  const ranked = useMemo(
+    () =>
+      rankAudience({ category, roles: targetRoles, devices: targetDevices, minAge, maxAge, aesthetic }),
+    [category, targetRoles, targetDevices, minAge, maxAge, aesthetic],
+  )
+  const aligned = useMemo(() => ranked.slice(0, target.cohortSize), [ranked, target.cohortSize])
+  const searching = Boolean(needle)
+  const searchable = useMemo(
+    () =>
+      searching
+        ? new Map(
+            pool.map((p) => [p.id, (p.name + ' ' + p.id + ' ' + displayName(p, locale)).toLowerCase()]),
+          )
+        : undefined,
+    [locale, pool, searching],
+  )
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
     return (mode === 'aligned' ? aligned : pool).filter(
       (p) =>
         (!role || role === p.role) &&
@@ -84,9 +142,9 @@ export default function Society({
         (!device || p.device === device) &&
         (!trait || p.big5[trait] >= 65) &&
         (!outliers || p.outlier) &&
-        (!q || (p.name + ' ' + p.id + ' ' + displayName(p, locale)).toLowerCase().includes(q)),
+        (!searchable || searchable.get(p.id)?.includes(needle)),
     )
-  }, [aligned, mode, pool, role, style, network, device, trait, outliers, query, locale])
+  }, [aligned, mode, pool, role, style, network, device, trait, outliers, needle, searchable])
   const ids = useMemo(() => new Set(filtered.map((p) => p.id)), [filtered])
   const pages = Math.max(1, Math.ceil(filtered.length / 12)),
     current = Math.min(page, pages - 1)
@@ -95,7 +153,9 @@ export default function Society({
     const controller = new AbortController()
     void fetch(apiBase + '/personas/summary', { signal: controller.signal })
       .then((res) => res.json())
-      .then((data) => setPresets(data.presets))
+      .then((data) => {
+        if (!controller.signal.aborted && Array.isArray(data.presets)) setPresets(data.presets)
+      })
       .catch(() => {})
     return () => controller.abort()
   }, [connected])
@@ -107,7 +167,7 @@ export default function Society({
     onChange?.(next)
   }
   async function save() {
-    const item = { name: name.trim(), profile: target }
+    const item = { name: name.trim(), profile: ProfileSchema.parse(target) }
     if (!item.name) return
     const items = [item, ...presets.filter((x) => x.name !== item.name)].slice(0, 50)
     try {
@@ -199,31 +259,33 @@ export default function Society({
             onChange={(v) => change({ ...target, aesthetic: v || undefined })}
             format={format}
           />
-          <Slider
+          <CountField
+            key={countRevision}
             label={t('cohort')}
             value={target.cohortSize}
-            min={1000}
-            step={100}
-            max={10000}
+            max={MAX_CITIZENS}
+            onValid={setCountValid}
             onChange={(cohortSize) => change({ ...target, cohortSize })}
-            display={target.cohortSize.toLocaleString(locale)}
           />
           {presets.length > 0 && (
             <Select
               label={t('presetList')}
               values={['', ...presets.map((x) => x.name)]}
-              value={
-                presets.find((x) => JSON.stringify(x.profile) === JSON.stringify(target))?.name ?? ''
-              }
+              value={presetName}
               onChange={(v) => {
                 const item = presets.find((x) => x.name === v)
-                if (item) change(item.profile)
+                if (item) {
+                  setCountValid(true)
+                  setCountRevision((i) => i + 1)
+                  change(item.profile)
+                }
               }}
               format={(v) => v || '—'}
             />
           )}
           <button
             className="btn"
+            disabled={!countValid}
             onClick={() => {
               setFeedback(undefined)
               setSaving(true)
@@ -245,6 +307,7 @@ export default function Society({
             <Search size={17} />
             <input
               className="control"
+              ref={search}
               type="search"
               placeholder={t('search')}
               aria-label={t('search')}

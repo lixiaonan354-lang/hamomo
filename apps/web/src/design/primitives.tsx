@@ -12,12 +12,10 @@ export function SpringCard({
   children,
   className = '',
   onClick,
-  label,
-}: { onClick: () => void; label?: string } & SurfaceProps) {
+}: { onClick: () => void } & SurfaceProps) {
   const calm = useCalm()
   return (
     <motion.button
-      aria-label={label}
       className={'spring-card ' + className}
       onClick={onClick}
       whileHover={calm ? undefined : { y: -3 }}

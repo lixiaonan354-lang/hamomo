@@ -16,7 +16,7 @@ export const mixes = ['real', 'weak', 'spike'] as const
 export const modes = ['url', 'local', 'api', 'static'] as const
 export const scenarios = ['campus', 'checkout'] as const
 export type Scenario = (typeof scenarios)[number]
-export function scenarioConfig(scenario: Scenario): GrayTestConfig {
+export function scenarioConfig(scenario: Scenario, cohortSize = 10000): GrayTestConfig {
   return GrayTestConfigSchema.parse({
     duration: 'demo',
     scenario,
@@ -26,7 +26,7 @@ export function scenarioConfig(scenario: Scenario): GrayTestConfig {
     mix: scenario === 'campus' ? 'real' : 'weak',
     profile: {
       category: scenario === 'campus' ? 'education' : 'shop',
-      cohortSize: 10000,
+      cohortSize,
       squadSize: 8,
     },
   })

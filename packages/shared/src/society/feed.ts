@@ -328,14 +328,17 @@ export function community(s: ReportSnapshot, cohort: CitizenPersona[]) {
       message,
       parentId,
       bugId,
-      agrees: Math.round(3 + (p.big5.extraversion + Math.abs(scores.retention - 70)) * 0.63),
+      agrees: Math.min(
+        cohort.length - 1,
+        Math.round(3 + (p.big5.extraversion + Math.abs(scores.retention - 70)) * 0.63),
+      ),
     })
     return id
   }
   for (const b of s.bugs.slice(0, 22)) {
     const p = byId.get(b.citizenId) ?? select((p) => p.outlier)
     const id = add(p, findingMessage(b, p), 'alert', undefined, b.id)
-    if (posts.length < 9) {
+    if (posts.length < 9 && seen.size < cohort.length) {
       const peer = select((p) => p.techLiteracy > 7 && p.id !== b.citizenId)
       const answer =
         b.kind === 'overflow'
@@ -365,10 +368,12 @@ export function community(s: ReportSnapshot, cohort: CitizenPersona[]) {
     }
   }
   for (let i = 0; i < networks.length; i++) {
+    if (seen.size >= cohort.length) return posts
     const p = select((person) => person.networkTier === networks[i] && (i !== 3 || person.outlier))
     const slow = g.slowMs > 2500 || g.slowMs > p.patienceSeconds * 700
     add(p, timing(p, g, i), slow && !g.staticOnly && (i === 2 || i === 4) ? 'frustrated' : undefined)
   }
+  if (seen.size >= cohort.length) return posts
   const rate = Number((100 * g.error).toFixed(1))
   if (g.error > 0)
     add(
@@ -386,6 +391,7 @@ export function community(s: ReportSnapshot, cohort: CitizenPersona[]) {
     )
   for (const key of aesthetics) {
     const p = select((person) => person.aestheticPreference === key)
+    if (p.aestheticPreference !== key || seen.has(p.id)) continue
     const [message, reply] = taste[key]
     const favorable = scorePerson(p, g).aesthetics >= 78
     const id = add(
@@ -393,6 +399,7 @@ export function community(s: ReportSnapshot, cohort: CitizenPersona[]) {
       message,
       favorable ? 'delighted' : g.contrast && key === 'contrast' ? 'frustrated' : 'constructive',
     )
+    if (seen.size >= cohort.length) return posts
     add(
       select((person) => person.aestheticPreference !== key),
       reply,
@@ -434,7 +441,11 @@ export function community(s: ReportSnapshot, cohort: CitizenPersona[]) {
     select((p) => p.outlier && p.bugSensitivity >= 9),
     select((p) => p.device === 'android'),
   ]
-  concerns.forEach((message, i) => add(writers[i]!, message, 'constructive'))
+  concerns.forEach((message, i) => {
+    const person = writers[i]!
+    if (!seen.has(person.id)) add(person, message, 'constructive')
+  })
+  if (cohort.length - seen.size < 2) return posts
   if (s.config.scenario === 'campus') {
     const id = add(
       select((p) => p.role === 'student'),

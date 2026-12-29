@@ -1,4 +1,15 @@
 export const engineering = {
+  interrupted: [
+    'Updates paused. The run may still be active.',
+    '进度更新已中断，任务可能仍在运行。',
+    '更新が中断されました。処理は続いている可能性があります。',
+  ],
+  reconnect: ['Reconnect', '重新连接', '再接続'],
+  historyMemory: [
+    'Storage unavailable. This session keeps your recent reports in memory.',
+    '本地存储不可用，最近的报告只会保留到本次会话结束。',
+    '保存できないため、履歴はこのセッションの間だけ保持されます。',
+  ],
   browserMissing: [
     'Chromium unavailable. Run npx playwright install chromium, then retry.',
     '未找到 Chromium。请运行 npx playwright install chromium 后重试。',
@@ -18,6 +29,16 @@ export const engineering = {
     'Each local POST example runs once and may change data. Use a disposable test fixture.',
     '每个本地 POST 样例只执行一次，可能改变数据。请使用可丢弃的测试环境。',
     'ローカル POST の例は1回実行され、データが変わる場合があります。専用のテスト環境を使用してください。',
+  ],
+  noEvidence: [
+    'No successful check. Verify the address, network and access before retrying. No experience score was generated.',
+    '没有成功完成的检查。请核对地址、网络和访问权限后重试。本次不生成人群体验评分。',
+    '成功した確認はありません。アドレス、接続、権限を確認して再実行してください。体験スコアは生成しません。',
+  ],
+  publicReadOnly: [
+    'Public site. Only read-only checks ran. No load traffic was sent.',
+    '公网只读检查，已跳过负载测试。',
+    '公開サイトのため、読み取り専用の確認のみで負荷試験は行いません。',
   ],
   loadSkipped: [
     'No repeatable HTTP endpoint. Load measurements were skipped.',

@@ -1,13 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ArrowUp,
-  ArrowUpRight,
-  Check,
-  Download,
-  ListChecks,
-  SlidersHorizontal,
-  TriangleAlert,
-} from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { ArrowUp, ArrowUpRight, Check, Download, ListChecks, SlidersHorizontal } from 'lucide-react'
 import {
   coverage,
   generatePlans,
@@ -22,6 +14,8 @@ import {
 } from '@hamomo/shared'
 import { FluidTabs } from '../../design/primitives'
 import { Select } from '../../design/fields'
+import { supportedPlans } from './evidence'
+import { Coverage } from './Coverage'
 import { Executive, Simulator } from './Executive'
 import { ExportPanel } from './ExportPanel'
 import { FixCard, severityColor } from './FixCard'
@@ -32,12 +26,31 @@ const move = (el: HTMLElement | null) => {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   el?.scrollIntoView?.({ block: 'start', behavior: calm ? 'instant' : 'smooth' })
 }
-export default function Verdict({ s, focusIssue }: { s: ReportSnapshot; focusIssue?: string }) {
+export default function Verdict({
+  s,
+  focusIssue,
+  selection,
+  showPost,
+}: {
+  s: ReportSnapshot
+  focusIssue?: string
+  selection?: RefObject<{ id: string; selected: Set<string> } | undefined>
+  showPost?: (id: string) => void
+}) {
   const { locale, t } = useVerdict()
-  const plans = useMemo(() => s.plans ?? generatePlans(s), [s])
+  const c = coverage(s)
+  const plans = useMemo(
+    () => supportedPlans(s, s.plans ?? generatePlans(s), c.scorable),
+    [s, c.scorable],
+  )
   const first = focusIssue ? plans.find((p) => p.bugId === focusIssue) : undefined
   const [mode, setMode] = useState<Sensitivity>(s.config.sensitivity)
-  const [selected, setSelected] = useState<Set<string>>(() => new Set())
+  const [selected, setSelected] = useState<Set<string>>(() =>
+    selection?.current?.id === s.id ? selection.current.selected : new Set(),
+  )
+  useEffect(() => {
+    if (selection) selection.current = { id: s.id, selected }
+  }, [s.id, selected, selection])
   const [expanded, setExpanded] = useState<string | undefined>(first?.id ?? plans[0]?.id)
   const [priority, setPriority] = useState<Priority | 'all'>('all')
   const [area, setArea] = useState<'all' | 'engineering' | 'experience'>('all')
@@ -77,7 +90,11 @@ export default function Verdict({ s, focusIssue }: { s: ReportSnapshot; focusIss
   }
   useEffect(() => {
     if (!first) return
-    const id = requestAnimationFrame(() => move(document.getElementById(first.id)))
+    const id = requestAnimationFrame(() => {
+      const el = document.getElementById(first.id)
+      el?.querySelector('button')?.focus({ preventScroll: true })
+      move(el)
+    })
     return () => cancelAnimationFrame(id)
   }, [first])
   useEffect(() => {
@@ -89,7 +106,6 @@ export default function Verdict({ s, focusIssue }: { s: ReportSnapshot; focusIss
     return () => observer.disconnect()
   }, [])
   const top = plans.slice(0, 3)
-  const c = coverage(s)
   return (
     <div className="stack verdict-workspace">
       <div className="verdict-toolbar row spread">
@@ -107,33 +123,33 @@ export default function Verdict({ s, focusIssue }: { s: ReportSnapshot; focusIss
           <small>{new Date(s.createdAt).toLocaleDateString(locale)}</small>
         </div>
         <div className="row verdict-actions">
-          <FluidTabs
-            label={t('audit')}
-            items={sensitivities.map((value) => ({ value, label: t(value) }))}
-            value={mode}
-            onChange={setMode}
-          />
+          {c.scorable && (
+            <FluidTabs
+              label={t('audit')}
+              items={sensitivities.map((value) => ({ value, label: t(value) }))}
+              value={mode}
+              onChange={setMode}
+            />
+          )}
           <button className="btn export-trigger" onClick={() => showExports(true)}>
             <Download size={16} />
             {t('exportReport')}
           </button>
         </div>
       </div>
-      {c.limited && (
-        <div className="row verdict-notice">
-          <TriangleAlert size={17} />
-          {t('incomplete')}
+      {s.config.duration !== 'demo' && <Coverage s={s} baseline={baseline} />}
+      {c.scorable && (
+        <div className="stack verdict-hero" ref={hero}>
+          <Executive s={s} projection={projection} baseline={baseline} />
+          <Simulator
+            measured={s.config.duration !== 'demo'}
+            projection={projection}
+            remaining={quick.length}
+            reset={() => setSelected(new Set())}
+            quick={() => setSelected(new Set([...selected, ...quick.map((p) => p.id)]))}
+          />
         </div>
       )}
-      <div className="stack verdict-hero" ref={hero}>
-        <Executive s={s} projection={projection} baseline={baseline} />
-        <Simulator
-          projection={projection}
-          remaining={quick.length}
-          reset={() => setSelected(new Set())}
-          quick={() => setSelected(new Set([...selected, ...quick.map((p) => p.id)]))}
-        />
-      </div>
       {top.length > 0 && (
         <section className="top-three">
           <div className="row spread flex-wrap">
@@ -163,78 +179,82 @@ export default function Verdict({ s, focusIssue }: { s: ReportSnapshot; focusIss
           </div>
         </section>
       )}
-      <section className="roadmap">
-        <div className="row spread flex-wrap">
-          <h2 className="row">
-            {t('roadmap')}
-            <span className="pill">{shown.length}</span>
-          </h2>
-          <div className="row filter-options">
-            <FluidTabs
-              label={t('roadmap')}
-              items={[
-                { value: 'all', label: t('all') },
-                { value: 'engineering', label: t('technical') },
-                { value: 'experience', label: t('experienceArea') },
-              ]}
-              value={area}
-              onChange={setArea}
-            />
-            <button
-              className="icon-button"
-              onClick={() => showFilters(!filters)}
-              aria-expanded={filters}
-              aria-label={t('filter')}
-            >
-              <SlidersHorizontal size={17} />
-            </button>
+      {(plans.length > 0 || c.scorable) && (
+        <section className="roadmap">
+          <div className="row spread flex-wrap">
+            <h2 className="row">
+              {t('roadmap')}
+              <span className="pill">{shown.length}</span>
+            </h2>
+            <div className="row filter-options">
+              <FluidTabs
+                label={t('roadmap')}
+                items={[
+                  { value: 'all', label: t('all') },
+                  { value: 'engineering', label: t('technical') },
+                  { value: 'experience', label: t('experienceArea') },
+                ]}
+                value={area}
+                onChange={setArea}
+              />
+              <button
+                className="icon-button"
+                onClick={() => showFilters(!filters)}
+                aria-expanded={filters}
+                aria-label={t('filter')}
+              >
+                <SlidersHorizontal size={17} />
+              </button>
+            </div>
           </div>
-        </div>
-        {filters && (
-          <div className="road-filters">
-            <Select
-              label={t('severity')}
-              value={severity}
-              values={['all', ...severities] as const}
-              format={t}
-              onChange={setSeverity}
-            />
-            <Select
-              label={t('priority')}
-              value={priority}
-              values={['all', ...priorities] as const}
-              format={t}
-              onChange={setPriority}
-            />
-            <button className="btn" onClick={clear}>
-              {t('reset')}
-            </button>
-          </div>
-        )}
-        {shown.length ? (
-          shown.map((p) => (
-            <FixCard
-              key={p.id}
-              s={s}
-              plan={p}
-              selected={selected.has(p.id)}
-              expanded={expanded === p.id}
-              toggle={() => toggle(p.id)}
-              expand={() => setExpanded(expanded === p.id ? undefined : p.id)}
-            />
-          ))
-        ) : (
-          <div className="glass empty">
-            <p>{t('noFixes')}</p>
-            {plans.length > 0 && (
-              <button className="text-action" onClick={clear}>
+          {filters && (
+            <div className="road-filters">
+              <Select
+                label={t('severity')}
+                value={severity}
+                values={['all', ...severities] as const}
+                format={t}
+                onChange={setSeverity}
+              />
+              <Select
+                label={t('priority')}
+                value={priority}
+                values={['all', ...priorities] as const}
+                format={t}
+                onChange={setPriority}
+              />
+              <button className="btn" onClick={clear}>
                 {t('reset')}
               </button>
-            )}
-          </div>
-        )}
-      </section>
-      {floating && (
+            </div>
+          )}
+          {shown.length ? (
+            shown.map((p) => (
+              <FixCard
+                key={p.id}
+                s={s}
+                plan={p}
+                scorable={c.scorable}
+                showPost={showPost}
+                selected={selected.has(p.id)}
+                expanded={expanded === p.id}
+                toggle={() => toggle(p.id)}
+                expand={() => setExpanded(expanded === p.id ? undefined : p.id)}
+              />
+            ))
+          ) : (
+            <div className="glass empty">
+              <p>{t('noFixes')}</p>
+              {plans.length > 0 && (
+                <button className="text-action" onClick={clear}>
+                  {t('reset')}
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+      {floating && c.scorable && (
         <button className="projection-float row" onClick={() => move(hero.current)}>
           <strong>{projection.readiness}</strong>
           <span>{t(projection.status)}</span>
