@@ -9,6 +9,8 @@ export const society = {
     '交互式市民星图。可用键盘浏览下方名录。',
     '市民の星図。キーボード操作は下の一覧から。',
   ],
+  expandSky: ['Expand starfield', '放大星图', '星図を拡大'],
+  collapseSky: ['Exit expanded view', '退出大图', '元に戻す'],
   selectHint: [
     'Select a star to meet a citizen',
     '点选星点，查看市民档案',

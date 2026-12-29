@@ -1,5 +1,5 @@
+import { useCalm } from './motion'
 import type { CitizenPersona } from '@hamomo/shared'
-import { useReducedMotion } from 'framer-motion'
 import { flow } from './flow'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
@@ -26,7 +26,7 @@ export function Avatar({ index, size = 40 }: { index: number; size?: number }) {
 
 export function Wave() {
   const ref = useRef<HTMLCanvasElement>(null)
-  const still = useReducedMotion()
+  const still = useCalm()
   useEffect(() => {
     const canvas = ref.current
     if (!canvas || !window.ResizeObserver) return

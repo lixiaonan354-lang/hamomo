@@ -1,12 +1,13 @@
+import { useCalm } from '../../design/motion'
 import { useLayoutEffect, useId, useRef, type ReactNode } from 'react'
-import { animate, motion, useMotionValue, useReducedMotion } from 'framer-motion'
+import { animate, motion, useMotionValue } from 'framer-motion'
 import { Activity, ArrowDown, ArrowUp, FlaskConical, UsersRound, Zap } from 'lucide-react'
 import { bestStyle, coverage, describe, type Projection, type ReportSnapshot } from '@hamomo/shared'
 import { GlassSurface } from '../../design/primitives'
 import { useVerdict } from './language'
 
 function Tally({ value }: { value: number }) {
-  const calm = useReducedMotion()
+  const calm = useCalm()
   const current = useMotionValue(value)
   const text = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
@@ -34,7 +35,7 @@ const ticks = Array.from({ length: 61 }, (_, i) => i)
 function Gauge({ projection: p, baseline: b }: { projection: Projection; baseline: Projection }) {
   const id = useId()
   const { t } = useVerdict()
-  const calm = useReducedMotion()
+  const calm = useCalm()
   return (
     <div className="gauge-card">
       <div className="gauge-arc">

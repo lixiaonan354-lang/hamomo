@@ -7,6 +7,8 @@ export function openDatabase(filename = ':memory:') {
   const db = new DatabaseSync(filename)
   db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;
  PRAGMA busy_timeout=3000;
+ PRAGMA journal_size_limit=8388608;
+ PRAGMA wal_autocheckpoint=512;
  CREATE TABLE IF NOT EXISTS cohorts (
   name TEXT PRIMARY KEY, profile TEXT NOT NULL, updated INTEGER NOT NULL
  ) STRICT;`)

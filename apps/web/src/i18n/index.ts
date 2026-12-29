@@ -1,3 +1,4 @@
+import { showcase } from './showcase'
 import { plaza } from './plaza'
 import { engineering } from './engineering'
 import { intake } from './intake'
@@ -13,10 +14,14 @@ export const languageNames: Record<Locale, string> = {
   'zh-CN': '简体中文',
 }
 export const shortNames: Record<Locale, string> = { 'en-US': 'EN', 'ja-JP': '日本語', 'zh-CN': '中文' }
-export const catalog = { ...shell, ...society, ...intake, ...engineering, ...plaza } satisfies Record<
-  string,
-  readonly [string, string, string]
->
+export const catalog = {
+  ...showcase,
+  ...shell,
+  ...society,
+  ...intake,
+  ...engineering,
+  ...plaza,
+} satisfies Record<string, readonly [string, string, string]>
 export type MessageKey = keyof typeof catalog
 
 export function preference(key: string, value?: string) {

@@ -18,6 +18,7 @@ export class MissionStore {
       if (saved.success)
         this.put({ ...saved.data, stage: 'failed', notices: [...saved.data.notices, 'interrupted'] })
     }
+    this.trim()
   }
   put(snapshot: ReportSnapshot) {
     this.db
@@ -28,7 +29,7 @@ export class MissionStore {
   }
   trim() {
     this.db.exec(
-      "DELETE FROM missions WHERE id IN (SELECT id FROM missions WHERE stage IN ('completed','cancelled','failed') ORDER BY created DESC LIMIT -1 OFFSET 30)",
+      "DELETE FROM missions WHERE id IN (SELECT id FROM missions WHERE stage IN ('completed','cancelled','failed') ORDER BY created DESC, rowid DESC LIMIT -1 OFFSET 30)",
     )
   }
   artifact(id: string, token: string) {
@@ -52,7 +53,7 @@ export class MissionStore {
       .prepare(
         `SELECT id,created AS createdAt,stage,
  json_extract(body,'$.config.target') AS target,json_extract(body,'$.config.scenario') AS scenario,
- json_extract(body,'$.config.duration') AS duration, json_array_length(body,'$.bugs') AS bugs FROM missions ORDER BY created DESC LIMIT 30`,
+ json_extract(body,'$.config.duration') AS duration, json_array_length(body,'$.bugs') AS bugs FROM missions ORDER BY created DESC, rowid DESC LIMIT 30`,
       )
       .all()
     return rows

@@ -5,9 +5,9 @@ export const engineering = {
     'Chromium がありません。npx playwright install chromium を実行してください。',
   ],
   privateImages: [
-    'Screenshots are disabled for requests with custom headers.',
-    '自定义请求头任务已关闭截图。',
-    'カスタムヘッダーの実行では画像を保存しません。',
+    'Screenshots are off for targets with query parameters or custom headers.',
+    '含查询参数或自定义请求头的任务已关闭截图。',
+    'クエリやカスタムヘッダーがある場合、画像を保存しません。',
   ],
   postOptIn: [
     'POST needs a local URL, an explicit JSON example and read-only mode turned off.',

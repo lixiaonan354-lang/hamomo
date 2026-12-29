@@ -68,6 +68,17 @@ export const SubmissionSchema = z.strictObject({
         .max(2048)
         .regex(/^[\x20-\x7e]*$/),
     )
+    .refine((headers) => {
+      const names = Object.keys(headers)
+      return (
+        names.length <= 16 &&
+        new Set(names.map((name) => name.toLowerCase())).size === names.length &&
+        Object.entries(headers).reduce(
+          (bytes, [name, value]) => bytes + name.length + value.length + 4,
+          0,
+        ) <= 16384
+      )
+    })
     .optional(),
   focus: z.string().max(320).optional(),
   source: z.string().max(500).optional(),

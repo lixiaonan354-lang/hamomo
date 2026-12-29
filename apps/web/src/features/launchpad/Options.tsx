@@ -112,12 +112,14 @@ export const initialOptions: Options = {
   headers: '',
 }
 export function Advanced({
+  connected,
   profile,
   options,
   setOptions,
   setProfile,
   onClose,
 }: {
+  connected: boolean
   profile: Profile
   options: Options
   setOptions: (v: Options) => void
@@ -207,39 +209,45 @@ export function Advanced({
           onChange={(bandwidthMbps) => patch({ bandwidthMbps })}
         />
       </div>
-      <label className="field">
-        {t('focus')}
-        <input
-          className="control"
-          value={v.focus}
-          maxLength={320}
-          onChange={(e) => patch({ focus: e.target.value })}
-          placeholder={t('flowHint')}
-        />
-      </label>
-      <label className="field">
-        {t('headers')}
-        <textarea
-          className="control secret"
-          rows={2}
-          autoComplete="off"
-          spellCheck={false}
-          placeholder={'{"Authorization": "…"}'}
-          value={v.headers}
-          onChange={(e) => patch({ headers: e.target.value })}
-        />
-      </label>
-      <div>
-        <label className="row">
-          <input
-            type="checkbox"
-            checked={v.readOnly}
-            onChange={(e) => patch({ readOnly: e.target.checked })}
-          />
-          {t('safeMode')}
-        </label>
-        <small>{t('safeModeHint')}</small>
-      </div>
+      {connected ? (
+        <>
+          <label className="field">
+            {t('focus')}
+            <input
+              className="control"
+              value={v.focus}
+              maxLength={320}
+              onChange={(e) => patch({ focus: e.target.value })}
+              placeholder={t('flowHint')}
+            />
+          </label>
+          <label className="field">
+            {t('headers')}
+            <textarea
+              className="control secret"
+              rows={2}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={'{"Authorization": "…"}'}
+              value={v.headers}
+              onChange={(e) => patch({ headers: e.target.value })}
+            />
+          </label>
+          <div>
+            <label className="row">
+              <input
+                type="checkbox"
+                checked={v.readOnly}
+                onChange={(e) => patch({ readOnly: e.target.checked })}
+              />
+              {t('safeMode')}
+            </label>
+            <small>{t('safeModeHint')}</small>
+          </div>
+        </>
+      ) : (
+        <small>{t('showcasePrivacy')}</small>
+      )}
       <button
         className="btn primary"
         onClick={() => {

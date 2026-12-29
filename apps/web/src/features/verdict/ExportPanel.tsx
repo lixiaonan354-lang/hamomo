@@ -10,7 +10,7 @@ import {
   Printer,
   Sparkles,
 } from 'lucide-react'
-import { locales, type Locale } from '@hamomo/shared'
+import { axes, locales, type Locale } from '@hamomo/shared'
 import { Dialog, FluidTabs } from '../../design/primitives'
 import { shortNames } from '../../i18n'
 import { copyFor, useVerdict } from './language'
@@ -66,6 +66,41 @@ export function CopyButton({ value, prompt = false }: { value: () => string; pro
   )
 }
 
+function PrintedTraces({ r }: { r: Report }) {
+  const samples = r.load.recentSamples
+  if (samples.length < 2) return null
+  const t = copyFor(r.language)
+  return (
+    <div className="print-traces">
+      {(['qps', 'p95Ms', 'throughputKBps', 'errorRate'] as const).map((key, i) => {
+        const values = samples.map((s) => s[key])
+        const limit = Math.max(...values) || 1
+        const points = values
+          .map((v, j) => [(148 * j) / (values.length - 1) + 1, 33 - (30 * v) / limit].join(','))
+          .join(' ')
+        return (
+          <figure key={key} style={{ color: ['#00805d', '#6b46d7', '#196fc8', '#c5465b'][i] }}>
+            <figcaption>{t(key)}</figcaption>
+            <svg viewBox="0 0 150 35" aria-hidden>
+              <polygon points={`1,34 ${points} 149,34`} fill="currentColor" opacity=".12" />
+              <polyline
+                points={points}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <small>
+              {samples[0]?.second}s – {samples.at(-1)?.second}s
+            </small>
+          </figure>
+        )
+      })}
+    </div>
+  )
+}
+
 function PrintPage({ r, back }: { r: Report; back: () => void }) {
   const t = copyFor(r.language)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -96,22 +131,49 @@ function PrintPage({ r, back }: { r: Report; back: () => void }) {
       </div>
       <article className="report-paper">
         <header>
-          <strong>Hamomo · 灰模</strong>
-          <h1 ref={heading} tabIndex={-1}>
-            {t('reportTitle')}
-          </h1>
-          <p>
-            {r.mission.name} · {r.mission.type}
-          </p>
+          <div>
+            <strong>Hamomo · 灰模</strong>
+            <h1 ref={heading} tabIndex={-1}>
+              {t('reportTitle')}
+            </h1>
+            <p>
+              {r.mission.name} · {r.mission.type}
+            </p>
+          </div>
+          <div className="print-score">
+            <svg viewBox="0 0 104 104" aria-hidden>
+              <circle cx="52" cy="52" r="47" stroke="#dbd7f6" />
+              <circle
+                cx="52"
+                cy="52"
+                r="47"
+                pathLength="100"
+                stroke="#6947e5"
+                strokeDasharray={`${r.verdict.baseline.readiness} 100`}
+                strokeLinecap="round"
+                transform="rotate(-90 52 52)"
+              />
+            </svg>
+            <b>{r.verdict.baseline.readiness}</b>
+            <span>{t('baseline')}</span>
+          </div>
         </header>
         {reportSections(r).map((sec) => (
-          <section key={sec.title}>
+          <section key={sec.id} className={'print-' + sec.id}>
             <h2>{sec.title}</h2>
+            {sec.id === 'telemetry' && <PrintedTraces r={r} />}
             <dl>
-              {sec.rows.map(([key, value]) => (
+              {sec.rows.map(([key, value], index) => (
                 <div key={key}>
                   <dt>{key}</dt>
-                  <dd>{value}</dd>
+                  <dd>
+                    {sec.id === 'expRadar' && index < axes.length && r.audience.scores && (
+                      <span className="print-bar" aria-hidden>
+                        <span style={{ width: r.audience.scores[axes[index]!] + '%' }} />
+                      </span>
+                    )}
+                    {value}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -121,14 +183,14 @@ function PrintPage({ r, back }: { r: Report; back: () => void }) {
           {t('methodology')} {t('projectionHint')} {r.verdict.coverage.limited ? t('incomplete') : ''}{' '}
           {r.verdict.projection.applied ? t('forecastNote') : ''}
         </p>
-        <h2>{t('roadmap')}</h2>
+        <h2 className="print-roadmap">{t('roadmap')}</h2>
         <p>{t('reviewPatch')}</p>
         {r.fixes.map((item, i) => {
           const b = r.findings.find((v) => v.id === item.bugId)
           return (
             <section key={item.id} className="print-fix">
               <h3>
-                {i + 1}. {item.title}
+                <span>{b?.id ?? (i + 1).toString().padStart(2, '0')}</span> {item.title}
                 {item.selected ? ' ✓' : ''}
               </h3>
               <p>

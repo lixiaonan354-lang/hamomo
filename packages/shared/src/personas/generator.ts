@@ -11,14 +11,14 @@ export function seeded(seed: number) {
   }
 }
 const bound = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
-export function generateCitizens(seed = DEFAULT_SEED): CitizenPersona[] {
+export function generateCitizens(seed = DEFAULT_SEED, limit = POOL_SIZE): CitizenPersona[] {
   const random = seeded(seed)
   const int = (n: number) => Math.floor(random() * n)
   const pick = <T>(values: readonly T[]) => values[int(values.length)]!
   const grade = () => 1 + int(10)
   const trait = () => Math.round(((random() + random() + random()) * 100) / 3)
   const citizens: CitizenPersona[] = []
-  for (let i = 0; i < POOL_SIZE; i++) {
+  for (let i = 0; i < Math.min(POOL_SIZE, Math.trunc(limit)); i++) {
     const role = pick(roles)
     const specialist = role === 'developer' || role === 'qa'
     const outlier = random() < 0.15

@@ -176,7 +176,7 @@ export function Launchpad({ missions, profile, setProfile, advisor, inspect, his
   }
   const targetLabel = t(mode === 'local' ? 'localUrl' : mode === 'api' ? 'apiUrl' : 'targetUrl')
   return (
-    <div className="intake-grid">
+    <div className={'intake-grid' + (missions.connected ? '' : ' static-showcase')}>
       <GlassSurface className="studio panel">
         <div className="row spread">
           <h2>{t('newMission')}</h2>
@@ -407,7 +407,7 @@ export function Launchpad({ missions, profile, setProfile, advisor, inspect, his
           <div className="row spread">
             <h2 className="row">
               <Sparkles size={20} />
-              {t('demoTitle')}
+              {t(missions.connected ? 'demoTitle' : 'showroom')}
             </h2>
             <span className="duration-badge">
               <Clock3 size={13} />
@@ -417,6 +417,7 @@ export function Launchpad({ missions, profile, setProfile, advisor, inspect, his
           {scenarios.map((scenario) => (
             <SpringCard
               key={scenario}
+              label={t('runShowcase') + ' · ' + t(scenario)}
               className={'scenario ' + scenario}
               onClick={() => {
                 if (!busy) void start({ config: scenarioConfig(scenario) })
@@ -426,7 +427,7 @@ export function Launchpad({ missions, profile, setProfile, advisor, inspect, his
               <span>{t(scenario === 'campus' ? 'campusLine' : 'checkoutLine')}</span>
               <b>
                 <Play size={11} fill="currentColor" />
-                {t('playDemo')}
+                {t(missions.connected ? 'playDemo' : 'playShowcase')}
               </b>
             </SpringCard>
           ))}
@@ -445,6 +446,7 @@ export function Launchpad({ missions, profile, setProfile, advisor, inspect, his
       </aside>
       {advanced && (
         <Advanced
+          connected={missions.connected}
           options={options}
           profile={profile}
           setOptions={setOptions}

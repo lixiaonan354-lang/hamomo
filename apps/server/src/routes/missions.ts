@@ -4,6 +4,7 @@ import type { MissionService } from '../orchestrator/service'
 import { Rejected } from '../security/targetGuard'
 type Path = { Params: { id: string } }
 export function registerMissions(app: FastifyInstance, service: MissionService) {
+  let liveStreams = 0
   app.addHook('preClose', async () => {
     await service.close()
   })
@@ -45,6 +46,7 @@ export function registerMissions(app: FastifyInstance, service: MissionService) 
     const { id } = req.params
     const snapshot = service.get(id)
     if (!snapshot) return reply.code(404).send({ error: 'missingMission' })
+    if (liveStreams >= 32) return reply.code(429).send({ error: 'busy' })
     reply.hijack()
     const stream = reply.raw
     for (const [key, value] of Object.entries(reply.getHeaders()))
@@ -69,11 +71,13 @@ export function registerMissions(app: FastifyInstance, service: MissionService) 
       stream.end()
       return
     }
+    liveStreams++
     const off = service.subscribe(id, send)
     const keepAlive = setInterval(() => {
       if (!stream.destroyed) stream.write(': keep-alive\n\n')
     }, 12000)
     stream.once('close', () => {
+      liveStreams--
       clearInterval(keepAlive)
       off()
     })

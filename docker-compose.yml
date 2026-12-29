@@ -1,0 +1,21 @@
+services:
+  hamomo:
+    build:
+      context: .
+      target: runtime
+    init: true
+    ports:
+      - '127.0.0.1:${HAMOMO_PORT:-4100}:4100'
+    volumes:
+      - hamomo-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    shm_size: 256mb
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 25s
+    pids_limit: 512
+volumes:
+  hamomo-data:

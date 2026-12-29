@@ -1,4 +1,5 @@
-import { motion, useReducedMotion } from 'framer-motion'
+import { useCalm } from './motion'
+import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { useCopy } from '../i18n'
@@ -11,10 +12,12 @@ export function SpringCard({
   children,
   className = '',
   onClick,
-}: { onClick: () => void } & SurfaceProps) {
-  const calm = useReducedMotion()
+  label,
+}: { onClick: () => void; label?: string } & SurfaceProps) {
+  const calm = useCalm()
   return (
     <motion.button
+      aria-label={label}
       className={'spring-card ' + className}
       onClick={onClick}
       whileHover={calm ? undefined : { y: -3 }}
@@ -39,7 +42,7 @@ export function FluidTabs<T extends string>({
   className?: string
 }) {
   const layout = useId()
-  const calm = useReducedMotion()
+  const calm = useCalm()
   return (
     <div className={'tabs ' + className} role="group" aria-label={label}>
       {items.map((item) => (
@@ -71,10 +74,11 @@ export function DynamicStatusPill({
   active?: boolean
 }) {
   const { t } = useCopy()
+  const calm = useCalm()
   return (
     <motion.div
-      layout="size"
-      initial={active ? { opacity: 0, scale: 0.9, y: -4 } : false}
+      layout={calm ? false : 'size'}
+      initial={active && !calm ? { opacity: 0, scale: 0.9, y: -4 } : false}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 360, damping: 28 }}
       className={'status-pill ' + (active ? 'active' : '')}

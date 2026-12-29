@@ -46,10 +46,14 @@ function portrait(s: ReportSnapshot, locale: Locale) {
   return keys.map((id) => ({
     id,
     label: t(sections[id]),
-    groups: Object.entries(data[id]).map(([name, count]) => ({
-      name: id === 'age' || id === 'patience' ? name : describe(name as PersonaWord, locale),
-      count,
-    })),
+    groups: Object.entries(data[id])
+      .sort(([a, m], [b, n]) =>
+        id === 'age' || id === 'patience' ? parseInt(a, 10) - parseInt(b, 10) : n - m,
+      )
+      .map(([name, count]) => ({
+        name: id === 'age' || id === 'patience' ? name : describe(name as PersonaWord, locale),
+        count,
+      })),
   }))
 }
 
@@ -159,9 +163,14 @@ export function reportSections(r: Report) {
   const n = (v?: number, unit = '') => (v === undefined ? '—' : v.toLocaleString(language) + unit)
   const metric = (v: number | undefined, unit = '') => (c.hasTraffic ? n(v, unit) : '—')
   const format = (v: typeof baseline) => v.label + ' · ' + v.readiness + '/100'
-  type Section = { title: string; rows: [string, string][] }
+  type Section = {
+    id: 'launchReadiness' | 'telemetry' | 'testedPortrait' | 'expRadar' | 'projection'
+    title: string
+    rows: [string, string][]
+  }
   const result: Section[] = [
     {
+      id: 'launchReadiness',
       title: t('launchReadiness'),
       rows: [
         [t('approach'), mission.type + ' · ' + t(mission.sensitivity)],
@@ -175,6 +184,7 @@ export function reportSections(r: Report) {
       ],
     },
     {
+      id: 'telemetry',
       title: t('telemetry'),
       rows: [
         [t('requests'), metric(load.requests)],
@@ -187,6 +197,7 @@ export function reportSections(r: Report) {
       ],
     },
     {
+      id: 'testedPortrait',
       title: t('testedPortrait'),
       rows: [
         [t('cohort'), n(a.count)],
@@ -197,6 +208,7 @@ export function reportSections(r: Report) {
       ],
     },
     {
+      id: 'expRadar',
       title: t('expRadar'),
       rows: [
         ...axes.map((k): [string, string] => [t(k), n(a.scores?.[k])]),
@@ -209,6 +221,7 @@ export function reportSections(r: Report) {
   ]
   if (projection.applied)
     result.splice(1, 0, {
+      id: 'projection',
       title: t('projection'),
       rows: [
         [t('simulatedCount'), n(projection.applied)],

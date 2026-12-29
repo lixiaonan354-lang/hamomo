@@ -32,17 +32,25 @@ export function cleanUrl(text: string) {
   }
 }
 export function redact(text: string, secrets: string[] = []) {
-  let result = text.slice(0, 50000)
-  for (const secret of secrets)
-    if (secret) {
-      result = result.replaceAll(secret, mask)
-      try {
-        result = result.replaceAll(encodeURIComponent(secret), mask)
-      } catch {
-        /* malformed input */
-      }
+  // Replace with a single sentinel before expanding the mask. The mask must never
+  // become the input to a subsequent substitution, even for single-character keys.
+  const values = new Set<string>()
+  for (const value of secrets) {
+    const secret = value.replaceAll('\0', '')
+    if (!secret) continue
+    values.add(secret)
+    try {
+      values.add(encodeURIComponent(secret))
+    } catch {
+      /* malformed input */
     }
+  }
+  let result = text.slice(0, 50000).replaceAll('\0', '')
+  for (const literal of [...values].sort((a, b) => b.length - a.length))
+    result = result.replaceAll(literal, '\0')
   return result
+    .replaceAll('\0', mask)
+    .slice(0, 50000)
     .replace(/[\u202A-\u202E\u2066-\u2069]/g, '')
     .replace(/https?:\/\/[^\s<>"'`]+/gi, (value) => cleanUrl(value))
     .replace(
@@ -57,4 +65,5 @@ export function redact(text: string, secrets: string[] = []) {
     .replace(/(\/[^?\s"'<>]{0,1024})\?[^\s"'<>]+/g, '$1')
     .replace(tokens, mask)
     .replace(email, '[email]')
+    .slice(0, 50000)
 }

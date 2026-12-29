@@ -6,7 +6,7 @@ import { Transport } from '../security/transport'
 import { playwrightExplorer } from './playwrightExplorer'
 import { loadSwarm } from './loadSwarm'
 import { societySimulator } from './societySimulator'
-import { recordFinding } from './evidence'
+import { clean, recordFinding } from './evidence'
 
 async function checkEndpoints(job: Job, client: Transport) {
   const endpoints = job.validated.endpoints ?? []
@@ -36,14 +36,14 @@ async function checkEndpoints(job: Job, client: Transport) {
         citizenId: p.id,
         action: 'api',
         at: Date.now() - job.report().createdAt,
-        detail: detail + ' → ' + (status || 'ERR_CONNECTION'),
+        detail: clean(job, detail + ' → ' + (status || 'ERR_CONNECTION')),
         timing: { ttfb: ms, load: ms, dom: 0, lcp: 0, bytes: response?.body.length ?? 0 },
       },
     })
     if (!response || status >= 400)
       recordFinding(job, {
         kind: 'http',
-        detail: detail + ' → ' + (status || 'ERR_CONNECTION'),
+        detail: clean(job, detail + ' → ' + (status || 'ERR_CONNECTION')),
         status,
         url,
         citizenId: p.id,

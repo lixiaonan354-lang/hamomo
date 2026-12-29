@@ -1,48 +1,3 @@
-.history-row {
-  background: var(--soft);
-  border-radius: 14px;
-  padding: 15px;
-  text-align: start;
-  overflow-wrap: anywhere;
-}
-.history-row:hover {
-  background: var(--accent-soft);
-}
-.history-row small {
-  display: block;
-  margin-top: 4px;
-}
-.history-row strong {
-  font-weight: 590;
-}
-.live-position {
-  position: sticky;
-  top: 9px;
-  z-index: 7;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-  height: 0;
-}
-.live-position .status-pill.active {
-  pointer-events: auto;
-  position: relative;
-  left: auto;
-  top: 12px;
-  transform: none;
-  min-height: 46px;
-  white-space: nowrap;
-  gap: 16px;
-  font-size: 13px;
-  box-shadow: 0 6px 20px #17122c29;
-  border: 1px solid #ffffff20;
-}
-.live-position .status-pill.active > button:first-of-type {
-  gap: 15px;
-}
-.pill-stop {
-  color: #ffb3b3;
-}
 .mission-top {
   display: flex;
   flex-direction: column;
@@ -108,29 +63,12 @@
   }
 }
 @media (max-width: 680px) {
-  .live-position {
-    top: 5px;
-  }
-  .live-position .status-pill.active {
-    font-size: 11px;
-    padding: 9px 12px;
-    gap: 9px;
-  }
-  .live-position .status-pill.active > button:first-of-type {
-    gap: 8px;
-  }
-  .live-position button > svg {
-    width: 30px;
-  }
   .mission-top > .row:first-child {
     gap: 16px;
   }
   .stages {
     font-size: 12px;
   }
-}
-.shell.running {
-  padding-top: 54px;
 }
 .engineering-grid {
   display: grid;
@@ -194,14 +132,11 @@
 .plot {
   position: relative;
 }
-.plot svg {
+.plot canvas {
   width: 100%;
   height: 185px;
   display: block;
   overflow: visible;
-}
-.plot svg path {
-  transition: d 0.32s ease-out;
 }
 .plot input[type='range'] {
   position: absolute;
@@ -395,89 +330,6 @@
   top: 7px;
   padding: 4px 7px;
 }
-.mini-demo {
-  background: #f6f5ff;
-  color: #3f357b;
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  gap: 7px;
-  overflow: hidden;
-}
-.mini-demo.store {
-  background: #fff4ea;
-  color: #84341b;
-}
-.mini-nav {
-  background: white;
-  border-bottom: 1px solid #f2efff;
-  height: 16px;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding-left: 7px;
-}
-.mini-nav i {
-  display: block;
-  width: 4px;
-  height: 4px;
-  background: #c4bbdf;
-  border-radius: 50%;
-}
-.mini-content {
-  background: linear-gradient(122deg, #ebdcff, #d2cbff);
-  margin: 0 10px;
-  border-radius: 6px;
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: space-between;
-  padding: 5px 12px;
-  font-size: 11px;
-}
-.store .mini-content {
-  background: linear-gradient(120deg, #ffddb8, #ffc3a0);
-}
-.mini-content span,
-.mini-content i {
-  display: block;
-  background: currentColor;
-  opacity: 0.23;
-  width: 70px;
-  height: 3px;
-  border-radius: 2px;
-  margin-top: 4px;
-}
-.mini-content span:nth-of-type(2) {
-  width: 51px;
-}
-.mini-content i {
-  height: 6px;
-  width: 32px;
-  opacity: 0.8;
-}
-.mini-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin: 0 11px 7px;
-}
-.mini-grid i {
-  height: 20px;
-  background: linear-gradient(90deg, currentColor 8%, #fff 8%);
-  border-radius: 4px;
-  opacity: 0.4;
-}
-.explorer:nth-child(2n) .mini-content {
-  flex-direction: row-reverse;
-}
-.explorer:nth-child(3n) .mini-content {
-  filter: hue-rotate(33deg);
-}
-.screen-full .mini-demo {
-  min-height: 172px;
-  border-radius: 13px;
-}
 .no-shot {
   display: flex;
   padding: 12px;
@@ -529,7 +381,7 @@
   .telemetry-more {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .plot svg,
+  .plot canvas,
   .plot input[type='range'] {
     height: 150px;
   }
@@ -577,9 +429,7 @@
 }
 .mission-quote {
   display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   margin-top: 4px;
   font-size: 14px;
   color: var(--secondary);
@@ -605,4 +455,168 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
+}
+/* Keep the active evidence close to the task status, including on short displays. */
+.mission-top.panel {
+  gap: 13px;
+  padding-block: 20px;
+}
+.mission-identity {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.mission-identity h2 {
+  margin: 0;
+}
+.mission-top .mission-progress {
+  font-size: 13px;
+}
+.mission-progress > span {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.mission-film,
+.engineering-grid,
+.mission-top {
+  min-width: 0;
+}
+.mission-workspace .preview-stars .cosmos {
+  min-height: clamp(340px, 43vh, 520px);
+}
+.mission-workspace .preview-stars,
+.explorer,
+.plot canvas {
+  animation: pop 0.38s cubic-bezier(0.23, 0.78, 0.27, 1);
+}
+.mission-workspace .panel {
+  scroll-margin-top: 78px;
+}
+.progress-track > span {
+  position: relative;
+}
+.progress-track > span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 12%, #ffffff6e, transparent 88%);
+  animation: sweep 2.1s ease-in-out infinite;
+}
+.progress-track {
+  isolation: isolate;
+}
+.progress-track > span {
+  overflow: hidden;
+}
+.progress-track[aria-valuenow='100'] > span::after {
+  display: none;
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-105%);
+  }
+  to {
+    transform: translateX(105%);
+  }
+}
+.mission-workspace .telemetry-more:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.series button:hover span {
+  color: #fff;
+}
+.series button[aria-pressed='true'] i {
+  box-shadow: 0 0 10px currentColor;
+}
+@media (min-width: 1020px) {
+  .shell.running:has(.mission-workspace) {
+    padding-top: 0;
+  }
+  .shell:has(.mission-workspace) .page-head {
+    padding: 23px 0 20px;
+  }
+  .live-position:has(+ .shell .mission-workspace) .status-pill.active {
+    top: 21px;
+  }
+}
+@media (max-width: 940px) {
+  .mission-workspace .preview-stars .cosmos {
+    min-height: clamp(290px, 46vw, 420px);
+  }
+  .mission-identity {
+    flex-direction: column-reverse;
+    align-items: start;
+    gap: 6px;
+  }
+  .mission-workspace .panel {
+    padding: 18px;
+  }
+}
+@media (max-width: 680px) {
+  .mission-workspace .telemetry-more:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mission-workspace .preview-stars .cosmos {
+    min-height: clamp(245px, 34dvh, 375px);
+  }
+  .mission-top .stages {
+    gap: 6px;
+    justify-content: start;
+  }
+  .mission-top .stages li {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .mission-top .btn {
+    padding: 7px 11px;
+    font-size: 13px;
+    min-height: 36px;
+  }
+  .mission-top > .row:first-child {
+    gap: 12px;
+  }
+  .mission-top.panel {
+    gap: 10px;
+    padding: 15px 17px;
+  }
+  .mission-top .mission-identity {
+    max-width: 100%;
+    flex-grow: 1;
+    align-items: start;
+    gap: 5px;
+  }
+  .mission-top .mission-identity small {
+    font-size: 11px;
+  }
+  .mission-top .mission-identity .pill {
+    font-size: 10px;
+  }
+  .mission-top:has(button:not(.primary)) .mission-identity {
+    flex: 1 1 55%;
+  }
+  .mission-top:has(button:not(.primary)) .crowd-faces {
+    display: none;
+  }
+  .mission-top:has(button:not(.primary)) > .row:first-child > .row:nth-child(2) {
+    display: none;
+  }
+  .shell:has(.mission-workspace) .page-head {
+    padding: 19px 0 16px;
+  }
+  .shell:has(.mission-workspace) .page-head h1 {
+    font-size: clamp(22px, 6vw, 29px);
+  }
+  .shell:has(.mission-workspace) .page-head button {
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+}
+
+.skeleton.film-placeholder {
+  height: 117px;
+  opacity: 0.68;
 }

@@ -1,0 +1,77 @@
+.history-row {
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 15px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.history-row:hover {
+  background: var(--accent-soft);
+}
+.history-row small {
+  display: block;
+  margin-top: 4px;
+}
+.history-row strong {
+  font-weight: 590;
+}
+.live-position {
+  position: sticky;
+  top: 9px;
+  z-index: 7;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  height: 0;
+}
+.live-position .status-pill.active {
+  pointer-events: auto;
+  position: relative;
+  left: auto;
+  top: 12px;
+  transform: none;
+  min-height: 46px;
+  white-space: nowrap;
+  gap: 16px;
+  font-size: 13px;
+  box-shadow: 0 6px 20px #17122c29;
+  border: 1px solid #ffffff20;
+}
+.live-position .status-pill.active > button:first-of-type {
+  gap: 15px;
+}
+.pill-stop {
+  color: #ffb3b3;
+}
+@media (max-width: 680px) {
+  .live-position {
+    top: 5px;
+  }
+  .live-position .status-pill.active {
+    font-size: 11px;
+    padding: 9px 12px;
+    gap: 9px;
+  }
+  .live-position .status-pill.active > button:first-of-type {
+    gap: 8px;
+  }
+  .live-position .status-pill.active button > span {
+    flex-shrink: 0;
+    gap: 4px;
+  }
+  .live-position button > svg:not(.lucide) {
+    width: 30px;
+  }
+}
+@media (max-width: 364px) {
+  .live-position .status-pill.active {
+    gap: 7px;
+    padding: 7px 10px;
+  }
+  .live-position .status-pill.active > button:first-of-type > svg {
+    display: none;
+  }
+}
+.shell.running {
+  padding-top: 54px;
+}

@@ -1,25 +1,29 @@
 // Additive, subpixel particle sprites. A small cache of fractional offsets keeps
 // the glow stable as stars move between pixels and avoids 10k individual paths.
-type Kernel = { half: number; energy: Float32Array }
-function kernels(scale: number, level: number) {
+type Kernel = { half: number; energy: Float32Array; offsets: Int32Array }
+function kernels(scale: number, level: number, stride: number) {
   const half = Math.ceil([1.25, 2.25, 5.5, 10][level]! * scale)
   const sigma = [0.45, 0.72, 1.04, 1.25][level]! * scale
   return Array.from({ length: 16 }, (_, fraction): Kernel => {
     const dx = (fraction % 4) / 4,
       dy = Math.floor(fraction / 4) / 4
-    const energy = new Float32Array((half * 2 + 1) ** 2)
-    let index = 0
+    const energy: number[] = [],
+      offsets: number[] = []
     for (let y = -half; y <= half; y++)
       for (let x = -half; x <= half; x++) {
         const d = ((x - dx) ** 2 + (y - dy) ** 2) / (sigma * sigma)
         const bloom = level > 1 ? 0.21 * Math.exp(-d / 14) : 0
         const rays =
           level === 3
-            ? 0.3 * (Math.abs(y - dy) < 0.5 || Math.abs(x - dx) < 0.5 ? Math.exp(-d / 25) : 0)
+            ? 0.37 * Math.exp(-d / 25 - (2.7 * Math.min((x - dx) ** 2, (y - dy) ** 2)) / scale ** 2)
             : 0
-        energy[index++] = Math.exp(-d * 0.5) + bloom + rays
+        const value = Math.exp(-d * 0.5) + bloom + rays
+        // Precompute the scanline offsets and omit subpixel weights below half a byte.
+        if (value < 0.0019) continue
+        energy.push(value)
+        offsets.push((y * stride + x) * 4)
       }
-    return { half, energy }
+    return { half, energy: Float32Array.from(energy), offsets: Int32Array.from(offsets) }
   })
 }
 
@@ -36,7 +40,7 @@ export class Radiance {
   ) {
     canvas.width = width
     canvas.height = height
-    const ctx = canvas.getContext('2d', { alpha: false })!
+    const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true })!
     this.context = ctx
     ctx.fillStyle = '#100f24'
     ctx.fillRect(0, 0, width, height)
@@ -53,7 +57,7 @@ export class Radiance {
     ctx.restore()
     this.image = ctx.getImageData(0, 0, width, height)
     this.base = this.image.data.slice()
-    this.sprites = [0, 1, 2, 3].map((kind) => kernels(scale, kind))
+    this.sprites = [0, 1, 2, 3].map((kind) => kernels(scale, kind, width))
   }
   clear() {
     this.image.data.set(this.base)
@@ -63,21 +67,17 @@ export class Radiance {
       cy = (y * 4 + 0.5) | 0
     const k = this.sprites[level]![(cx & 3) + ((cy & 3) << 2)]!
     const a = k.half,
-      side = 2 * a + 1
-    const startX = (cx >> 2) - a,
-      startY = (cy >> 2) - a
-    if (startX < 0 || startY < 0 || startX + side > this.width || startY + side > this.height) return
+      sx = cx >> 2,
+      sy = cy >> 2
+    if (sx < a || sy < a || sx + a >= this.width || sy + a >= this.height) return
     const data = this.image.data
-    let i = 0
-    for (let j = 0; j < side; j++) {
-      let offset = 4 * ((startY + j) * this.width + startX)
-      for (let n = 0; n < side; n++) {
-        const light = k.energy[i++]!
-        data[offset] = data[offset]! + r * light
-        data[offset + 1] = data[offset + 1]! + g * light
-        data[offset + 2] = data[offset + 2]! + b * light
-        offset += 4
-      }
+    const base = (sy * this.width + sx) * 4
+    for (let i = 0; i < k.offsets.length; i++) {
+      const offset = base + k.offsets[i]!
+      const light = k.energy[i]!
+      data[offset] = data[offset]! + r * light
+      data[offset + 1] = data[offset + 1]! + g * light
+      data[offset + 2] = data[offset + 2]! + b * light
     }
   }
   flush() {

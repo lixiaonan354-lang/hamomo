@@ -4,7 +4,6 @@ import {
   isTerminal,
   makeReport,
   ReportSnapshotSchema,
-  runDemo,
   type Submission,
   type ReportSnapshot,
   type StreamEvent,
@@ -49,7 +48,9 @@ export function messageKey(text?: string): MessageKey {
 export function useMissions() {
   const connected = useBackend()
   const [snapshot, setSnapshot] = useState<ReportSnapshot>()
-  const [history, setHistory] = useState<MissionRow[]>(() => stored().map(rowOf))
+  const [initialReports] = useState(stored)
+  const localReports = useRef(initialReports)
+  const [history, setHistory] = useState<MissionRow[]>(() => initialReports.map(rowOf))
   const [alert, setAlert] = useState<MessageKey>()
   const [sending, setSending] = useState(false)
   const cleanup = useRef<() => void>(() => {})
@@ -59,11 +60,15 @@ export function useMissions() {
     current.current = s
     setSnapshot(s)
     if (isTerminal(s.stage) || s.stage === 'queued') {
-      setHistory((rows) => [rowOf(s), ...rows.filter((row) => row.id !== s.id)].slice(0, 30))
-      if (s.id.startsWith('demo-') && isTerminal(s.stage)) {
-        const reports = [s, ...stored().filter((item) => item.id !== s.id)].slice(0, 5)
-        preference('history', JSON.stringify(reports))
-      }
+      // Local files and private tabs can deny storage. Keep every visible row usable in memory.
+      if (s.id.startsWith('demo-')) {
+        const reports = [s, ...localReports.current.filter((item) => item.id !== s.id)].slice(0, 5)
+        setHistory(reports.map(rowOf))
+        if (isTerminal(s.stage)) {
+          localReports.current = reports
+          preference('history', JSON.stringify(reports))
+        }
+      } else setHistory((rows) => [rowOf(s), ...rows.filter((row) => row.id !== s.id)].slice(0, 30))
     }
   }, [])
   const receive = useCallback(
@@ -133,13 +138,23 @@ export function useMissions() {
           ...input.config,
           target: input.config.mode === 'static' ? 'prototype' : new URL(input.config.target).origin,
         }
-        const s = makeReport(config, 'demo-' + crypto.randomUUID())
+        const id =
+          crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
+        const s = makeReport(config, 'demo-' + id)
         update(s)
         cleanup.current = () => controller.abort()
-        void runDemo(config, receive, controller.signal).catch(() => {
-          if (current.current?.id === s.id)
-            receive({ type: 'stage_change', stage: controller.signal.aborted ? 'cancelled' : 'failed' })
-        })
+        void import('@hamomo/shared/demo')
+          .then(({ runDemo }) => {
+            controller.signal.throwIfAborted()
+            return runDemo(config, receive, controller.signal)
+          })
+          .catch(() => {
+            if (current.current?.id === s.id)
+              receive({
+                type: 'stage_change',
+                stage: controller.signal.aborted ? 'cancelled' : 'failed',
+              })
+          })
       } else {
         const res = await fetch(apiBase + '/missions', {
           method: 'POST',
@@ -166,7 +181,7 @@ export function useMissions() {
       return false
     }
     if (current.current?.id === id) return true
-    const saved = stored().find((s) => s.id === id)
+    const saved = localReports.current.find((s) => s.id === id)
     if (saved) {
       update(saved)
       return true

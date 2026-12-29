@@ -4,7 +4,7 @@ import { cleanUrl, type BugFinding, type CitizenPersona, type ExplorerStep } fro
 import type { Job } from '../orchestrator/service'
 import type { Transport } from '../security/transport'
 import { advise } from '../services/advisor'
-import { clean, recordFinding } from './evidence'
+import { clean, recordFinding, suppressCaptures } from './evidence'
 import { auditDom, screenStats } from './domAudit'
 import { exercise } from './interaction'
 import { viewports, speed, ua } from './profiles'
@@ -68,7 +68,7 @@ async function intercept(
   })
 }
 async function capture(page: Page, job: Job) {
-  if (job.input.headers && Object.keys(job.input.headers).length) return
+  if (suppressCaptures(job)) return
   try {
     const jpeg = await page.screenshot({
       type: 'jpeg',
@@ -114,7 +114,8 @@ async function explore(
   const steps: string[] = []
   let transferred = 0
   const push = (item: Observation) => {
-    if (observations.length < 16) observations.push(item)
+    if (observations.length < 16)
+      observations.push({ ...item, detail: item.detail.slice(0, 8192), url: item.url.slice(0, 4096) })
   }
   const record = (action: ExplorerStep['action'], detail?: string, extra?: Partial<ExplorerStep>) => {
     const at = Math.round(performance.now() - start)
@@ -277,8 +278,7 @@ export async function playwrightExplorer(job: Job, client: Transport, launch = l
     }
   }
   try {
-    if (job.input.headers && Object.keys(job.input.headers).length)
-      job.emit({ type: 'notice', code: 'privateImages' })
+    if (suppressCaptures(job)) job.emit({ type: 'notice', code: 'privateImages' })
     const results = await Promise.allSettled(Array.from({ length: client.local ? 3 : 1 }, worker))
     job.signal.throwIfAborted()
     const firstError = results.find((r) => r.status === 'rejected')

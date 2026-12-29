@@ -1,8 +1,9 @@
 import { useMissions } from './features/mission/useMissions'
-import { HistoryDrawer, LivePill, MissionControl } from './features/mission/Control'
+import { HistoryDrawer, LivePill } from './features/mission/Live'
 import { Launchpad } from './features/launchpad/Launchpad'
 import { AISettings } from './features/launchpad/Options'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useEffectEvent, useState } from 'react'
+import { useCalm } from './design/motion'
 import { MotionConfig } from 'framer-motion'
 import {
   Activity,
@@ -16,13 +17,17 @@ import {
   Settings,
   History,
   Sun,
+  Compass,
+  Keyboard,
+  Play,
 } from 'lucide-react'
 import {
   ProfileSchema,
+  scenarioConfig,
   type Advisor,
   locales,
   displayName,
-  getCitizens,
+  generateCitizens,
   type CitizenPersona,
   type Locale,
 } from '@hamomo/shared'
@@ -32,12 +37,23 @@ import { languageNames, preference, setLocale, shortNames, useCopy } from './i18
 
 import { Dossier } from './features/society/Dossier'
 import './features/society/society.css'
+import type { GuideStep } from './features/showcase/Guide'
+const Guide = lazy(() => import('./features/showcase/Guide'))
+const MissionControl = lazy(() => import('./features/mission/Control'))
 const Verdict = lazy(() => import('./features/verdict/Verdict'))
 const SocietyPlaza = lazy(() => import('./features/society/SocietyPlaza'))
 const Society = lazy(() => import('./features/society/Society'))
 export const pages = ['launch', 'society', 'mission', 'verdict'] as const
 export type Page = (typeof pages)[number]
+// A deterministic prefix paints the five interactive portraits without allocating the full society.
+const starters = generateCitizens(undefined, 128)
+const mark =
+  document.querySelector<HTMLLinkElement>('link[rel=icon]')?.href ??
+  import.meta.env.BASE_URL + 'mark.svg'
 const icons = { launch: Rocket, society: Orbit, mission: Activity, verdict: ClipboardCheck }
+function guidePage(step: GuideStep): Page {
+  return step === 4 ? 'verdict' : step === 2 ? 'mission' : 'society'
+}
 function currentPage(): Page {
   return pages.find((page) => '#' + page === location.hash) ?? 'launch'
 }
@@ -62,7 +78,53 @@ function LanguagePicker() {
     </label>
   )
 }
-export function Empty({ page, navigate }: { page: Page; navigate: (page: Page) => void }) {
+function Loading() {
+  const { t } = useCopy()
+  return (
+    <div className="loading-page" aria-busy="true" role="status">
+      <span className="sr-only">{t('loading')}</span>
+      <div />
+      <div />
+      <div />
+    </div>
+  )
+}
+const commands = [
+  ['1', 'launch'],
+  ['2', 'society'],
+  ['3', 'mission'],
+  ['4', 'verdict'],
+  ['H', 'history'],
+  ['T', 'cycleTheme'],
+  ['?', 'shortcuts'],
+  ['Esc', 'closeLayer'],
+] as const
+function Shortcuts({ close }: { close: () => void }) {
+  const { t } = useCopy()
+  return (
+    <Dialog title={t('shortcuts')} onClose={close}>
+      <dl className="keyboard-list">
+        {commands.map(([key, name]) => (
+          <div className="row spread" key={key}>
+            <dt>{t(name)}</dt>
+            <dd>
+              <kbd>{key}</kbd>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Dialog>
+  )
+}
+function Empty({
+  page,
+  navigate,
+  missions,
+}: {
+  page: Page
+  navigate: (page: Page) => void
+  missions: ReturnType<typeof useMissions>
+}) {
   const { t } = useCopy()
   const Icon = icons[page]
   const title = {
@@ -78,6 +140,22 @@ export function Empty({ page, navigate }: { page: Page; navigate: (page: Page) =
       </span>
       <h2>{t(title[page])}</h2>
       <p>{t(`${page}Info`)}</p>
+      <button
+        className="btn primary"
+        disabled={missions.sending}
+        onClick={async () => {
+          if (missions.active || (await missions.launch({ config: scenarioConfig('campus') })))
+            navigate('mission')
+        }}
+      >
+        <Play size={15} fill="currentColor" />
+        {t(missions.active ? 'resumeMission' : 'demoQuick')}
+      </button>
+      {missions.alert && (
+        <p role="alert" className="error">
+          {t(missions.alert)}
+        </p>
+      )}
       {page !== 'launch' && (
         <button className="text-action" onClick={() => navigate('launch')}>
           {t('backLaunch')}
@@ -100,9 +178,17 @@ export function App() {
   const [plaza, setPlaza] = useState<'plaza' | 'universe'>('plaza')
   const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark')
   const [settings, setSettings] = useState(false)
+  const [keys, showKeys] = useState(false)
+  const [guide, setGuide] = useState<{ step: GuideStep; played: boolean }>()
+  const stage = missions.snapshot?.stage
+  useEffect(() => {
+    if (stage === 'cancelled' || stage === 'failed')
+      setGuide((item) => (item?.played ? undefined : item))
+  }, [stage])
   useEffect(() => {
     const change = () => {
       setPage(currentPage())
+      setGuide((item) => (item && guidePage(item.step) === currentPage() ? item : undefined))
       window.scrollTo?.({ top: 0, behavior: 'instant' })
     }
     window.addEventListener('hashchange', change)
@@ -113,6 +199,7 @@ export function App() {
     setIssue(id)
   }
   function navigate(next: Page) {
+    setGuide(undefined)
     setIssue(undefined)
     if (next === 'society') setPlaza('plaza')
     location.hash = next
@@ -124,13 +211,60 @@ export function App() {
     preference('theme', name)
     setDark(isDark)
   }
+  const changeStep = async (step: GuideStep) => {
+    const played = guide?.played ?? false
+    if (step === 2 && !played) {
+      if (!(await missions.launch({ config: scenarioConfig('campus') }))) {
+        navigate('launch')
+        return
+      }
+    }
+    navigate(guidePage(step))
+    if (step === 1) setPlaza('universe')
+    setGuide({ step, played: played || step === 2 })
+  }
+  const keyPress = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.repeat ||
+      event.isComposing ||
+      event.defaultPrevented ||
+      document.querySelector('dialog[open],.print-page')
+    )
+      return
+    if (event.key === 'Escape') {
+      setGuide(undefined)
+      return
+    }
+    if (
+      event.target instanceof HTMLElement &&
+      (event.target.isContentEditable || event.target.closest('input,select,textarea,[role=textbox]'))
+    )
+      return
+    const command = event.key.toLowerCase()
+    const to = pages[Number(command) - 1]
+    if (to) navigate(to)
+    else if (command === '?') showKeys(true)
+    else if (command === 'h') setHistory(true)
+    else if (command === 't') theme(!dark)
+    else return
+    event.preventDefault()
+  })
+  useEffect(() => {
+    const keyListener = (e: KeyboardEvent) => keyPress(e)
+    window.addEventListener('keydown', keyListener)
+    return () => window.removeEventListener('keydown', keyListener)
+  }, [])
+  const calm = useCalm()
   const themeLabel = t(dark ? 'light' : 'dark')
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={calm ? 'always' : 'never'}>
       <header className="topbar">
         <div className="bar-content">
           <a href="#launch" className="brand">
-            <img alt="" width="39" height="39" src={import.meta.env.BASE_URL + 'mark.svg'} />
+            <img alt="" width="39" height="39" src={mark} />
             <span>Hamomo</span>
             <span className="hanzi">灰模</span>
           </a>
@@ -187,7 +321,7 @@ export function App() {
               setPlaza('universe')
             }}
             portrait={(idx, child) => {
-              const p = getCitizens().find(
+              const p = starters.find(
                 (c) => portraitIndex(c) === idx && (idx === 6 ? c.age >= 61 : c.age < 35),
               )!
               return (
@@ -210,7 +344,10 @@ export function App() {
                 label={t('society')}
                 items={(['plaza', 'universe'] as const).map((value) => ({ value, label: t(value) }))}
                 value={plaza}
-                onChange={setPlaza}
+                onChange={(v) => {
+                  setGuide(undefined)
+                  setPlaza(v)
+                }}
               />
             )}
             {page === 'mission' && (
@@ -221,7 +358,7 @@ export function App() {
             )}
           </div>
         )}
-        <Suspense fallback={<p role="status">{t('loading')}</p>}>
+        <Suspense fallback={<Loading />}>
           {page === 'launch' ? (
             <Launchpad
               missions={missions}
@@ -230,6 +367,18 @@ export function App() {
               advisor={advisor}
               inspect={inspect}
               history={() => setHistory(true)}
+              extra={
+                <button
+                  className="tour-start row"
+                  disabled={missions.active || missions.sending}
+                  onClick={() => void changeStep(1)}
+                >
+                  <Compass size={17} />
+                  {t('tour')}
+                  <span>{t('oneMinute')}</span>
+                  <ArrowRight size={15} />
+                </button>
+              }
             />
           ) : page === 'society' && missions.snapshot?.experience && plaza === 'plaza' ? (
             <SocietyPlaza key={missions.snapshot.id} s={missions.snapshot} review={review} />
@@ -245,20 +394,41 @@ export function App() {
           ) : page === 'verdict' && missions.snapshot?.stage === 'completed' ? (
             <Verdict key={missions.snapshot.id} s={missions.snapshot} focusIssue={issue} />
           ) : (
-            <Empty page={page} navigate={navigate} />
+            <Empty page={page} navigate={navigate} missions={missions} />
           )}
         </Suspense>
         {person && <Dossier person={person} onClose={() => setPerson(undefined)} />}
         <div className="idle-indicator">
-          <DynamicStatusPill>{t(missions.connected ? 'ready' : 'sandbox')}</DynamicStatusPill>
+          <DynamicStatusPill>{t(missions.connected ? 'ready' : 'liveShowcase')}</DynamicStatusPill>
+          <button
+            className="shortcut-hint row"
+            onClick={() => showKeys(true)}
+            title={t('shortcuts')}
+            aria-label={t('shortcuts')}
+          >
+            <Keyboard size={16} /> <kbd>?</kbd>
+          </button>
         </div>
       </main>
+      {guide && (
+        <Suspense fallback={null}>
+          <Guide
+            step={guide.step}
+            played={guide.played}
+            s={missions.snapshot}
+            busy={missions.sending}
+            close={() => setGuide(undefined)}
+            change={(step) => void changeStep(step)}
+          />
+        </Suspense>
+      )}
+      {keys && <Shortcuts close={() => showKeys(false)} />}
       {history && (
         <HistoryDrawer missions={missions} onClose={() => setHistory(false)} inspect={inspect} />
       )}
       {settings && (
         <Dialog title={t('settings')} onClose={() => setSettings(false)}>
-          <div className="row spread">
+          <div className="row spread appearance">
             <span>{t('appearance')}</span>
             <FluidTabs
               items={[
@@ -274,13 +444,23 @@ export function App() {
             <span>{t('language')}</span>
             <LanguagePicker />
           </div>
-          <AISettings
-            advisor={advisor}
-            onSave={(v) => {
-              setAdvisor(v)
-              setSettings(false)
-            }}
-          />
+          {missions.connected ? (
+            <AISettings
+              advisor={advisor}
+              onSave={(v) => {
+                setAdvisor(v)
+                setSettings(false)
+              }}
+            />
+          ) : (
+            <div className="stack options">
+              <h3>{t('intelligence')}</h3>
+              <p className="small">{t('showcasePrivacy')}</p>
+              <button className="btn primary" onClick={() => setSettings(false)}>
+                {t('save')}
+              </button>
+            </div>
+          )}
         </Dialog>
       )}
     </MotionConfig>

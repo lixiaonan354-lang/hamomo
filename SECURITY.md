@@ -1,0 +1,40 @@
+# Operating Hamomo safely
+
+The public showcase is a static, synthetic demonstration. It does not run a browser on a submitted site. Host the static build if you want to share Hamomo. Keep the full service for a single trusted operator.
+
+## Before you run
+
+1. Choose a staging environment you control. Use disposable data and a clean operating environment. Ask the service owner about rate limits and maintenance windows.
+2. Start with the smallest representative cohort and read-only mode. Confirm that GET and HEAD are safe on the application. Stop the mission if errors or latency rise.
+3. Treat uploaded HTML, ZIPs and websites as executable content. Use trusted inputs. Do not mix test runs with production services, secrets or personal documents.
+4. Keep the API on loopback. It provides no account isolation or fine-grained authorization. Anyone with access to it can start missions and read the history and screenshots.
+
+## Guardrails
+
+| Area            | Behavior                                                                                                                                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Intake          | Strict schemas, up to three active jobs with one live run at a time, up to 32 concurrent event streams.                                                                                                                                                 |
+| Public URLs     | An explicit ownership declaration, default HTTP(S) ports, one concurrent same-origin request, one start per second, 45 requests shared across the mission. No POST, custom headers or soak. This declaration does not independently verify ownership.   |
+| Local targets   | Explicit `localhost`, `127.0.0.1` or `[::1]`. Sensitive ports and the configured service port are blocked. The shared HTTP transport allows eight concurrent requests at most, spaced at no more than 36 starts per second.                             |
+| Routing         | Validate DNS results and pin the address. Reject mixed/private answers and embedded credentials. Keep the hostname for TLS. No redirect following, ambient cookies or external OpenAPI references. Unsupported resources can reduce coverage.           |
+| Browser         | Separate contexts and explicit interception. Third-party resources and service workers are blocked. Scripts can still change a page locally. The local exploration option exercises selected controls. Browser automation is not an isolation boundary. |
+| API             | Only declared routes. Local JSON samples require read-only mode off and run once. The load phase excludes POST. No automated discovery or malformed traffic against user targets.                                                                       |
+| Circuit breaker | End load testing after five consecutive nonempty one-second windows at or above 95% failures. The lower threshold used to annotate charts is independent.                                                                                               |
+| Static inputs   | Up to six supported images or a static prototype, 8 MiB total uploaded content. ZIP expansion is limited to 100 entries and 16 MiB. Serve assets from memory. No install, shell or repository execution.                                                |
+| Container       | Non-root runtime. Read-only root, temporary Chromium directory, dropped Linux capabilities, loopback host mapping and a separate data volume. Use the shipped Compose configuration.                                                                    |
+
+The local intake preview is informational. You start any trusted build yourself. Avoid running Hamomo next to sensitive loopback services. Its guards limit accidental misuse and do not replace network isolation.
+
+## Evidence and privacy
+
+The default configuration uses deterministic local rules. Model adapters run only after opt-in on a live mission. The provider sees a constrained prompt and a small set of numeric or categorical signals. A remote provider can retain those inputs and may charge for the request. Review its terms. No raw DOM, request body, screenshot or user-supplied free text is included in the model prompt.
+
+Keys, custom headers and uploaded bodies are transient. Redaction strips query values, common secret formats and configured literal credentials from text evidence. Browser captures are suppressed for custom headers or target query strings. Images and uncommon application-specific strings can still contain personal information. Use fake data and inspect results manually. Changing the language does not translate raw exceptions or source code.
+
+The SQLite database is stored in `~/.hamomo/hamomo.sqlite` by default. Compose uses `/data` in a named volume. The app retains 30 terminal missions plus active work, up to 50 saved cohorts, and at most 5 MiB of JPEG evidence per mission. A single JPEG is limited to 500,000 bytes. Long runs preserve the latest 180 samples and aggregate peaks. Interrupted work is marked failed at startup. The offline showcase stores up to five recent mock reports in the browser when allowed. Clear the site's local storage to remove them.
+
+Markdown, JSON and print use an allowlist. They omit raw credentials, image URLs and model responses. They can contain product names, sanitized paths, selectors, user-visible errors and suggested code. Check before sharing. Patches and model outputs are untrusted review material. Never apply them blindly.
+
+## Reporting an issue
+
+Use a private channel to the repository owner, or GitHub private vulnerability reporting if enabled. Include the affected revision, expected and observed behavior and a small synthetic reproduction. Keep credentials, private URLs, databases and unredacted screenshots out of public issues.

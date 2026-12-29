@@ -22,7 +22,9 @@ describe('society generation', () => {
       expect(displayName(p, locale)).toBeTruthy()
       expect(biography(p, locale)).not.toContain('undefined')
     }
-    expect(pool.slice(0, 30)).toEqual(generateCitizens().slice(0, 30))
+    expect(pool.slice(0, 128)).toEqual(generateCitizens(undefined, 128))
+    expect(generateCitizens(undefined, -1)).toEqual([])
+    expect(generateCitizens(undefined, 99_999)).toHaveLength(10_000)
     expect(pool[0]).not.toEqual(generateCitizens(7)[0])
     for (const p of pool.slice(0, 100)) CitizenPersonaSchema.parse(p)
     expect(citizenById('HM-00001')).toEqual(pool[0])

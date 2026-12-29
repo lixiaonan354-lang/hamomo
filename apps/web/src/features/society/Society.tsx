@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ArrowRight, Bookmark, ChevronRight, Search, Scan, Users } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bookmark,
+  ChevronRight,
+  Search,
+  Scan,
+  Users,
+  Maximize2,
+  Minimize2,
+} from 'lucide-react'
 import {
   aesthetics,
   align,
@@ -46,6 +56,7 @@ export default function Society({
 }) {
   const { t, locale } = useCopy()
   const connected = useBackend()
+  const [wide, setWide] = useState(false)
   const [mode, setMode] = useState<Mode>('allPool')
   const [target, setTarget] = useState(profile)
   const [selected, setSelected] = useState<CitizenPersona>()
@@ -131,32 +142,44 @@ export default function Society({
     setQuery('')
     setPage(0)
   }
+  const sky = (immersive: boolean) => (
+    <section className="star-card">
+      <FluidTabs
+        className="star-tabs"
+        items={modes.map((value) => ({ value, label: t(value) }))}
+        value={mode}
+        onChange={(v) => {
+          setMode(v)
+          setPage(0)
+        }}
+        label={t('universe')}
+      />
+      <Starfield mode={mode} selected={ids} onPick={setSelected} />
+      <div className="row spread star-footer">
+        <span className="row">
+          <Users size={16} />
+          {t('poolCount', { count: filtered.length.toLocaleString(locale) })}
+        </span>
+        <span className="row star-instruction">
+          <Scan size={16} />
+          {t('selectHint')}
+        </span>
+        <button
+          type="button"
+          onClick={() => setWide(!immersive)}
+          className="row star-expand"
+          aria-label={t(immersive ? 'collapseSky' : 'expandSky')}
+          title={t(immersive ? 'collapseSky' : 'expandSky')}
+        >
+          {immersive ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+        </button>
+      </div>
+    </section>
+  )
   return (
     <div className="society stack">
       <div className="society-grid">
-        <section className="star-card">
-          <FluidTabs
-            className="star-tabs"
-            items={modes.map((value) => ({ value, label: t(value) }))}
-            value={mode}
-            onChange={(v) => {
-              setMode(v)
-              setPage(0)
-            }}
-            label={t('universe')}
-          />
-          <Starfield mode={mode} selected={ids} onPick={setSelected} />
-          <div className="row spread star-footer">
-            <span className="row">
-              <Users size={16} />
-              {t('poolCount', { count: filtered.length.toLocaleString(locale) })}
-            </span>
-            <span className="row">
-              <Scan size={16} />
-              {t('selectHint')}
-            </span>
-          </div>
-        </section>
+        {sky(false)}
         <GlassSurface className="panel audience stack">
           <div className="row spread">
             <h2>{t('alignAudience')}</h2>
@@ -326,6 +349,11 @@ export default function Society({
           </div>
         )}
       </GlassSurface>
+      {wide && (
+        <Dialog className="observatory" title={t('universe')} onClose={() => setWide(false)}>
+          {sky(true)}
+        </Dialog>
+      )}
       {selected && <Dossier person={selected} onClose={() => setSelected(undefined)} />}
       {saving && (
         <Dialog title={t('savePreset')} onClose={() => setSaving(false)}>

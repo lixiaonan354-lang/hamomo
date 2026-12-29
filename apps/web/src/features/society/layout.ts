@@ -14,21 +14,19 @@ export function clusterLabel(index: number, count: number) {
   return { left: x * 100 + '%', top: (y + 0.167) * 100 + '%' }
 }
 // Normalized coordinates keep hit tests, the gallery and the full-screen canvas in sync.
-export function layout(pool: CitizenPersona[], mode: Mode, selected: ReadonlySet<string>) {
+function geometry(pool: CitizenPersona[], mode: Mode) {
   const random = seeded(1832)
   const points = new Float32Array(pool.length * 2)
   const centers = new Float32Array(pool.length * 2)
   const lights = new Float32Array(pool.length * 3)
   const colors = palette.map((hex) => [1, 3, 5].map((n) => parseInt(hex.slice(n, n + 2), 16)))
-  const buckets = Array.from({ length: 8 }, () => [] as number[])
+  const indices = new Uint8Array(pool.length)
   const count = sectors(mode).length
   for (let i = 0; i < pool.length; i++) {
     const p = pool[i]!
     const k =
       mode === 'byNetwork' ? networks.indexOf(p.networkTier) : aesthetics.indexOf(p.aestheticPreference)
-    const active = selected.has(p.id)
-    const group = !active ? 6 : mode === 'aligned' ? 7 : k
-    buckets[group]!.push(i)
+    indices[i] = mode === 'aligned' ? 7 : k
     const c = count ? center(k, count) : { x: 0.5, y: 0.5 }
     centers[i * 2] = c.x
     centers[i * 2 + 1] = c.y
@@ -49,16 +47,36 @@ export function layout(pool: CitizenPersona[], mode: Mode, selected: ReadonlySet
       102 + radius * 54 + warm * 86,
       248 - warm * 66,
     ]
-    const rgb = !active
-      ? [26, 29, 58]
-      : mode === 'aligned'
-        ? [255, 169, 95]
-        : count || i % 5 === 0
-          ? colors[k]!
-          : spiral
+    const rgb = mode === 'aligned' ? [255, 169, 95] : count || i % 5 === 0 ? colors[k]! : spiral
     for (let c = 0; c < 3; c++) lights[i * 3 + c] = rgb[c]!
   }
-  return { points, buckets, centers, lights }
+  return { points, centers, lights, indices }
+}
+// Reuse the immutable geometry when searching, filtering or replaying transitions.
+const shapes = new WeakMap<CitizenPersona[], Map<Mode, ReturnType<typeof geometry>>>()
+export function layout(pool: CitizenPersona[], mode: Mode, selected: ReadonlySet<string>) {
+  let shapesForPool = shapes.get(pool)
+  if (!shapesForPool) {
+    shapesForPool = new Map()
+    shapes.set(pool, shapesForPool)
+  }
+  let shape = shapesForPool.get(mode)
+  if (!shape) {
+    shape = geometry(pool, mode)
+    shapesForPool.set(mode, shape)
+  }
+  const buckets = Array.from({ length: 8 }, () => [] as number[])
+  const lights = shape.lights.slice()
+  for (let i = 0; i < pool.length; i++) {
+    const active = selected.has(pool[i]!.id)
+    buckets[active ? shape.indices[i]! : 6]!.push(i)
+    if (!active) {
+      lights[i * 3] = 15
+      lights[i * 3 + 1] = 17
+      lights[i * 3 + 2] = 36
+    }
+  }
+  return { points: shape.points, buckets, centers: shape.centers, lights }
 }
 export function nearest(
   points: Float32Array,
@@ -84,6 +102,6 @@ export function nearest(
   return best
 }
 export function progress(ms: number) {
-  const s = ms / 1000
+  const s = Math.max(ms, 0) / 1000
   return ms >= 1100 ? 1 : 1 - Math.exp(-7 * s) * (Math.cos(7 * s) + Math.sin(7 * s))
 }

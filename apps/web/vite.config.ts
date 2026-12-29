@@ -34,6 +34,12 @@ export default defineConfig({
               test: /node_modules\/(framer-motion|motion-dom|motion-utils)\//,
               priority: 20,
             },
+            {
+              name: 'contracts',
+              test: /packages\/shared\/src\/(?:domain|personas\/(?:language|generator)|missions\/(?:contracts|spec)|simulator\/types)\.ts$/,
+              priority: 15,
+            },
+            { name: 'projection', test: /packages\/shared\/src\/society\//, priority: 10 },
             { name: 'schema', test: /node_modules\/zod\// },
           ],
         },

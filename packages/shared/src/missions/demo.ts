@@ -2,6 +2,7 @@ import type { BugFinding, GrayTestConfig, LoadMetrics, Stage, SocietyPost } from
 import { align } from '../personas/aligner'
 import { experience } from '../society/scores'
 import { community } from '../society/feed'
+import { generatePlans } from '../simulator/advisor'
 import { pause, advance, makeReport, type Emit } from './contracts'
 
 function sample(tick: number, shop: boolean, config: GrayTestConfig): LoadMetrics {
@@ -132,7 +133,6 @@ export async function runDemo(
     }
     if (i === 94) {
       shift('generating_fixes')
-      const { generatePlans } = await import('../simulator/advisor')
       signal.throwIfAborted()
       emit({ type: 'fix_plans', plans: generatePlans(snapshot) })
     }

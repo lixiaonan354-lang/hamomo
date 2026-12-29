@@ -1,3 +1,4 @@
+import { MockPage } from './MockPage'
 import { useRef, useState } from 'react'
 import {
   AlertCircle,
@@ -9,8 +10,6 @@ import {
   FileCode2,
   Globe2,
   Monitor,
-  ShoppingBag,
-  BookOpen,
   Smartphone,
 } from 'lucide-react'
 import {
@@ -106,29 +105,7 @@ function Preview({ s, step }: { s: ReportSnapshot; step: ExplorerStep }) {
   const { t } = useCopy()
   if (s.config.duration === 'demo') {
     const shop = s.config.scenario === 'checkout' || s.config.profile.category === 'shop'
-    return (
-      <div className={'mini-demo ' + (shop ? 'store' : 'study')} aria-label={t('simulated')}>
-        <div className="mini-nav">
-          <i />
-          <i />
-          <i />
-        </div>
-        <div className="mini-content">
-          <div>
-            <strong>{t(shop ? 'checkout' : 'campus')}</strong>
-            <span />
-            <span />
-            <i />
-          </div>
-          {shop ? <ShoppingBag size={27} /> : <BookOpen size={27} />}
-        </div>
-        <div className="mini-grid">
-          <i />
-          <i />
-          <i />
-        </div>
-      </div>
-    )
+    return <MockPage shop={shop} action={step.action} />
   }
   if (step.screenshot) return <Screenshot source={step.screenshot} />
   if (step.action === 'api')
@@ -224,7 +201,12 @@ export function Filmstrip({ s }: { s: ReportSnapshot }) {
             </button>
           )
         })}
-        {latest.size === 0 && <div className="skeleton" />}
+        {!isTerminal(s.stage) &&
+          s.stage === 'exploring_ui' &&
+          Array.from(
+            { length: Math.max(0, Math.min(5, s.config.profile.squadSize) - latest.size) },
+            (_, i) => <div key={i} aria-hidden className="skeleton film-placeholder" />,
+          )}
       </div>
       {selected && step && !dossier && (
         <Dialog title={displayName(selected, locale)} onClose={() => setSelected(undefined)}>

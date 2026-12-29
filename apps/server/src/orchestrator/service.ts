@@ -1,3 +1,4 @@
+import { scrub } from '../engines/evidence'
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import {
@@ -73,7 +74,7 @@ export class MissionService {
       const config = { ...input.config }
       if (config.mode === 'static') config.target = 'prototype'
       else {
-        config.target = cleanUrl(config.target)
+        config.target = scrub(input, cleanUrl(config.target))
       }
       const id = randomUUID()
       const snapshot = makeReport(config, id)

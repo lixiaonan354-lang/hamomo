@@ -1,8 +1,9 @@
-import { motion, useReducedMotion } from 'framer-motion'
+import { useCalm } from './motion'
+import { motion } from 'framer-motion'
 import { useId } from 'react'
 export function Radar({ labels, values }: { labels: string[]; values: number[] }) {
   const id = useId()
-  const calm = useReducedMotion()
+  const calm = useCalm()
   const transition = calm ? { duration: 0 } : { duration: 0.54, ease: [0.2, 0.75, 0.27, 1] as const }
   const axis = (i: number, v: number) => {
     const a = (i * 2 * Math.PI) / values.length

@@ -31,3 +31,9 @@ The same shared scoring functions consume a completed telemetry window and the e
 ## 006 · Separate evidence, recommendations and scenarios
 
 A bounded fix list is derived from validated findings and measured thresholds. Only syntactically restricted identifiers can enter templates. An explicitly selected provider can add one untrusted draft for the highest-ranked issue, with no target text in the request. The simulator preserves the report, caps additive lift, scores engineering and experience equally, and changes readiness thresholds independently of evidence. Export uses a whitelisted localized data transfer object with a second redaction pass.
+
+## 007 · Keep the static demo independent and initialize the production engine eagerly
+
+Publish only the Vite client under the repository subpath. A live service identifies itself through the same-origin HTML or an explicit development configuration, so a static page never needs a failed API probe. The standalone file inlines the client. Heavy workspaces load on demand. WebGL 2 batches all stars in one point draw, with a bounded Canvas 2D path for software rendering or lost contexts. A shared animation policy suspends obscured surfaces and honors reduced motion.
+
+Keep the fix rules statically imported within the lazy demo module. A mixed static and dynamic import in the original production bundle could leave the rules uninitialized when the first mission was real. The fresh-process smoke test now runs an uploaded fixture before any demo and verifies redaction, screenshots and fixes. A single-origin, loopback-only Docker deployment keeps browser execution and SQLite separate from public hosting.

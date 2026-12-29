@@ -29,8 +29,123 @@ body:has(.print-page) #root {
   line-height: 1.55;
 }
 .report-paper header {
-  border-bottom: 2px solid #6745e6;
-  padding-bottom: 16px;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(119deg, #eeedff, #f7f5ff 46%, #e4effe);
+  border-radius: 16px;
+  border: 1px solid #dedbfc;
+  padding: 20px 26px;
+}
+.report-paper header > div:first-child {
+  min-width: 0;
+}
+.report-paper header strong {
+  letter-spacing: 0.015em;
+}
+.report-paper header h1 {
+  margin: 6px 0;
+}
+.report-paper header p {
+  margin: 0;
+}
+.print-score {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  flex-shrink: 0;
+}
+.print-score svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 8;
+}
+.print-score b {
+  font-size: 30px;
+  line-height: 1.1;
+  color: #402ba3;
+  font-weight: 740;
+}
+.print-score span {
+  color: #484063;
+  font-weight: 550;
+  font-size: 11px;
+}
+.print-traces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.print-traces figure {
+  background: #f7f8fc;
+  border: 1px solid #e3e6f2;
+  border-radius: 10px;
+  padding: 8px 10px 6px;
+  display: grid;
+  gap: 4px;
+  align-content: end;
+}
+.print-traces figcaption {
+  font-weight: 620;
+  font-size: 12px;
+}
+.print-traces svg {
+  width: 100%;
+}
+.print-traces small {
+  font-size: 10px;
+  color: #555875;
+}
+.print-bar {
+  width: 40%;
+  display: inline-block;
+  background: #e9e7f6;
+  border-radius: 20px;
+  margin-right: 12px;
+  height: 7px;
+  overflow: hidden;
+  vertical-align: middle;
+}
+.print-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #6545ed, #8566fe 60%, #5e9bf6);
+  border-radius: inherit;
+}
+.print-fix h3 span {
+  color: #5635c8;
+  display: inline-block;
+  font-weight: 650;
+  min-width: 28px;
+  text-align: center;
+  font-size: 0.8em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #eeebff;
+  margin-right: 6px;
+}
+.print-projection dd {
+  color: #056b53;
+}
+@media screen and (max-width: 560px) {
+  .report-paper header {
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+  .print-traces {
+    grid-template-columns: 1fr 1fr;
+  }
+  .report-paper .print-bar {
+    display: none;
+  }
 }
 .report-paper header strong,
 .report-paper h2 {
@@ -130,6 +245,20 @@ body:has(.print-page) #root {
   @page {
     size: auto;
     margin: 14mm;
+    @bottom-left {
+      content: 'Hamomo  ·  灰模';
+      color: #615d7d;
+      font:
+        9pt system-ui,
+        sans-serif;
+    }
+    @bottom-right {
+      content: counter(page) ' / ' counter(pages);
+      color: #615d7d;
+      font:
+        9pt system-ui,
+        sans-serif;
+    }
   }
   html:has(.print-page),
   body:has(.print-page),
@@ -148,7 +277,7 @@ body:has(.print-page) #root {
     max-width: none;
     border: 0;
     padding: 0;
-    font-size: 10pt;
+    font-size: 9.5pt;
     print-color-adjust: exact;
   }
   .report-paper :is(h1, h2, h3, h4) {
@@ -173,11 +302,24 @@ body:has(.print-page) #root {
   }
 }
 @media print {
+  .print-roadmap {
+    break-before: page;
+  }
+  .report-paper header {
+    padding: 14px 22px;
+  }
+  .report-paper h2.print-roadmap {
+    margin-top: 0;
+  }
+  .report-paper header .print-score {
+    width: 92px;
+    height: 92px;
+  }
   .report-paper > section {
     break-inside: avoid;
   }
   .report-paper dl div {
-    padding-block: 4px;
+    padding-block: 3px;
   }
   .report-paper h2 {
     margin: 17px 0 8px;
