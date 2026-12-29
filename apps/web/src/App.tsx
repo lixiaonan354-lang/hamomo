@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { MotionConfig } from 'framer-motion'
 import {
   Activity,
@@ -12,11 +12,14 @@ import {
   Settings,
   Sun,
 } from 'lucide-react'
-import { locales, type Locale } from '@hamomo/shared'
+import { locales, displayName, getCitizens, type CitizenPersona, type Locale } from '@hamomo/shared'
 import { Dialog, DynamicStatusPill, FluidTabs, GlassSurface } from './design/primitives'
 import { Hero } from './design/Hero'
 import { languageNames, preference, setLocale, shortNames, useCopy } from './i18n'
 
+import { Dossier } from './features/society/Dossier'
+import './features/society/society.css'
+const Society = lazy(() => import('./features/society/Society'))
 export const pages = ['launch', 'society', 'mission', 'verdict'] as const
 export type Page = (typeof pages)[number]
 const icons = { launch: Rocket, society: Orbit, mission: Activity, verdict: ClipboardCheck }
@@ -70,7 +73,8 @@ export function Empty({ page, navigate }: { page: Page; navigate: (page: Page) =
   )
 }
 export function App() {
-  const { t } = useCopy()
+  const { t, locale } = useCopy()
+  const [person, setPerson] = useState<CitizenPersona>()
   const [page, setPage] = useState(currentPage)
   const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark')
   const [settings, setSettings] = useState(false)
@@ -146,13 +150,32 @@ export function App() {
       </header>
       <main className="shell">
         {page === 'launch' ? (
-          <Hero onExplore={() => navigate('society')} />
+          <Hero
+            onExplore={() => navigate('society')}
+            portrait={(idx, child) => {
+              const p = getCitizens().find(
+                (c) => c.nameIndex % 9 === idx && (idx === 6 ? c.age >= 61 : c.age < 35),
+              )!
+              return (
+                <button
+                  aria-label={displayName(p, locale)}
+                  title={displayName(p, locale)}
+                  onClick={() => setPerson(p)}
+                >
+                  {child}
+                </button>
+              )
+            }}
+          />
         ) : (
           <div className="page-head">
             <h1>{t(page)}</h1>
           </div>
         )}
-        <Empty page={page} navigate={navigate} />
+        <Suspense fallback={<p role="status">{t('loading')}</p>}>
+          {page === 'society' ? <Society /> : <Empty page={page} navigate={navigate} />}
+        </Suspense>
+        {person && <Dossier person={person} onClose={() => setPerson(undefined)} />}
         <div className="idle-indicator">
           <DynamicStatusPill />
         </div>

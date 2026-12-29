@@ -55,6 +55,8 @@ const text = z.string().trim().min(1).max(2048)
 export const CitizenPersonaSchema = z.object({
   id: text,
   name: text,
+  nameIndex: z.int().nonnegative(),
+  surnameIndex: z.int().nonnegative(),
   age: z.int().min(18).max(85),
   region: z.int().nonnegative(),
   cityTier: z.int().min(1).max(3),

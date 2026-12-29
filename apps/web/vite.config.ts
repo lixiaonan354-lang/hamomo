@@ -3,7 +3,26 @@ import tailwind from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 export default defineConfig({
   base: process.env.BASE_PATH || './',
-  plugins: [react(), tailwind()],
+  plugins: [
+    react(),
+    tailwind(),
+    {
+      name: 'hamomo-availability',
+      configureServer(server) {
+        server.middlewares.use('/api/health', async (_req, res) => {
+          res.setHeader('Content-Type', 'application/json')
+          try {
+            const status = await fetch('http://127.0.0.1:4100/api/health', {
+              signal: AbortSignal.timeout(1500),
+            })
+            res.end(JSON.stringify(await status.json()))
+          } catch {
+            res.end(JSON.stringify({ status: 'offline' }))
+          }
+        })
+      },
+    },
+  ],
   build: {
     rolldownOptions: {
       output: {

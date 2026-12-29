@@ -1,0 +1,218 @@
+.society-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.5fr) minmax(310px, 1fr);
+  gap: var(--gap);
+}
+.star-card {
+  display: flex;
+  flex-direction: column;
+  color: white;
+  background: #100f24;
+  box-shadow: var(--shadow);
+  border: 1px solid #27234b;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+.star-tabs {
+  position: relative;
+  z-index: 1;
+  background: #ffffff0e;
+  align-self: center;
+  margin-top: 19px;
+  max-width: 94%;
+  flex-wrap: wrap;
+}
+.star-tabs button {
+  color: #c4c4da;
+  flex: auto;
+  padding: 7px 15px;
+}
+.star-tabs button:hover,
+.star-tabs button[aria-pressed='true'] {
+  color: white;
+}
+.star-tabs .tab-highlight {
+  background: #ffffff24;
+  box-shadow: inset 0 0 0 1px #ffffff18;
+}
+.cosmos {
+  position: relative;
+  min-height: 390px;
+  flex: 1;
+  isolation: isolate;
+  overflow: hidden;
+}
+.cosmos canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+.star-label,
+.star-tip {
+  position: absolute;
+  pointer-events: none;
+  font-size: 12px;
+  font-weight: 530;
+}
+.star-label {
+  transform: translateX(-50%);
+  padding: 3px 6px;
+  background: #13112da6;
+  border-radius: 8px;
+  text-align: center;
+  max-width: 32%;
+}
+.star-tip {
+  width: 205px;
+  border-radius: 13px;
+  padding: 10px 13px;
+  background: #171629ed;
+  border: 1px solid #ffffff20;
+  box-shadow: 0 5px 20px #09041255;
+  color: #d2d3e5;
+  backdrop-filter: blur(14px);
+  overflow-wrap: anywhere;
+}
+.star-tip strong {
+  color: white;
+  font-size: 14px;
+}
+.star-footer {
+  color: #cdcee4;
+  font-size: 12px;
+  padding: 8px 21px 19px;
+  flex-wrap: wrap;
+}
+.audience.stack {
+  gap: 22px;
+}
+.audience .btn {
+  margin-top: auto;
+}
+.directory-filters,
+.citizen-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.citizen-list {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.citizen-item {
+  text-align: start;
+  padding: 13px;
+  border-radius: 14px;
+  gap: 11px;
+  border: 1px solid var(--hair);
+}
+.citizen-item:hover {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.citizen-item strong {
+  display: block;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  font-size: 14px;
+  font-weight: 610;
+}
+.citizen-item svg {
+  color: var(--muted);
+}
+.citizen-item small {
+  font-size: 12px;
+}
+.person-card {
+  padding: 18px;
+  gap: 16px;
+  border-radius: 18px;
+  background: linear-gradient(127deg, var(--accent-soft), var(--soft));
+}
+.person-card h2 {
+  font-size: 22px;
+  margin: 3px 0;
+}
+.dossier h3 {
+  margin: 4px 0 10px;
+}
+.dossier p {
+  font-size: 14px;
+}
+.dossier dl .row {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--hair);
+  font-size: 14px;
+}
+.dossier dt {
+  color: var(--muted);
+}
+.dossier dd {
+  text-align: right;
+}
+@media (max-width: 1050px) {
+  .citizen-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .star-tabs button {
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 920px) {
+  .society-grid {
+    grid-template-columns: 1fr;
+  }
+  .audience.stack {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .audience .spread:first-child {
+    grid-column: 1/-1;
+  }
+  .directory-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .citizen-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .directory-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .citizen-list,
+  .audience.stack {
+    grid-template-columns: 1fr;
+  }
+  .star-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 88%;
+    margin-top: 14px;
+  }
+  .cosmos {
+    min-height: 275px;
+  }
+  .star-label {
+    font-size: 10px;
+  }
+  .star-footer {
+    justify-content: center;
+    font-size: 11px;
+    gap: 6px;
+  }
+  .control {
+    font-size: 14px;
+  }
+  .dossier .radar {
+    grid-template-columns: 1fr 1.2fr;
+  }
+  .radar-values {
+    font-size: 12px;
+  }
+  .person-card {
+    padding: 13px;
+    gap: 11px;
+  }
+}
