@@ -21,14 +21,24 @@ type DragEvent = PointerEvent<HTMLDivElement>
 export function useCountDrag(value: number, ticks: readonly Tick[], commit: (n: number) => void) {
   const gesture = useRef<Gesture | undefined>(undefined)
   const input = useRef<HTMLInputElement>(null)
+  const rail = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState(false)
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const track = rail.current
+    // Chromium can treat the next tap as a fling stop after a horizontal swipe.
+    // Only suppress the default for an active one-finger drag on this track.
+    function preventFling(event: TouchEvent) {
+      if (event.cancelable && event.touches.length === 1 && gesture.current?.active) {
+        event.preventDefault()
+      }
+    }
+    track?.addEventListener('touchmove', preventFling, { passive: false })
+    return () => {
+      track?.removeEventListener('touchmove', preventFling)
       if (gesture.current) cancelAnimationFrame(gesture.current.frame)
       gesture.current = undefined
-    },
-    [],
-  )
+    }
+  }, [])
   function down(e: DragEvent) {
     if (!e.isPrimary || e.button !== 0 || gesture.current || ticks.length < 2) return
     // Native range controls interpolate linearly. In particular, Firefox can
@@ -99,6 +109,7 @@ export function useCountDrag(value: number, ticks: readonly Tick[], commit: (n: 
   return {
     dragging,
     handlers: {
+      ref: rail,
       onPointerDown: down,
       onPointerMove: move,
       onPointerUp: end,

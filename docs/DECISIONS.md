@@ -53,3 +53,7 @@ Require a completed interactive loopback run and usable local load evidence for 
 One phone screen cannot offer 10,000 distinct horizontal pixels. A segmented rail dedicates half its width to the first thousand citizens. A fixed local window, six full-range shortcuts, direct typing and single-person steps preserve exact integer selection. The visible rail owns touch and mouse input because some browsers can overwrite the selected count with native linear interpolation on release. A native range retains keyboard controls and accessibility semantics. Pointer movement is coalesced once per animation frame. Cancellation restores the starting value.
 
 Each starfield keeps a selection mask alongside cached geometry. It reuses the mask for lighting and picking, leaving the orbital motion running during count changes. This trades a small per-canvas lookup table for fewer allocations while dragging. The public demo still launches a synthetic scenario and the local backend retains its own browser and request limits.
+
+## 011 · Preserve the tap after a fast drag
+
+On a touch screen, Chromium may use the next tap to stop an inertial scroll even after a horizontal swipe on a rail with vertical panning enabled. A local, non-passive touch listener cancels the browser default only for an active single-finger drag. This adds a small synchronous check on the rail. It leaves vertical scrolling, pinch zoom and normal button activation to the browser. The regression test releases at seven and immediately taps the plus button to require eight.

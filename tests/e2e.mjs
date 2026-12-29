@@ -208,8 +208,19 @@ async function touchCohort() {
   assert.match(await footer.innerText(), /^10 位/)
   await p.locator('.nav-tabs button').first().tap()
   await check(10)
+  // A short, fast swipe must not consume the following tap as a fling stop.
+  await ticks.first().tap()
+  drag = await rail()
+  await drag('Start', 0)
+  await drag('Move', 1 / 9)
+  await touch('End')
+  await check(7)
+  await count.locator('.count-editor button').last().tap()
+  await check(8)
   await p.close()
-  console.log('PASS · Mobile drag, fine range, cancel, page scroll, resize and society sync')
+  console.log(
+    'PASS · Mobile drag, tap after a flick, fine range, cancel, scroll, resize and society sync',
+  )
 }
 
 async function targeting() {
