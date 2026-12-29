@@ -12,14 +12,16 @@ export function SpringCard({
   children,
   className = '',
   onClick,
-}: { onClick: () => void } & SurfaceProps) {
+  disabled = false,
+}: { onClick: () => void; disabled?: boolean } & SurfaceProps) {
   const calm = useCalm()
   return (
     <motion.button
       className={'spring-card ' + className}
       onClick={onClick}
-      whileHover={calm ? undefined : { y: -3 }}
-      whileTap={calm ? undefined : { scale: 0.98 }}
+      disabled={disabled}
+      whileHover={calm || disabled ? undefined : { y: -3 }}
+      whileTap={calm || disabled ? undefined : { scale: 0.98 }}
       transition={{ type: 'spring', damping: 24, stiffness: 380 }}
     >
       {children}
@@ -55,6 +57,7 @@ export function FluidTabs<T extends string>({
               aria-hidden
               className="tab-highlight"
               layoutId={layout}
+              layoutDependency={value}
               transition={calm ? { duration: 0 } : { type: 'spring', stiffness: 440, damping: 37 }}
             />
           )}

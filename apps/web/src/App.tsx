@@ -121,7 +121,9 @@ function Empty({
   page,
   navigate,
   missions,
+  cohortSize,
 }: {
+  cohortSize: number
   page: Page
   navigate: (page: Page) => void
   missions: ReturnType<typeof useMissions>
@@ -145,7 +147,10 @@ function Empty({
         className="btn primary"
         disabled={missions.sending}
         onClick={async () => {
-          if (missions.active || (await missions.launch({ config: scenarioConfig('campus') })))
+          if (
+            missions.active ||
+            (await missions.launch({ config: scenarioConfig('campus', cohortSize) }))
+          )
             navigate('mission')
         }}
       >
@@ -221,7 +226,7 @@ export function App() {
   const changeStep = async (step: GuideStep) => {
     const played = guide?.played ?? false
     if (step === 2 && !played) {
-      if (!(await missions.launch({ config: scenarioConfig('campus') }))) {
+      if (!(await missions.launch({ config: scenarioConfig('campus', profile.cohortSize) }))) {
         navigate('launch')
         return
       }
@@ -327,6 +332,7 @@ export function App() {
       <main className={'shell ' + (missions.active ? 'running' : '')}>
         {page === 'launch' ? (
           <Hero
+            count={profile.cohortSize}
             onExplore={() => {
               navigate('society')
               setPlaza('universe')
@@ -392,10 +398,10 @@ export function App() {
               advisor={advisor}
               inspect={inspect}
               history={() => setHistory(true)}
-              extra={
+              extra={(countValid) => (
                 <button
                   className="tour-start row"
-                  disabled={missions.active || missions.sending}
+                  disabled={missions.active || missions.sending || !countValid}
                   onClick={() => void changeStep(1)}
                 >
                   <Compass size={17} />
@@ -403,7 +409,7 @@ export function App() {
                   <span>{t('oneMinute')}</span>
                   <ArrowRight size={15} />
                 </button>
-              }
+              )}
             />
           ) : page === 'society' && missions.snapshot?.experience && plaza === 'plaza' ? (
             <SocietyPlaza
@@ -448,7 +454,12 @@ export function App() {
               }}
             />
           ) : (
-            <Empty page={page} navigate={navigate} missions={missions} />
+            <Empty
+              page={page}
+              navigate={navigate}
+              missions={missions}
+              cohortSize={profile.cohortSize}
+            />
           )}
         </Suspense>
         {person && <Dossier person={person} onClose={() => setPerson(undefined)} />}

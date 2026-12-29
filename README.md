@@ -31,7 +31,9 @@ The public demo runs entirely in the browser. It uses labeled, synthetic telemet
 
 ## Choose the audience before starting
 
-[Audience preview](docs/images/audience-zh.jpg) · [Optimization audit in Chinese](docs/OPTIMIZATION.md)
+On a phone, the public demo puts the audience slider above the scenario cards. Tap `1` and drag to `7`. Tap any labeled tick to jump there. For a large group, drag close to the target and tap **Fine** to spread about 100 people across the rail. **Full** restores the 1–10,000 scale and keeps the selected count. Open **10k Society** to see the selected citizens light up.
+
+[Phone controls](docs/images/mobile-count.png) · [Audience preview](docs/images/audience-zh.jpg) · [Optimization audit in Chinese](docs/OPTIMIZATION.md)
 
 1. Try **Campus timetable for students and teachers on mobile** on the Launchpad. The preview shows a category, roles, devices and the number of matching roles in the selected cohort. Expand **Matched terms** to inspect the evidence.
 2. Enter `2357` and use `+`, `−` or the arrow keys to adjust one person at a time. Values from 1 to 10,000 are valid. Paste grouped or full-width digits. Press `Esc` to discard an invalid draft. The two demo cards keep the chosen count and use their own fictional scenario profiles.

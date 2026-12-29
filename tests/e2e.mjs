@@ -94,6 +94,124 @@ async function checkLaunchpadCopy(p) {
   }
 }
 
+async function touchCohort() {
+  const phone = { width: 390, height: 844 }
+  const p = await tab({
+    locale: 'zh-CN',
+    viewport: phone,
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: 'reduce',
+  })
+  await p.goto(url)
+  const count = p.locator('.intake-grid .count-field')
+  const field = count.locator('[role=spinbutton]')
+  const range = count.locator('input[type=range]')
+  const ticks = count.locator('.count-presets button')
+  const zoom = count.locator('.count-zoom')
+  const edit = p.locator('.edit-count')
+  await range.waitFor()
+  await p.evaluate(() => document.fonts.ready)
+  await settle(p)
+  const cdp = await p.context().newCDPSession(p)
+  const touch = (type, x, y) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type: 'touch' + type,
+      touchPoints: x === undefined ? [] : [{ x, y, force: 0.8, radiusX: 4, radiusY: 4 }],
+    })
+  const rail = async () => {
+    const r = await count.locator('.count-rail').boundingBox()
+    return (type, fraction, dy = 0) => touch(type, r.x + r.width * fraction, r.y + r.height / 2 + dy)
+  }
+  const check = async (n) => {
+    await settle(p)
+    assert.equal(await field.getAttribute('aria-valuenow'), String(n))
+    assert.equal(await range.inputValue(), String(n))
+    assert.equal(await edit.locator('strong').innerText(), n.toLocaleString('zh-CN'))
+  }
+  const box = await range.boundingBox()
+  assert.ok(box.height >= 44 && box.y > 0 && box.y + box.height < phone.height)
+  assert.ok(box.y < (await p.locator('.campus').boundingBox()).y)
+  assert.deepEqual(await ticks.allTextContents(), ['1', '10', '100', '1,000', '5,000', '10,000'])
+  let drag = await rail()
+  await drag('Start', 0.97)
+  await touch('End')
+  await check(10000)
+  await drag('Start', 1)
+  await drag('Move', 0.5)
+  await drag('Move', 0)
+  await touch('End')
+  await check(1)
+  await drag('Start', 0)
+  for (let n = 2; n <= 7; n++) {
+    await drag('Move', (n - 1) / 54)
+    await check(n)
+    assert.equal(await count.locator('.count-float').textContent(), String(n))
+  }
+  await touch('End')
+  await check(7)
+  assert.match(await p.locator('.hero p').innerText(), /7 位/)
+  await count.locator('.count-editor button').first().tap()
+  await check(6)
+  await count.locator('.count-editor button').last().tap()
+  await check(7)
+  await ticks.nth(3).tap()
+  await check(1000)
+  await field.fill('2360')
+  await field.press('Enter')
+  await zoom.tap()
+  assert.deepEqual([await range.getAttribute('min'), await range.getAttribute('max')], ['2310', '2410'])
+  drag = await rail()
+  await drag('Start', 0.5)
+  await drag('Move', 0.65)
+  await check(2375)
+  await drag('Move', 0.47)
+  await touch('End')
+  await check(2357)
+  await drag('Start', 0.47)
+  await drag('Move', 0.9)
+  await check(2400)
+  await touch('Cancel')
+  await check(2357)
+  await zoom.tap()
+  await check(2357)
+  drag = await rail()
+  await drag('Start', 0.9)
+  await drag('Move', 0.9, -36)
+  await drag('Move', 0.9, -90)
+  await touch('End')
+  await check(2357)
+  await p.waitForFunction(() => window.scrollY > 0)
+  await field.fill('10001')
+  assert.ok(await p.locator('.campus').isDisabled())
+  assert.ok(await p.locator('.tour-start').isDisabled())
+  await p.setViewportSize({ width: 901, height: 900 })
+  await p.locator('.studio .count-field').waitFor()
+  assert.equal(await field.inputValue(), '10001')
+  await p.setViewportSize(phone)
+  await p.locator('.showcase .count-field').waitFor()
+  assert.equal(await field.inputValue(), '10001')
+  await field.press('Escape')
+  await check(2357)
+  await edit.tap()
+  assert.equal(await range.evaluate((el) => document.activeElement === el), true)
+  await field.fill('7')
+  await field.press('Enter')
+  await p.locator('.return-count').tap()
+  await check(7)
+  const editBox = await edit.boundingBox()
+  assert.ok(editBox.y > 0 && editBox.y + editBox.height < phone.height)
+  await p.locator('.nav-tabs button').nth(1).tap()
+  const footer = p.locator('.star-footer .row').first()
+  assert.match(await footer.innerText(), /^7 位/)
+  await p.locator('.society .count-presets button').nth(1).tap()
+  assert.match(await footer.innerText(), /^10 位/)
+  await p.locator('.nav-tabs button').first().tap()
+  await check(10)
+  await p.close()
+  console.log('PASS · Mobile drag, fine range, cancel, page scroll, resize and society sync')
+}
+
 async function targeting() {
   const p = await tab({
     locale: 'zh-CN',
@@ -103,7 +221,7 @@ async function targeting() {
   })
   await p.goto(url)
   const el = (sel) => p.locator(sel).first()
-  const number = el('.studio .count-editor input')
+  const number = el('.intake-grid .count-editor input')
   const info = el('.preview-description input')
   const product = el('.studio .form-grid select')
   const matched = (category) =>
@@ -336,6 +454,8 @@ async function checkout() {
   await p.goto(url)
   await el('.tour-start').waitFor()
   await noOverflow(p)
+  await el('.count-editor input').fill('7')
+  await el('.count-editor input').press('Enter')
   await el('.tour-start').tap()
   await el('.star-card[data-spotlight]').waitFor()
   await el('.guide-next').tap()
@@ -353,7 +473,12 @@ async function checkout() {
   await el('.quick-wins').tap()
   await el('.guide-next').tap()
   assert.equal(await el('.guide').count(), 0)
+  await el('.export-trigger').tap()
+  const tour = JSON.parse(await download(p, 1))
+  assert.equal(tour.audience.count, 7)
+  await p.keyboard.press('Escape')
   await el('.nav-tabs button').first().tap()
+  await el('.count-presets button').last().tap()
   await el('.checkout').tap()
   await el('.mission-top .btn.primary').waitFor({ timeout: 24000 })
   assert.match(await el('.mission-top').innerText(), /決済フロー/)
@@ -386,6 +511,7 @@ async function offline() {
   console.log('PASS · Standalone HTML, networking disabled, no external files, Chinese report')
 }
 try {
+  await touchCohort()
   await Promise.all([campus(), targeting()])
   await Promise.all([checkout(), offline()])
   assert.deepEqual(unexpected, [])

@@ -9,8 +9,9 @@ export const shell = {
   light: ['Light Ceramic', '陶瓷浅色', 'ライトセラミック'],
   settings: ['Settings', '设置', '設定'],
   ready: ['System ready', '系统就绪', 'システム準備完了'],
-  taglineLead: ['Test your product with', '让 10,000 位虚拟市民', '1万人の仮想市民が'],
-  taglineEnd: [' 10,000 virtual citizens.', '体验你的产品。', 'プロダクトを体験します。'],
+  taglineLead: ['Test your product with', '让 {{n}} 位虚拟市民', '{{n}}人の仮想市民が'],
+  taglineEnd: [' {{n}} virtual citizens.', '体验你的产品。', 'プロダクトを体験します。'],
+  taglineEndOne: [' 1 virtual citizen.', '体验你的产品。', 'プロダクトを体験します。'],
   explore: ['Explore society', '探索万人社会', '仮想社会を見る'],
   newMission: ['New mission', '新建任务', '新規ミッション'],
   launchInfo: [

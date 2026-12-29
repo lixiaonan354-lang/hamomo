@@ -167,7 +167,8 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
-  .audience .spread:first-child {
+  .audience .spread:first-child,
+  .audience .count-field {
     grid-column: 1/-1;
   }
   .directory-filters {

@@ -21,6 +21,8 @@ The built-in four-step Guided tour offers a shorter route through the same conce
 
 ## Optional audience and evidence demonstration
 
+On a phone, tap **1** under the audience slider and drag to **7**. Open **10k Society** to show the seven selected stars. Drag toward 2,350, switch to **Fine** and adjust to 2,357. Tap **Full** to keep that value on the full scale. Return to the Launchpad and point to the matching number in the heading. For the exact same example without dragging, enter `2357`.
+
 Choose **Try an example**, type `2357` in the audience field and press the up arrow. Open **Matched terms**, change one role manually, then turn **Auto apply** back on. Press `/` to search the directory. The selected count travels to the demo, while the scenario supplies its own fictional audience preferences. Use a fresh tab to start the 10,000-profile storyboard.
 
 In a local demonstration, upload a trusted HTML fixture and inspect **What was checked**. Point to the browser records and explain why a prototype has no release score. The optional [scoring walkthrough](SCORING.md) covers local interaction evidence, the load requirement, and how projections differ from measurements.

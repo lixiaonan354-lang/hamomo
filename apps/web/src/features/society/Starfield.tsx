@@ -7,7 +7,7 @@ import { clusterLabel, palette, sectors, type Mode } from './layout'
 import { createGalaxy } from './galaxy'
 import { Avatar, portraitIndex } from '../../design/Hero'
 type Hover = { p: CitizenPersona; x: number; y: number }
-type Props = { mode: Mode; selected: ReadonlySet<string>; onPick?: (p: CitizenPersona) => void }
+type Props = { mode: Mode; selected: readonly CitizenPersona[]; onPick?: (p: CitizenPersona) => void }
 export function Starfield({ mode, selected, onPick }: Props) {
   const { locale, t } = useCopy()
   const canvas = useRef<HTMLCanvasElement>(null)

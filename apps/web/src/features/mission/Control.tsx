@@ -20,15 +20,12 @@ import { CrowdFaces } from '../launchpad/Launchpad'
 import { messageKey } from './useMissions'
 import './mission.css'
 function AlignmentPreview({ s }: { s: ReportSnapshot }) {
-  const ids = useMemo(
-    () => new Set(align(s.config.profile).societyCohort.map((p) => p.id)),
-    [s.config.profile],
-  )
+  const cohort = useMemo(() => align(s.config.profile).societyCohort, [s.config.profile])
   return (
     <div className="star-card preview-stars">
       <Starfield
         mode={s.stage === 'aligning_crowd' && s.progress < 7 ? 'byStyle' : 'aligned'}
-        selected={ids}
+        selected={cohort}
       />
     </div>
   )

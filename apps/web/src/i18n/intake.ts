@@ -1,7 +1,14 @@
 export const intake = {
+  backToMission: ['Back to setup', '返回任务设置', 'タスク設定に戻る'],
+  editCount: ['Edit', '修改人数', '人数を変更'],
   countPlus: ['Increase {{label}} by one', '{{label}}加一', '{{label}}を1増やす'],
   countMinus: ['Decrease {{label}} by one', '{{label}}减一', '{{label}}を1減らす'],
   countSlider: ['Adjust {{label}}', '拖动调整{{label}}', '{{label}}を調整'],
+  countFine: ['Fine', '精调', '微調整'],
+  countWide: ['Full', '全范围', '全範囲'],
+  countPresets: ['Quick picks for {{label}}', '{{label}}快捷选择', '{{label}}のクイック選択'],
+  countPreset: ['Set {{label}} to {{n}}', '{{label}}设为 {{n}}', '{{label}}を {{n}} に設定'],
+  countRange: ['{{min}} to {{max}}', '{{min}} 至 {{max}}', '{{min}} から {{max}}'],
   countInvalid: [
     'Enter a whole number from 1 to {{limit}}.',
     '请输入 1 到 {{limit}} 的整数。',

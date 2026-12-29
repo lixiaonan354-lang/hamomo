@@ -76,7 +76,7 @@ export default function Society({
   const { t, locale } = useCopy()
   const connected = useBackend()
   const [wide, setWide] = useState(false)
-  const [mode, setMode] = useState<Mode>('allPool')
+  const [mode, setMode] = useState<Mode>(profile.cohortSize < MAX_CITIZENS ? 'aligned' : 'allPool')
   const [target, setTarget] = useState(profile)
   const [selected, setSelected] = useState<CitizenPersona>()
   const [presets, setPresets] = useState<Saved[]>(localProfiles)
@@ -109,6 +109,9 @@ export default function Society({
   useEffect(() => {
     if (!searchRequest) return
     const handle = requestAnimationFrame(() => {
+      // The global search shortcut covers the directory, even for a tiny cohort.
+      setMode('allPool')
+      setPage(0)
       search.current?.focus({ preventScroll: true })
       search.current?.select()
       search.current?.scrollIntoView?.({ block: 'center', behavior: 'instant' })
@@ -134,7 +137,9 @@ export default function Society({
     [locale, pool, searching],
   )
   const filtered = useMemo(() => {
-    return (mode === 'aligned' ? aligned : pool).filter(
+    const rows = mode === 'aligned' ? aligned : pool
+    if (!role && !style && !network && !device && !trait && !outliers && !searchable) return rows
+    return rows.filter(
       (p) =>
         (!role || role === p.role) &&
         (!style || p.aestheticPreference === style) &&
@@ -145,7 +150,6 @@ export default function Society({
         (!searchable || searchable.get(p.id)?.includes(needle)),
     )
   }, [aligned, mode, pool, role, style, network, device, trait, outliers, needle, searchable])
-  const ids = useMemo(() => new Set(filtered.map((p) => p.id)), [filtered])
   const pages = Math.max(1, Math.ceil(filtered.length / 12)),
     current = Math.min(page, pages - 1)
   useEffect(() => {
@@ -214,7 +218,7 @@ export default function Society({
         }}
         label={t('universe')}
       />
-      <Starfield mode={mode} selected={ids} onPick={setSelected} />
+      <Starfield mode={mode} selected={filtered} onPick={setSelected} />
       <div className="row spread star-footer">
         <span className="row">
           <Users size={16} />
@@ -245,6 +249,14 @@ export default function Society({
             <h2>{t('alignAudience')}</h2>
             <small>{t(connected ? 'liveData' : 'offlineData')}</small>
           </div>
+          <CountField
+            key={countRevision}
+            label={t('cohort')}
+            value={target.cohortSize}
+            max={MAX_CITIZENS}
+            onValid={setCountValid}
+            onChange={(cohortSize) => change({ ...target, cohortSize })}
+          />
           <Select
             label={t('category')}
             values={categories}
@@ -258,14 +270,6 @@ export default function Society({
             value={target.aesthetic ?? ''}
             onChange={(v) => change({ ...target, aesthetic: v || undefined })}
             format={format}
-          />
-          <CountField
-            key={countRevision}
-            label={t('cohort')}
-            value={target.cohortSize}
-            max={MAX_CITIZENS}
-            onValid={setCountValid}
-            onChange={(cohortSize) => change({ ...target, cohortSize })}
           />
           {presets.length > 0 && (
             <Select

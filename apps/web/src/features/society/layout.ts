@@ -20,13 +20,11 @@ function geometry(pool: CitizenPersona[], mode: Mode) {
   const centers = new Float32Array(pool.length * 2)
   const lights = new Float32Array(pool.length * 3)
   const colors = palette.map((hex) => [1, 3, 5].map((n) => parseInt(hex.slice(n, n + 2), 16)))
-  const indices = new Uint8Array(pool.length)
   const count = sectors(mode).length
   for (let i = 0; i < pool.length; i++) {
     const p = pool[i]!
     const k =
       mode === 'byNetwork' ? networks.indexOf(p.networkTier) : aesthetics.indexOf(p.aestheticPreference)
-    indices[i] = mode === 'aligned' ? 7 : k
     const c = count ? center(k, count) : { x: 0.5, y: 0.5 }
     centers[i * 2] = c.x
     centers[i * 2 + 1] = c.y
@@ -50,11 +48,11 @@ function geometry(pool: CitizenPersona[], mode: Mode) {
     const rgb = mode === 'aligned' ? [255, 169, 95] : count || i % 5 === 0 ? colors[k]! : spiral
     for (let c = 0; c < 3; c++) lights[i * 3 + c] = rgb[c]!
   }
-  return { points, centers, lights, indices }
+  return { points, centers, lights }
 }
 // Reuse the immutable geometry when searching, filtering or replaying transitions.
 const shapes = new WeakMap<CitizenPersona[], Map<Mode, ReturnType<typeof geometry>>>()
-export function layout(pool: CitizenPersona[], mode: Mode, selected: ReadonlySet<string>) {
+export function layout(pool: CitizenPersona[], mode: Mode) {
   let shapesForPool = shapes.get(pool)
   if (!shapesForPool) {
     shapesForPool = new Map()
@@ -65,18 +63,29 @@ export function layout(pool: CitizenPersona[], mode: Mode, selected: ReadonlySet
     shape = geometry(pool, mode)
     shapesForPool.set(mode, shape)
   }
-  const buckets = Array.from({ length: 8 }, () => [] as number[])
-  const lights = shape.lights.slice()
-  for (let i = 0; i < pool.length; i++) {
-    const active = selected.has(pool[i]!.id)
-    buckets[active ? shape.indices[i]! : 6]!.push(i)
-    if (!active) {
-      lights[i * 3] = 15
-      lights[i * 3 + 1] = 17
-      lights[i * 3 + 2] = 36
-    }
+  return shape
+}
+
+// Selection changes far more often than geometry. Reuse a byte per citizen
+// for both lighting and hit tests, local to each canvas (including fullscreen).
+export function selectionMask(pool: readonly CitizenPersona[]) {
+  const index = new Map<string, number>()
+  for (let i = 0; i < pool.length; i++) index.set(pool[i]!.id, i)
+  const active = new Uint8Array(pool.length)
+  return {
+    active,
+    update(selected: readonly CitizenPersona[]) {
+      if (selected === pool) {
+        active.fill(1)
+        return
+      }
+      active.fill(0)
+      for (const p of selected) {
+        const i = index.get(p.id)
+        if (i !== undefined) active[i] = 1
+      }
+    },
   }
-  return { points: shape.points, buckets, centers: shape.centers, lights }
 }
 export function nearest(
   points: Float32Array,
@@ -85,7 +94,7 @@ export function nearest(
   x: number,
   y: number,
   radius = 12,
-  candidates?: ReadonlySet<number>,
+  candidates?: Uint8Array,
 ) {
   let best = -1,
     dist = radius * radius
@@ -94,7 +103,7 @@ export function nearest(
     if (Math.abs(dx) > radius) continue
     const dy = points[i + 1]! * height - y
     const d = dx * dx + dy * dy
-    if (d < dist && (!candidates || candidates.has(i / 2))) {
+    if (d < dist && (!candidates || candidates[i / 2])) {
       dist = d
       best = i / 2
     }

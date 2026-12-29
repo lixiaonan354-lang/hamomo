@@ -1,5 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type RefObject,
+} from 'react'
+import {
+  ArrowDown,
   Braces,
   ChevronRight,
   Clock3,
@@ -11,6 +19,8 @@ import {
   Link2,
   Laptop,
   Play,
+  Pencil,
+  UsersRound,
   Rocket,
   ShieldCheck,
   SlidersHorizontal,
@@ -43,6 +53,13 @@ import { AudiencePreview } from './AudiencePreview'
 import { useDetection, sameTarget } from './useDetection'
 import './launchpad.css'
 
+const narrowScreen = () => window.matchMedia?.('(max-width: 900px)')
+function onResize(notify: () => void) {
+  const media = narrowScreen()
+  media?.addEventListener?.('change', notify)
+  return () => media?.removeEventListener?.('change', notify)
+}
+
 // In-memory draft only. Neither authorization nor secrets follow the user across pages.
 export type StudioDraft = {
   mode: GrayTestConfig['mode']
@@ -66,7 +83,7 @@ type Props = {
   advisor: Advisor
   inspect: () => void
   history: () => void
-  extra?: ReactNode
+  extra?: (countValid: boolean) => ReactNode
 }
 const icons = { url: Globe2, local: Laptop, api: Braces, static: Image }
 const examples = {
@@ -102,7 +119,16 @@ export function Launchpad({
   history,
   extra,
 }: Props) {
-  const { t } = useCopy()
+  const { t, locale } = useCopy()
+  const narrow = useSyncExternalStore(
+    onResize,
+    () => !!narrowScreen()?.matches,
+    () => false,
+  )
+  const demoFirst = !missions.connected && narrow
+  const countHost = useRef<HTMLDivElement>(null)
+  const editCount = useRef<HTMLButtonElement>(null)
+  const [fromForm, setFromForm] = useState(false)
   const [initial] = useState(() => cache.current)
   const [mode, setMode] = useState<GrayTestConfig['mode']>(initial?.mode ?? 'url')
   const [auto, setAuto] = useState(initial?.auto ?? requested.category === 'general')
@@ -113,6 +139,7 @@ export function Launchpad({
   const [spec, setSpec] = useState(initial?.spec ?? '')
   const [attachments, setAttachments] = useState<File[]>(initial?.attachments ?? [])
   const [countValid, setCountValid] = useState(true)
+  const countDraft = useState<string>()
   const [drag, setDrag] = useState(false)
   const [preset, setPreset] = useState<GrayTestConfig['duration']>()
   const [hours, setHours] = useState(2)
@@ -238,6 +265,32 @@ export function Launchpad({
     setMode(value)
     authorize(false)
   }
+  const count = (
+    <div ref={countHost} className="mission-count">
+      <CountField
+        label={t('audience')}
+        value={profile.cohortSize}
+        max={MAX_CITIZENS}
+        onValid={setCountValid}
+        draftState={countDraft}
+        onChange={(cohortSize) => setProfile({ ...profile, cohortSize })}
+      />
+      {demoFirst && fromForm && (
+        <button
+          type="button"
+          className="text-action return-count"
+          onClick={() => {
+            setFromForm(false)
+            editCount.current?.scrollIntoView({ block: 'center', behavior: 'instant' })
+            editCount.current?.focus({ preventScroll: true })
+          }}
+        >
+          <ArrowDown size={15} />
+          {t('backToMission')}
+        </button>
+      )}
+    </div>
+  )
   const targetLabel = t(mode === 'local' ? 'localUrl' : mode === 'api' ? 'apiUrl' : 'targetUrl')
   return (
     <div className={'intake-grid' + (missions.connected ? '' : ' static-showcase')}>
@@ -477,13 +530,29 @@ export function Launchpad({
         {duration === 'soak' && (
           <Slider min={1} max={8} label={t('hours')} value={hours} onChange={setHours} />
         )}
-        <CountField
-          label={t('audience')}
-          value={profile.cohortSize}
-          max={MAX_CITIZENS}
-          onValid={setCountValid}
-          onChange={(cohortSize) => setProfile({ ...profile, cohortSize })}
-        />
+        {demoFirst ? (
+          <button
+            type="button"
+            ref={editCount}
+            className="edit-count"
+            onClick={() => {
+              setFromForm(true)
+              const el = countHost.current
+              el?.scrollIntoView({ block: 'center', behavior: 'instant' })
+              el?.querySelector<HTMLInputElement>(
+                countValid ? '[type=range]' : '[role=spinbutton]',
+              )?.focus({ preventScroll: true })
+            }}
+          >
+            <UsersRound size={17} />
+            {t('audience')}
+            <strong>{countValid ? profile.cohortSize.toLocaleString(locale) : '—'}</strong>
+            <Pencil size={15} />
+            <span>{t('editCount')}</span>
+          </button>
+        ) : (
+          count
+        )}
         <div className="launch-actions">
           {issue && (
             <p className="error" role="alert">
@@ -528,19 +597,20 @@ export function Launchpad({
               {t('seconds', { n: 15 })}
             </span>
           </div>
+          {demoFirst && count}
           {scenarios.map((scenario) => (
             <SpringCard
               key={scenario}
               className={'scenario ' + scenario}
+              disabled={missions.sending || validating || !countValid}
               onClick={() => {
-                if (!missions.sending && !validating && countValid)
-                  void start({
-                    config: {
-                      ...scenarioConfig(scenario, profile.cohortSize),
-                      sensitivity: options.sensitivity,
-                      virtualUsers: options.virtualUsers,
-                    },
-                  })
+                void start({
+                  config: {
+                    ...scenarioConfig(scenario, profile.cohortSize),
+                    sensitivity: options.sensitivity,
+                    virtualUsers: options.virtualUsers,
+                  },
+                })
               }}
             >
               <strong>{t(scenario)}</strong>
@@ -551,7 +621,7 @@ export function Launchpad({
               </b>
             </SpringCard>
           ))}
-          {extra}
+          {extra?.(countValid)}
         </GlassSurface>
         <button className="history-link glass row spread" onClick={history}>
           <span className="row">

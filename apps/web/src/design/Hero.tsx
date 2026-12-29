@@ -42,13 +42,16 @@ const portraits = [
   [1, 88, 62, 39],
 ] as const
 export function Hero({
+  count,
   onExplore,
   portrait,
 }: {
+  count: number
   onExplore: () => void
   portrait?: (i: number, child: ReactNode) => ReactNode
 }) {
-  const { t } = useCopy()
+  const { locale, t } = useCopy()
+  const n = count.toLocaleString(locale)
   return (
     <section className="hero">
       <div className="hero-art">
@@ -68,8 +71,8 @@ export function Hero({
       <div className="hero-content">
         <h1>{t('launch')}</h1>
         <p>
-          {t('taglineLead')}
-          <span>{t('taglineEnd')}</span>
+          {t('taglineLead', { n })}
+          <span>{t(count === 1 ? 'taglineEndOne' : 'taglineEnd', { n })}</span>
         </p>
         <button className="text-action" onClick={onExplore}>
           {t('explore')} <ArrowUpRight size={16} />

@@ -1,6 +1,8 @@
-import { Minus, Plus } from 'lucide-react'
-import { useId, useState } from 'react'
+import { Minus, Plus, ZoomIn, ZoomOut } from 'lucide-react'
+import { useId, useState, type CSSProperties } from 'react'
 import { useCopy } from '../i18n'
+import { fineBounds, portion, scaleTicks, thumbRadius, type Bounds } from './countScale'
+import { useCountDrag } from './useCountDrag'
 import './count.css'
 
 export function parseCount(raw: string, max: number) {
@@ -16,52 +18,94 @@ type Props = {
   max: number
   onChange: (n: number) => void
   onValid: (valid: boolean) => void
+  draftState?: readonly [string | undefined, (v: string | undefined) => void]
 }
 
-export function CountField({ label, value, max, onChange, onValid }: Props) {
+export function CountField({ label, value, max, onChange, onValid, draftState }: Props) {
   const { t, locale } = useCopy()
-  const [draft, setDraft] = useState<string>()
+  const localDraft = useState<string>()
+  const [draft, setDraft] = draftState ?? localDraft
+  const [zoom, setZoom] = useState<Bounds>()
   const id = useId()
+  const format = (n: number) => n.toLocaleString(locale)
+  const canZoom = max > 101
+  const fine = canZoom && !!zoom
+  const bounds = fine
+    ? value >= zoom.min && value <= zoom.max && zoom.max <= max
+      ? zoom
+      : fineBounds(value, max)
+    : { min: 1, max }
+  const ticks = scaleTicks(bounds)
+  const percent = portion(value, ticks) * 100 + '%'
+  const drag = useCountDrag(value, ticks, commit)
+  const minText = format(bounds.min)
+  const maxText = format(bounds.max)
   const invalid = draft !== undefined && parseCount(draft, max) === undefined
-  const limit = max.toLocaleString(locale)
+  const limit = format(max)
   function commit(n: number) {
     setDraft(undefined)
     onValid(true)
-    onChange(Math.max(1, Math.min(max, n)))
+    const next = Math.max(1, Math.min(max, n))
+    if (fine && (next < bounds.min || next > bounds.max)) setZoom(fineBounds(next, max))
+    if (next !== value) onChange(next)
   }
   return (
-    <div className="field count-field">
+    <div
+      className="field count-field"
+      data-fine={fine || undefined}
+      data-scrubbing={drag.dragging || undefined}
+      style={{ '--position': percent, '--thumb-radius': thumbRadius + 'px' } as CSSProperties}
+    >
       <div className="count-heading">
-        <label htmlFor={id}>{label}</label>
+        <div className="count-title">
+          <label htmlFor={id}>{label}</label>
+          {canZoom && (
+            <button
+              type="button"
+              className="count-zoom"
+              aria-controls={id + '-range'}
+              aria-pressed={fine}
+              onClick={() => setZoom(fine ? undefined : fineBounds(value, max))}
+            >
+              {fine ? <ZoomOut size={16} /> : <ZoomIn size={16} />}
+              {t(fine ? 'countWide' : 'countFine')}
+            </button>
+          )}
+        </div>
         <div className="count-editor">
           <button
             type="button"
             aria-label={t('countMinus', { label })}
-            disabled={value <= 1 && !invalid}
+            disabled={max === 1 || (value <= 1 && !invalid)}
             onClick={() => commit(value - 1)}
           >
-            <Minus size={16} />
+            <Minus size={18} />
           </button>
           <input
             id={id}
             type="text"
             inputMode="numeric"
+            disabled={max === 1}
             role="spinbutton"
             autoComplete="off"
             maxLength={16}
             aria-valuemin={1}
             aria-valuemax={max}
-            aria-valuenow={invalid ? undefined : value}
+            aria-valuenow={value}
             aria-invalid={invalid}
-            aria-describedby={id + '-hint'}
-            value={draft ?? value.toLocaleString(locale)}
+            aria-describedby={invalid ? id + '-hint' : undefined}
+            value={draft ?? format(value)}
+            enterKeyHint="done"
             onFocus={(e) => e.currentTarget.select()}
             onChange={(e) => {
               const raw = e.target.value
               const n = parseCount(raw, max)
               setDraft(raw)
               onValid(n !== undefined)
-              if (n !== undefined && n !== value) onChange(n)
+              if (n !== undefined && n !== value) {
+                if (fine) setZoom(fineBounds(n, max))
+                onChange(n)
+              }
             }}
             onBlur={() => {
               if (!invalid) setDraft(undefined)
@@ -91,44 +135,73 @@ export function CountField({ label, value, max, onChange, onValid }: Props) {
           <button
             type="button"
             aria-label={t('countPlus', { label })}
-            disabled={value >= max && !invalid}
+            disabled={max === 1 || (value >= max && !invalid)}
             onClick={() => commit(value + 1)}
           >
-            <Plus size={16} />
+            <Plus size={18} />
           </button>
         </div>
       </div>
-      <input
-        type="range"
-        min={1}
-        max={max}
-        step={1}
-        value={value}
-        aria-label={t('countSlider', { label })}
-        disabled={max === 1}
-        onChange={(e) => commit(e.target.valueAsNumber)}
-        style={{
-          background:
-            'linear-gradient(90deg, var(--accent) ' +
-            (max === 1 ? 100 : (100 * (value - 1)) / (max - 1)) +
-            '%,var(--line) 0)',
-        }}
-      />
-      <div className="count-caption" id={id + '-hint'}>
-        {invalid ? (
-          <>
-            <span role="alert">{t('countInvalid', { limit })}</span>
-            <button type="button" className="text-action" onClick={() => commit(value)}>
-              {t('reset')}
-            </button>
-          </>
-        ) : (
-          <>
-            <span>1</span>
-            <span>{limit}</span>
-          </>
-        )}
+      <div className="count-track" data-fixed={max === 1 || undefined} {...drag.handlers}>
+        <input
+          type="range"
+          id={id + '-range'}
+          min={bounds.min}
+          max={bounds.max}
+          step={1}
+          value={value}
+          aria-label={t('countSlider', { label })}
+          aria-valuetext={format(value)}
+          aria-describedby={id + '-bounds'}
+          disabled={max === 1}
+          {...drag.inputProps}
+        />
+        <span className="count-rail" aria-hidden="true">
+          <span className="count-fill" />
+          {canZoom &&
+            ticks
+              .slice(1, -1)
+              .map(({ at }) => <i className="count-mark" key={at} style={{ left: at * 100 + '%' }} />)}
+          <span className="count-thumb">
+            <i />
+            <i />
+            <i />
+          </span>
+          {drag.dragging && <span className="count-float">{format(value)}</span>}
+        </span>
       </div>
+      <span className="sr-only" id={id + '-bounds'}>
+        {t('countRange', { min: minText, max: maxText })}
+      </span>
+      {canZoom ? (
+        <div role="group" className="count-presets" aria-label={t('countPresets', { label })}>
+          {ticks.map(({ n, at }) => (
+            <button
+              type="button"
+              key={n}
+              style={{ left: at * 100 + '%' }}
+              aria-pressed={!invalid && value === n}
+              aria-label={t('countPreset', { label, n: format(n) })}
+              onClick={() => commit(n)}
+            >
+              <span>{format(n)}</span>
+            </button>
+          ))}
+        </div>
+      ) : max > 1 ? (
+        <div className="count-caption">
+          <span>{minText}</span>
+          <span>{maxText}</span>
+        </div>
+      ) : null}
+      {invalid && (
+        <div className="count-caption" id={id + '-hint'}>
+          <span role="alert">{t('countInvalid', { limit })}</span>
+          <button type="button" className="text-action" onClick={() => commit(value)}>
+            {t('reset')}
+          </button>
+        </div>
+      )}
     </div>
   )
 }
