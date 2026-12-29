@@ -1,7 +1,7 @@
-# CARD-04 · Browser evidence and bandwidth
+# CARD-05 · Community and experience
 
-Live targets now run the Playwright explorer and bounded load worker pool. Uploaded files are served through an in-memory, same-origin intercept. The evidence API, model adapter, filmstrip and chart have been added. For development run npx playwright install chromium or set HAMOMO_CHROMIUM to a compatible executable.
+The server and demo now stream experience aggregates and localized citizen discussions after telemetry. The plaza links authors to their dossiers, journeys and observations. It includes a filterable, translatable feed, animated radar, retention funnel, aesthetic sentiment and cohort breakdown. Choose the citizen explorer to adjust an audience for the next run.
 
-All four checks passed with 28 tests. Controlled HTTP/DOM fixtures exercised 500 responses, slow responses, console and page errors, overflows, broken images, screenshots, cancellation, API samples, ZIP and screenshot prototypes. A full rapid run took 117.4 s with 106 ticks, peak 34.8 QPS, maximum interval P95 of 134 ms and a clean server exit. These are host-specific numbers. Malformed boundary examples are confined to the disposable fixture.
+All four checks passed with 39 tests. New checks cover a 5 s delay, high error rates, funnel bounds, signal sensitivity, the exact cohort, three locales, SSE persistence and feed interactions. Browser checks covered 320–1440 px, filters, a dossier and linked evidence. Aggregate scores are heuristic estimates and must not be presented as survey responses.
 
-Next is CARD-05 [L]. Use the common telemetry snapshot and exact aligned cohort to stream synthetic reactions, experience metrics and the filterable plaza. Keep model predictions visibly separate from observed evidence.
+Next is CARD-06 [H]. Build the shared deterministic fix advisor and sensitivity-aware 50/50 what-if model. Connect bug links in SocietyPlaza to the new Verdict & Fixes workspace. Include evidence, quotes, localized privacy-safe Markdown, JSON, print and coding prompts. Explicit model configuration is optional.

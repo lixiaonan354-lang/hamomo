@@ -8,7 +8,7 @@ import {
   type CitizenPersona,
 } from '@hamomo/shared'
 import { Dialog } from '../../design/primitives'
-import { Avatar } from '../../design/Hero'
+import { Avatar, portraitIndex } from '../../design/Hero'
 import { Radar } from '../../design/Radar'
 import { languageNames, useCopy } from '../../i18n'
 export function Dossier({
@@ -36,7 +36,7 @@ export function Dossier({
   return (
     <Dialog title={t('dossier')} onClose={onClose} drawer className="dossier">
       <div className="person-card row">
-        <Avatar index={p.nameIndex} size={68} />
+        <Avatar index={portraitIndex(p)} size={68} />
         <div>
           <small>{p.id}</small>
           <h2>{displayName(p, locale)}</h2>

@@ -1,3 +1,4 @@
+import { Avatar, portraitIndex } from '../../design/Hero'
 import { Telemetry } from './Chart'
 import { Filmstrip, Findings } from './Evidence'
 import { useMemo } from 'react'
@@ -11,7 +12,14 @@ import {
   LoaderCircle,
   Users,
 } from 'lucide-react'
-import { align, isTerminal, stages, type ReportSnapshot } from '@hamomo/shared'
+import {
+  align,
+  citizenById,
+  displayName,
+  isTerminal,
+  stages,
+  type ReportSnapshot,
+} from '@hamomo/shared'
 import { useCopy } from '../../i18n'
 import { Dialog, DynamicStatusPill, GlassSurface } from '../../design/primitives'
 import { Starfield } from '../society/Starfield'
@@ -141,13 +149,17 @@ export function MissionControl({
   s,
   stop,
   review,
+  plaza,
 }: {
   s: ReportSnapshot
   stop: () => void
   review: () => void
+  plaza: () => void
 }) {
   const { t, locale } = useCopy()
   const finished = isTerminal(s.stage)
+  const post = finished ? (s.posts.find((p) => p.bugId) ?? s.posts[0]) : s.posts.at(-1)
+  const author = post && citizenById(post.citizenId)
   return (
     <div className="stack">
       <GlassSurface className="panel mission-top">
@@ -219,6 +231,26 @@ export function MissionControl({
         <AlignmentPreview s={s} />
       ) : (
         <>
+          {post && author && (
+            <button className="mission-post row glass" onClick={plaza}>
+              <Avatar index={portraitIndex(author)} size={42} />
+              <span>
+                <span className="row flex-wrap">
+                  <strong>{displayName(author, locale)}</strong>
+                  <span className="pill">
+                    {t('projections')} · {s.posts.length}
+                  </span>
+                </span>
+                <span className="mission-quote" key={post.id}>
+                  {post.message[locale]}
+                </span>
+              </span>
+              <span className="text-action">
+                {t('viewPlaza')}
+                <ArrowRight size={16} />
+              </span>
+            </button>
+          )}
           {(s.explorers.length > 0 || !finished) && <Filmstrip s={s} />}
           <div className={s.metrics.length || !finished ? 'engineering-grid' : ''}>
             {(s.metrics.length > 0 || !finished) && (

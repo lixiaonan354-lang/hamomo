@@ -169,6 +169,26 @@ export const ExplorerStepSchema = z.object({
     .optional(),
 })
 export type ExplorerStep = z.infer<typeof ExplorerStepSchema>
+export const axes = ['smoothness', 'convenience', 'aesthetics', 'comfort', 'retention'] as const
+export const funnelStages = ['landing', 'interaction', 'coreFlow', 'returning'] as const
+export type Axis = (typeof axes)[number]
+const SegmentSchema = z.object({
+  count: z.int().nonnegative(),
+  scores: z.record(z.enum(axes), score),
+  nps: z.number().min(-100).max(100),
+  favorable: score,
+  unfavorable: score,
+})
+export type Segment = z.infer<typeof SegmentSchema>
+export type Scores = Segment['scores']
+export const ExperienceSchema = z.object({
+  overall: SegmentSchema,
+  segments: z.record(z.string(), SegmentSchema),
+  funnel: z.record(z.enum(funnelStages), z.int().nonnegative()),
+  expectedLoadMs: value,
+  weakDrop: score,
+})
+export type Experience = z.infer<typeof ExperienceSchema>
 export const ReportSnapshotSchema = z.object({
   id: text,
   config: GrayTestConfigSchema,
@@ -177,6 +197,7 @@ export const ReportSnapshotSchema = z.object({
   bugs: z.array(BugFindingSchema),
   metrics: z.array(LoadMetricsSchema),
   posts: z.array(SocietyPostSchema),
+  experience: ExperienceSchema.optional(),
   explorers: z.array(ExplorerStepSchema),
   progress: score,
   notices: z.array(z.string()),
@@ -188,6 +209,7 @@ export const ReportSnapshotSchema = z.object({
     errorRate: value,
     ticks: value,
     brokenAt: value.optional(),
+    modeledP95Ms: value.optional(),
   }),
 })
 export type ReportSnapshot = z.infer<typeof ReportSnapshotSchema>

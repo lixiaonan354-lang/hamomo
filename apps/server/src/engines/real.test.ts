@@ -131,6 +131,8 @@ it('collects real browser evidence, streams a connected mission and protects ima
       ]),
     )
     expect(report.bugs.some((b) => b.status === 500)).toBe(true)
+    expect(report.experience?.overall.count).toBe(report.config.profile.cohortSize)
+    expect(report.posts.some((p) => p.bugId === report.bugs[0]?.id)).toBe(true)
     expect(report.bugs.some((b) => b.selector === '.too-wide')).toBe(true)
     expect(report.explorers.some((step) => step.action === 'fill')).toBe(true)
     expect(report.explorers.some((step) => step.action === 'click')).toBe(true)

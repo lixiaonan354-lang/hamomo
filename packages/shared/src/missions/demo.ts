@@ -1,8 +1,10 @@
-import type { BugFinding, GrayTestConfig, LoadMetrics, Stage } from '../domain'
+import type { BugFinding, GrayTestConfig, LoadMetrics, Stage, SocietyPost } from '../domain'
 import { align } from '../personas/aligner'
-import { pause, type Emit } from './contracts'
+import { experience } from '../society/scores'
+import { community } from '../society/feed'
+import { pause, advance, makeReport, type Emit } from './contracts'
 
-function sample(tick: number, shop: boolean): LoadMetrics {
+function sample(tick: number, shop: boolean, config: GrayTestConfig): LoadMetrics {
   const spike = tick >= 10 && tick <= 15
   const pressure = spike ? 1 : tick < 10 ? tick / 14 : 0.55
   const p95Ms = Math.round(190 + pressure ** 2 * (shop ? 3630 : 2980) + Math.cos(tick) * 120)
@@ -11,7 +13,7 @@ function sample(tick: number, shop: boolean): LoadMetrics {
   return {
     second: tick,
     phase: spike ? 'spike' : tick < 5 ? 'warmup' : 'steady',
-    activeVUs: Math.round(pressure * 1000),
+    activeVUs: Math.round(pressure * config.virtualUsers),
     qps: Math.round(150 + pressure * 460 + 42 * Math.sin(tick * 2)),
     p95Ms,
     p50Ms: Math.round(p95Ms * 0.43),
@@ -52,10 +54,16 @@ function simulatedBugs(
 }
 export async function runDemo(
   config: GrayTestConfig,
-  emit: Emit,
+  output: Emit,
   signal: AbortSignal,
   duration = 15000,
 ) {
+  let snapshot = makeReport(config, 'sandbox')
+  const emit: Emit = (event) => {
+    snapshot = advance(snapshot, event)
+    output(event)
+  }
+  let posts: SocietyPost[] = []
   const ms = duration / 100
   const shift = (stage: Stage) => emit({ type: 'stage_change', stage })
   const shop =
@@ -63,7 +71,7 @@ export async function runDemo(
   const demoUrl = shop ? 'https://indie.example/checkout' : 'https://campus.example/study'
   const bugs = simulatedBugs(demoUrl, shop)
   shift('aligning_crowd')
-  const { representativeSquad: squad } = align(config.profile)
+  const { representativeSquad: squad, societyCohort } = align(config.profile)
   const started = Date.now()
   for (let i = 1; i <= 100; i++) {
     await pause(Math.max(0, i * ms - (Date.now() - started)), signal)
@@ -102,9 +110,23 @@ export async function runDemo(
         })
     }
     if (i === 44) shift('load_testing')
-    if (i >= 44 && i < 84 && i % 2 === 0)
-      emit({ type: 'load_tick', metrics: sample((i - 44) / 2 + 1, shop) })
-    if (i === 78) shift('simulating_society')
+    if (i >= 44 && i < 78) {
+      const tick = Math.floor(((i - 44) * 20) / 34) + 1
+      if (tick > snapshot.metrics.length)
+        emit({ type: 'load_tick', metrics: sample(tick, shop, config) })
+    }
+    if (i === 78) {
+      shift('simulating_society')
+      emit({ type: 'experience', experience: experience(snapshot, societyCohort) })
+      posts = community(snapshot, societyCohort)
+    }
+    if (i >= 78 && i < 94) {
+      for (const post of posts.slice(
+        Math.floor(((i - 78) * posts.length) / 16),
+        Math.floor(((i - 77) * posts.length) / 16),
+      ))
+        emit({ type: 'society_post', post })
+    }
     if (i === 94) shift('generating_fixes')
     if (i % 2 === 0) emit({ type: 'progress', value: i })
   }

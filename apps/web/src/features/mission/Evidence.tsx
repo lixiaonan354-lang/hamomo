@@ -24,7 +24,7 @@ import {
   type CitizenPersona,
 } from '@hamomo/shared'
 import { apiBase } from '../../api'
-import { Avatar } from '../../design/Hero'
+import { Avatar, portraitIndex } from '../../design/Hero'
 import { Dialog, GlassSurface } from '../../design/primitives'
 import { useCopy } from '../../i18n'
 import { Dossier } from '../society/Dossier'
@@ -43,7 +43,7 @@ export function Evidence({ bug }: { bug: BugFinding }) {
       <div className="mono-url">{bug.url}</div>
       {citizen && (
         <div className="row">
-          <Avatar index={citizen.nameIndex} size={23} />
+          <Avatar index={portraitIndex(citizen)} size={23} />
           <small>
             {displayName(citizen, locale)} · {describe(citizen.device, locale)} ·{' '}
             {describe(citizen.networkTier, locale)}
@@ -147,7 +147,7 @@ function observation(p: CitizenPersona, step: ExplorerStep) {
   if ((step.ux?.density ?? 0) > 120 + p.clutterTolerance * 55) return 'noteDense'
   return 'noteClear'
 }
-function actionKey(step: ExplorerStep) {
+export function actionKey(step: ExplorerStep) {
   return step.action === 'audit' ? 'auditPage' : step.action === 'inspect' ? 'inspectPage' : step.action
 }
 export function Filmstrip({ s }: { s: ReportSnapshot }) {
@@ -206,7 +206,7 @@ export function Filmstrip({ s }: { s: ReportSnapshot }) {
                 )}
               </div>
               <div className="row">
-                <Avatar index={p.nameIndex} size={28} />
+                <Avatar index={portraitIndex(p)} size={28} />
                 <div>
                   <strong>{displayName(p, locale)}</strong>
                   <small>

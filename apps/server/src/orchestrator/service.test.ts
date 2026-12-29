@@ -25,6 +25,8 @@ it('streams, persists and replays every phase without persisting secrets', async
       'explorer_step',
       'bug_detected',
       'load_tick',
+      'experience',
+      'society_post',
       'generating_fixes',
       'completed',
     ])

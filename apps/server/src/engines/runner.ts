@@ -1,9 +1,10 @@
-import { cleanUrl, totalSeconds, pause } from '@hamomo/shared'
+import { cleanUrl, totalSeconds } from '@hamomo/shared'
 import type { Job, Runner } from '../orchestrator/service'
 import { Rejected } from '../security/targetGuard'
 import { Transport } from '../security/transport'
 import { playwrightExplorer } from './playwrightExplorer'
 import { loadSwarm } from './loadSwarm'
+import { societySimulator } from './societySimulator'
 import { recordFinding } from './evidence'
 
 async function checkEndpoints(job: Job, client: Transport) {
@@ -73,8 +74,8 @@ export function realRunner(options: { loadSeconds?: number } = {}): Runner {
     await loadSwarm(job, client, seconds)
     signal.throwIfAborted()
     emit({ type: 'stage_change', stage: 'simulating_society' })
-    emit({ type: 'progress', value: 88 })
-    await pause(10, signal)
+    await societySimulator(job)
+    signal.throwIfAborted()
     emit({ type: 'stage_change', stage: 'generating_fixes' })
     emit({ type: 'progress', value: 96 })
     emit({ type: 'completed' })

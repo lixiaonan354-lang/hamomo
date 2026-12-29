@@ -1,6 +1,9 @@
+import { motion, useReducedMotion } from 'framer-motion'
 import { useId } from 'react'
 export function Radar({ labels, values }: { labels: string[]; values: number[] }) {
   const id = useId()
+  const calm = useReducedMotion()
+  const transition = calm ? { duration: 0 } : { duration: 0.54, ease: [0.2, 0.75, 0.27, 1] as const }
   const axis = (i: number, v: number) => {
     const a = (i * 2 * Math.PI) / values.length
     return [120 + Math.sin(a) * v, 112 - Math.cos(a) * v] as const
@@ -32,18 +35,21 @@ export function Radar({ labels, values }: { labels: string[]; values: number[] }
             stroke="var(--line)"
           />
         ))}
-        <polygon
-          points={points(values)}
+        <motion.polygon
+          initial={calm ? false : { points: points(values.map(() => 0)) }}
+          animate={{ points: points(values) }}
+          transition={transition}
           stroke="var(--accent-ink)"
           fill={'url(#' + id + ')'}
           strokeLinejoin="round"
           strokeWidth={2.5}
         />
         {values.map((v, i) => (
-          <circle
+          <motion.circle
             key={i}
-            cx={axis(i, v * 0.95)[0]}
-            cy={axis(i, v * 0.95)[1]}
+            initial={calm ? false : { cx: 120, cy: 112 }}
+            animate={{ cx: axis(i, v * 0.95)[0], cy: axis(i, v * 0.95)[1] }}
+            transition={transition}
             r={4}
             fill="var(--paper)"
             stroke="var(--accent-ink)"

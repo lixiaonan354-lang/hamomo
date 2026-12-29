@@ -5,7 +5,7 @@ import { useCopy } from '../../i18n'
 import { clusterLabel, palette, sectors, type Mode } from './layout'
 
 import { createGalaxy } from './galaxy'
-import { Avatar } from '../../design/Hero'
+import { Avatar, portraitIndex } from '../../design/Hero'
 type Hover = { p: CitizenPersona; x: number; y: number }
 type Props = { mode: Mode; selected: ReadonlySet<string>; onPick?: (p: CitizenPersona) => void }
 export function Starfield({ mode, selected, onPick }: Props) {
@@ -69,7 +69,7 @@ export function Starfield({ mode, selected, onPick }: Props) {
       ))}
       {hover && onPick && (
         <div className="star-tip row" style={{ left: hover.x, top: hover.y }}>
-          <Avatar index={hover.p.nameIndex} size={35} />
+          <Avatar index={portraitIndex(hover.p)} size={35} />
           <div>
             <strong>{displayName(hover.p, locale)}</strong>
             <br />

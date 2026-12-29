@@ -557,3 +557,52 @@
     font-size: 17px;
   }
 }
+.mission-post {
+  padding: 19px 24px;
+  gap: 15px;
+  text-align: start;
+  min-height: 104px;
+  background: linear-gradient(100deg, var(--accent-soft), var(--surface) 60%);
+  transition: border-color 0.25s;
+}
+.mission-post:hover {
+  border-color: var(--accent-line);
+}
+.mission-post > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.mission-post .text-action {
+  flex: none;
+}
+.mission-quote {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--secondary);
+  animation: quote-in 0.2s ease-out;
+}
+@keyframes quote-in {
+  from {
+    opacity: 0.5;
+    transform: translateY(4px);
+  }
+}
+@media (max-width: 680px) {
+  .mission-post {
+    padding: 15px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .mission-post .text-action {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .mission-quote {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

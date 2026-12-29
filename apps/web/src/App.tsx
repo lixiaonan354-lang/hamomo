@@ -27,11 +27,12 @@ import {
   type Locale,
 } from '@hamomo/shared'
 import { Dialog, DynamicStatusPill, FluidTabs, GlassSurface } from './design/primitives'
-import { Hero } from './design/Hero'
+import { Hero, portraitIndex } from './design/Hero'
 import { languageNames, preference, setLocale, shortNames, useCopy } from './i18n'
 
 import { Dossier } from './features/society/Dossier'
 import './features/society/society.css'
+const SocietyPlaza = lazy(() => import('./features/society/SocietyPlaza'))
 const Society = lazy(() => import('./features/society/Society'))
 export const pages = ['launch', 'society', 'mission', 'verdict'] as const
 export type Page = (typeof pages)[number]
@@ -94,6 +95,7 @@ export function App() {
   const inspect = () => navigate('mission')
   const [person, setPerson] = useState<CitizenPersona>()
   const [page, setPage] = useState(currentPage)
+  const [plaza, setPlaza] = useState<'plaza' | 'universe'>('plaza')
   const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark')
   const [settings, setSettings] = useState(false)
   useEffect(() => {
@@ -105,6 +107,7 @@ export function App() {
     return () => window.removeEventListener('hashchange', change)
   }, [])
   function navigate(next: Page) {
+    if (next === 'society') setPlaza('plaza')
     location.hash = next
     setPage(next)
   }
@@ -172,10 +175,13 @@ export function App() {
       <main className={'shell ' + (missions.active ? 'running' : '')}>
         {page === 'launch' ? (
           <Hero
-            onExplore={() => navigate('society')}
+            onExplore={() => {
+              navigate('society')
+              setPlaza('universe')
+            }}
             portrait={(idx, child) => {
               const p = getCitizens().find(
-                (c) => c.nameIndex % 9 === idx && (idx === 6 ? c.age >= 61 : c.age < 35),
+                (c) => portraitIndex(c) === idx && (idx === 6 ? c.age >= 61 : c.age < 35),
               )!
               return (
                 <button
@@ -191,6 +197,15 @@ export function App() {
         ) : (
           <div className="page-head">
             <h1>{t(page)}</h1>
+            {page === 'society' && missions.snapshot?.experience && (
+              <FluidTabs
+                className="explore-mode"
+                label={t('society')}
+                items={(['plaza', 'universe'] as const).map((value) => ({ value, label: t(value) }))}
+                value={plaza}
+                onChange={setPlaza}
+              />
+            )}
             {page === 'mission' && (
               <button className="btn" onClick={() => setHistory(true)}>
                 <History size={16} />
@@ -209,6 +224,8 @@ export function App() {
               inspect={inspect}
               history={() => setHistory(true)}
             />
+          ) : page === 'society' && missions.snapshot?.experience && plaza === 'plaza' ? (
+            <SocietyPlaza key={missions.snapshot.id} s={missions.snapshot} />
           ) : page === 'society' ? (
             <Society profile={profile} onChange={setProfile} />
           ) : page === 'mission' && missions.snapshot ? (
@@ -216,6 +233,7 @@ export function App() {
               s={missions.snapshot}
               stop={() => void missions.stop()}
               review={() => navigate('verdict')}
+              plaza={() => navigate('society')}
             />
           ) : (
             <Empty page={page} navigate={navigate} />

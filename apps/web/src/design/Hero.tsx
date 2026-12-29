@@ -1,9 +1,15 @@
+import type { CitizenPersona } from '@hamomo/shared'
 import { useReducedMotion } from 'framer-motion'
 import { flow } from './flow'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { useCopy } from '../i18n'
 
+export function portraitIndex(person: CitizenPersona) {
+  if (person.age >= 63) return 6
+  const i = (person.nameIndex + person.surnameIndex * 5) % 8
+  return i >= 6 ? i + 1 : i
+}
 export function Avatar({ index, size = 40 }: { index: number; size?: number }) {
   return (
     <span

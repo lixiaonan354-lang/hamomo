@@ -81,6 +81,7 @@ export type MissionEvent =
   | { type: 'explorer_step'; step: ExplorerStep }
   | { type: 'bug_detected'; bug: BugFinding }
   | { type: 'load_tick'; metrics: LoadMetrics }
+  | { type: 'experience'; experience: NonNullable<ReportSnapshot['experience']> }
   | { type: 'society_post'; post: SocietyPost }
   | { type: 'progress'; value: number }
   | { type: 'notice'; code: string }
@@ -136,6 +137,8 @@ export function advance(report: ReportSnapshot, e: MissionEvent): ReportSnapshot
       return s.bugs.length >= 80 || s.bugs.some((b) => b.id === e.bug.id)
         ? s
         : { ...s, bugs: [...s.bugs, e.bug] }
+    case 'experience':
+      return { ...s, experience: e.experience }
     case 'society_post':
       return { ...s, posts: [...s.posts, e.post].slice(-60) }
     case 'load_tick': {
@@ -145,6 +148,7 @@ export function advance(report: ReportSnapshot, e: MissionEvent): ReportSnapshot
         metrics: [...s.metrics, m].slice(-180),
         peak: {
           ticks: s.peak.ticks + 1,
+          modeledP95Ms: Math.max(m.modeledP95Ms ?? 0, s.peak.modeledP95Ms ?? 0),
           qps: Math.max(m.qps, s.peak.qps),
           p95Ms: Math.max(m.p95Ms, s.peak.p95Ms),
           throughputKBps: Math.max(m.throughputKBps, s.peak.throughputKBps),

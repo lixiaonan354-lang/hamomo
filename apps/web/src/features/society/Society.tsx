@@ -19,7 +19,7 @@ import {
 import { useCopy, preference } from '../../i18n'
 import { Dialog, FluidTabs, GlassSurface } from '../../design/primitives'
 import { Select, Slider } from '../../design/fields'
-import { Avatar } from '../../design/Hero'
+import { Avatar, portraitIndex } from '../../design/Hero'
 import { apiBase, useBackend } from '../../api'
 import { modes, type Mode } from './layout'
 import { Starfield } from './Starfield'
@@ -289,7 +289,7 @@ export default function Society({
         <div className="citizen-list">
           {filtered.slice(current * 12, current * 12 + 12).map((p) => (
             <button key={p.id} className="row citizen-item" onClick={() => setSelected(p)}>
-              <Avatar index={p.nameIndex} />
+              <Avatar index={portraitIndex(p)} />
               <span className="flex-1 min-w-0">
                 <strong>{displayName(p, locale)}</strong>
                 <small>
