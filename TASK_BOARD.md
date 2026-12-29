@@ -12,6 +12,6 @@
 
 ## Showcase follow-up
 
-| Card              | Tier | Scope                                                                                       | State | Commit                                  | Annotated tag                  |
-| ----------------- | ---- | ------------------------------------------------------------------------------------------- | ----- | --------------------------------------- | ------------------------------ |
-| CARD-FINAL-MOBILE | L    | Keep the three Launchpad sentences legible beside the portraits on phones and small tablets | Done  | `checkpoint/card-final-mobile^{commit}` | `checkpoint/card-final-mobile` |
+| Card              | Tier | Scope                                                                                       | State | Commit                                     | Annotated tag                  |
+| ----------------- | ---- | ------------------------------------------------------------------------------------------- | ----- | ------------------------------------------ | ------------------------------ |
+| CARD-FINAL-MOBILE | L    | Keep the three Launchpad sentences legible beside the portraits on phones and small tablets | Done  | `fb3faa60b4c43a80b3abca2f98ab0671d410b138` | `checkpoint/card-final-mobile` |
