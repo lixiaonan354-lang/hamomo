@@ -32,6 +32,7 @@ import { languageNames, preference, setLocale, shortNames, useCopy } from './i18
 
 import { Dossier } from './features/society/Dossier'
 import './features/society/society.css'
+const Verdict = lazy(() => import('./features/verdict/Verdict'))
 const SocietyPlaza = lazy(() => import('./features/society/SocietyPlaza'))
 const Society = lazy(() => import('./features/society/Society'))
 export const pages = ['launch', 'society', 'mission', 'verdict'] as const
@@ -94,6 +95,7 @@ export function App() {
   const missions = useMissions()
   const inspect = () => navigate('mission')
   const [person, setPerson] = useState<CitizenPersona>()
+  const [issue, setIssue] = useState<string>()
   const [page, setPage] = useState(currentPage)
   const [plaza, setPlaza] = useState<'plaza' | 'universe'>('plaza')
   const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark')
@@ -106,7 +108,12 @@ export function App() {
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
   }, [])
+  function review(id?: string) {
+    navigate('verdict')
+    setIssue(id)
+  }
   function navigate(next: Page) {
+    setIssue(undefined)
     if (next === 'society') setPlaza('plaza')
     location.hash = next
     setPage(next)
@@ -225,16 +232,18 @@ export function App() {
               history={() => setHistory(true)}
             />
           ) : page === 'society' && missions.snapshot?.experience && plaza === 'plaza' ? (
-            <SocietyPlaza key={missions.snapshot.id} s={missions.snapshot} />
+            <SocietyPlaza key={missions.snapshot.id} s={missions.snapshot} review={review} />
           ) : page === 'society' ? (
             <Society profile={profile} onChange={setProfile} />
           ) : page === 'mission' && missions.snapshot ? (
             <MissionControl
               s={missions.snapshot}
               stop={() => void missions.stop()}
-              review={() => navigate('verdict')}
+              review={review}
               plaza={() => navigate('society')}
             />
+          ) : page === 'verdict' && missions.snapshot?.stage === 'completed' ? (
+            <Verdict key={missions.snapshot.id} s={missions.snapshot} focusIssue={issue} />
           ) : (
             <Empty page={page} navigate={navigate} />
           )}

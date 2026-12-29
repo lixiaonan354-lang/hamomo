@@ -85,6 +85,11 @@ export type MissionEvent =
   | { type: 'society_post'; post: SocietyPost }
   | { type: 'progress'; value: number }
   | { type: 'notice'; code: string }
+  | {
+      type: 'fix_plans'
+      plans: NonNullable<ReportSnapshot['plans']>
+      suggestion?: ReportSnapshot['suggestion']
+    }
   | { type: 'completed' }
 export type StreamEvent = MissionEvent | { type: 'snapshot'; snapshot: ReportSnapshot }
 export type Emit = (event: MissionEvent) => void
@@ -148,6 +153,9 @@ export function advance(report: ReportSnapshot, e: MissionEvent): ReportSnapshot
         metrics: [...s.metrics, m].slice(-180),
         peak: {
           ticks: s.peak.ticks + 1,
+          requests: (s.peak.requests ?? 0) + (m.requests ?? 0),
+          failed: (s.peak.failed ?? 0) + (m.failed ?? 0),
+          utilization: Math.max(s.peak.utilization ?? 0, m.bandwidthUtilizationPct),
           modeledP95Ms: Math.max(m.modeledP95Ms ?? 0, s.peak.modeledP95Ms ?? 0),
           qps: Math.max(m.qps, s.peak.qps),
           p95Ms: Math.max(m.p95Ms, s.peak.p95Ms),
@@ -159,6 +167,8 @@ export function advance(report: ReportSnapshot, e: MissionEvent): ReportSnapshot
     }
     case 'notice':
       return s.notices.includes(e.code) ? s : { ...s, notices: [...s.notices, e.code] }
+    case 'fix_plans':
+      return { ...s, plans: e.plans, suggestion: e.suggestion }
     case 'completed':
       return { ...transition(s, 'completed'), progress: 100 }
   }

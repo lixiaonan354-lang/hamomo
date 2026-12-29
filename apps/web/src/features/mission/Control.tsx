@@ -153,7 +153,7 @@ export function MissionControl({
 }: {
   s: ReportSnapshot
   stop: () => void
-  review: () => void
+  review: (id?: string) => void
   plaza: () => void
 }) {
   const { t, locale } = useCopy()
@@ -185,7 +185,7 @@ export function MissionControl({
           </div>
           {finished ? (
             s.stage === 'completed' && (
-              <button className="btn primary" onClick={review}>
+              <button className="btn primary" onClick={() => review()}>
                 {t('viewVerdict')}
                 <ArrowRight size={16} />
               </button>
@@ -256,7 +256,7 @@ export function MissionControl({
             {(s.metrics.length > 0 || !finished) && (
               <Telemetry metrics={s.metrics} brokenAt={s.peak.brokenAt} />
             )}
-            <Findings s={s} />
+            <Findings s={s} review={s.stage === 'completed' ? review : undefined} />
           </div>
         </>
       )}

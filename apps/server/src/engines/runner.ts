@@ -1,3 +1,4 @@
+import { fixAdvisor } from './fixAdvisor'
 import { cleanUrl, totalSeconds } from '@hamomo/shared'
 import type { Job, Runner } from '../orchestrator/service'
 import { Rejected } from '../security/targetGuard'
@@ -78,6 +79,7 @@ export function realRunner(options: { loadSeconds?: number } = {}): Runner {
     signal.throwIfAborted()
     emit({ type: 'stage_change', stage: 'generating_fixes' })
     emit({ type: 'progress', value: 96 })
+    await fixAdvisor(job)
     emit({ type: 'completed' })
   }
 }

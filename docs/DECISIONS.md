@@ -27,3 +27,7 @@ Local test intensity ramps up to eight workers and 36 requests per second. Simul
 ## 005 · Reproducible community projections
 
 The same shared scoring functions consume a completed telemetry window and the exact aligned citizen IDs for online and static missions. Scoring is linear in cohort size, then the UI receives one aggregate and a bounded stream of localized discussion posts. Simulated intent, NPS and return counts are clearly labeled as forecasts. Only explorers have a recorded action history. Storing aggregates and references keeps the snapshot small without serializing 10,000 profiles.
+
+## 006 · Separate evidence, recommendations and scenarios
+
+A bounded fix list is derived from validated findings and measured thresholds. Only syntactically restricted identifiers can enter templates. An explicitly selected provider can add one untrusted draft for the highest-ranked issue, with no target text in the request. The simulator preserves the report, caps additive lift, scores engineering and experience equally, and changes readiness thresholds independently of evidence. Export uses a whitelisted localized data transfer object with a second redaction pass.

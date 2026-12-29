@@ -28,6 +28,7 @@ it('streams, persists and replays every phase without persisting secrets', async
       'experience',
       'society_post',
       'generating_fixes',
+      'fix_plans',
       'completed',
     ])
       expect(text).toContain(name)

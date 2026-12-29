@@ -63,7 +63,7 @@ export function Evidence({ bug }: { bug: BugFinding }) {
   )
 }
 
-export function Findings({ s }: { s: ReportSnapshot }) {
+export function Findings({ s, review }: { s: ReportSnapshot; review?: (id: string) => void }) {
   const { t } = useCopy()
   return (
     <GlassSurface className="panel findings">
@@ -91,6 +91,11 @@ export function Findings({ s }: { s: ReportSnapshot }) {
             <ChevronDown size={16} />
           </summary>
           <Evidence bug={bug} />
+          {review && (
+            <button className="text-action" onClick={() => review(bug.id)}>
+              {t('viewVerdict')} <ArrowUpRight size={14} />
+            </button>
+          )}
         </details>
       ))}
     </GlassSurface>

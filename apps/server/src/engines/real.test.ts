@@ -1,6 +1,7 @@
+import { fixAdvisor } from './fixAdvisor'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
-import { beforeAll, afterAll, expect, it } from 'vitest'
+import { beforeAll, afterAll, expect, it, vi } from 'vitest'
 import {
   advance,
   align,
@@ -132,6 +133,7 @@ it('collects real browser evidence, streams a connected mission and protects ima
     )
     expect(report.bugs.some((b) => b.status === 500)).toBe(true)
     expect(report.experience?.overall.count).toBe(report.config.profile.cohortSize)
+    expect(report.plans?.filter((p) => p.bugId)).toHaveLength(report.bugs.length)
     expect(report.posts.some((p) => p.bugId === report.bugs[0]?.id)).toBe(true)
     expect(report.bugs.some((b) => b.selector === '.too-wide')).toBe(true)
     expect(report.explorers.some((step) => step.action === 'fill')).toBe(true)
@@ -236,4 +238,42 @@ it('requires explicit local consent for a single sample POST and never repeats P
   expect(job.report().bugs[0]?.status).toBe(500)
   expect(job.report().metrics).toHaveLength(0)
   expect(job.report().explorers).toHaveLength(1)
+})
+
+it('requests one optional model draft using only safe signals and falls back locally on failure', async () => {
+  const data = input()
+  const { job } = await jobOf(data)
+  job.emit({
+    type: 'bug_detected',
+    bug: {
+      id: 'QA-01',
+      citizenId: 'HM-00001',
+      kind: 'javascript',
+      detail: 'TypeError: null at local-private.js:17',
+      steps: ['private-step'],
+      url: origin + '/restricted',
+    },
+  })
+  const api = vi.fn<(url: string, request: RequestInit) => Promise<Response>>(async () =>
+    Response.json({ choices: [{ message: { content: '// draft: trial-credential' } }] }),
+  )
+  vi.stubGlobal('fetch', api)
+  try {
+    await fixAdvisor(job)
+    expect(api).not.toHaveBeenCalled()
+    data.advisor = { provider: 'openai', key: 'trial-credential' }
+    await fixAdvisor(job)
+    expect(api).toHaveBeenCalledTimes(1)
+    expect(String(api.mock.calls[0]?.[1].body)).not.toMatch(
+      /trial-credential|private-step|restricted|local-private|127\.0\.0\.1/,
+    )
+    expect(job.report().suggestion?.code).toContain('[redacted]')
+    api.mockRejectedValueOnce(new Error('connection'))
+    await fixAdvisor(job)
+    expect(job.report().suggestion).toBeUndefined()
+    expect(job.report().plans?.length).toBe(1)
+    expect(job.report().notices).toContain('advisorFallback')
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

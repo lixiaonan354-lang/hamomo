@@ -1,3 +1,4 @@
+import { ActionableFixPlanSchema, ModelSuggestionSchema } from './simulator/types'
 import { z } from 'zod'
 
 export const locales = ['en-US', 'zh-CN', 'ja-JP'] as const
@@ -127,6 +128,8 @@ export const BugFindingSchema = z.object({
 export type BugFinding = z.infer<typeof BugFindingSchema>
 export const LoadMetricsSchema = z.object({
   second: z.int().nonnegative(),
+  requests: z.int().nonnegative().optional(),
+  failed: z.int().nonnegative().optional(),
   activeVUs: z.int().nonnegative(),
   qps: value,
   p50Ms: value,
@@ -197,6 +200,8 @@ export const ReportSnapshotSchema = z.object({
   bugs: z.array(BugFindingSchema),
   metrics: z.array(LoadMetricsSchema),
   posts: z.array(SocietyPostSchema),
+  plans: z.array(ActionableFixPlanSchema).max(96).optional(),
+  suggestion: ModelSuggestionSchema.optional(),
   experience: ExperienceSchema.optional(),
   explorers: z.array(ExplorerStepSchema),
   progress: score,
@@ -208,6 +213,9 @@ export const ReportSnapshotSchema = z.object({
     throughputKBps: value,
     errorRate: value,
     ticks: value,
+    requests: z.int().nonnegative().optional(),
+    failed: z.int().nonnegative().optional(),
+    utilization: score.optional(),
     brokenAt: value.optional(),
     modeledP95Ms: value.optional(),
   }),

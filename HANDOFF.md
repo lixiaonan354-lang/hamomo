@@ -1,7 +1,7 @@
-# CARD-05 · Community and experience
+# CARD-06 · Verdict, recommendations and reports
 
-The server and demo now stream experience aggregates and localized citizen discussions after telemetry. The plaza links authors to their dossiers, journeys and observations. It includes a filterable, translatable feed, animated radar, retention funnel, aesthetic sentiment and cohort breakdown. Choose the citizen explorer to adjust an audience for the next run.
+Reports include validated plans tied to every finding, measured bottlenecks and experience signals. The Verdict route links to evidence, projected quotes and copyable examples. It offers severity and priority filters, a what-if simulator, sensitivity modes and redacted JSON, Markdown, print and AI prompts. Review examples before applying them. No fix is run on a target.
 
-All four checks passed with 39 tests. New checks cover a 5 s delay, high error rates, funnel bounds, signal sensitivity, the exact cohort, three locales, SSE persistence and feed interactions. Browser checks covered 320–1440 px, filters, a dossier and linked evidence. Aggregate scores are heuristic estimates and must not be presented as survey responses.
+All four checks passed with 52 tests. Server tests simulate optional provider responses without making external calls. Browser checks covered linked issues, copy, toggles, thresholds, multilingual downloads and an eight-page Japanese A4 print under 320–1440 px responsive tests. A fresh demo reported 8,541 virtual requests and 205 failures. Its 97.6% success rate was checked against the downloaded JSON. A 1,000-sample Node exercise of 89 recommendations yielded 0.132 ms P95 model evaluation, excluding rendering.
 
-Next is CARD-06 [H]. Build the shared deterministic fix advisor and sensitivity-aware 50/50 what-if model. Connect bug links in SocietyPlaza to the new Verdict & Fixes workspace. Include evidence, quotes, localized privacy-safe Markdown, JSON, print and coding prompts. Explicit model configuration is optional.
+Next is CARD-FINAL [H]. Revisit motion, responsive states, keyboard access, performance budgets and safety. Package a single-origin full stack, Docker Compose and purely static showcase, add a tour and subpath E2E, document benchmark measurements, responsible operation and the bilingual release. Verify origin and the final tag after all checks.

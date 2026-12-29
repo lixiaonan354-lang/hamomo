@@ -10,11 +10,14 @@ function sample(tick: number, shop: boolean, config: GrayTestConfig): LoadMetric
   const p95Ms = Math.round(190 + pressure ** 2 * (shop ? 3630 : 2980) + Math.cos(tick) * 120)
   const throughputKBps = Math.round((130 + pressure * 985) * (shop ? 0.85 : 1))
   const errorRate = spike ? (shop ? 0.09 : 0.053) : 0.002 * (tick % 4)
+  const requests = Math.round(150 + pressure * 460 + 42 * Math.sin(tick * 2))
   return {
     second: tick,
+    requests,
+    failed: Math.round(requests * errorRate),
     phase: spike ? 'spike' : tick < 5 ? 'warmup' : 'steady',
     activeVUs: Math.round(pressure * config.virtualUsers),
-    qps: Math.round(150 + pressure * 460 + 42 * Math.sin(tick * 2)),
+    qps: requests,
     p95Ms,
     p50Ms: Math.round(p95Ms * 0.43),
     p99Ms: Math.round(p95Ms * 1.27),
@@ -127,7 +130,12 @@ export async function runDemo(
       ))
         emit({ type: 'society_post', post })
     }
-    if (i === 94) shift('generating_fixes')
+    if (i === 94) {
+      shift('generating_fixes')
+      const { generatePlans } = await import('../simulator/advisor')
+      signal.throwIfAborted()
+      emit({ type: 'fix_plans', plans: generatePlans(snapshot) })
+    }
     if (i % 2 === 0) emit({ type: 'progress', value: i })
   }
   emit({ type: 'completed' })

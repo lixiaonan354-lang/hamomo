@@ -156,7 +156,13 @@ type Sentiment = (typeof sentiments)[number] | 'all'
 type Style = (typeof aesthetics)[number] | 'all'
 type Device = (typeof devices)[number] | 'all'
 const allMoods = ['all', ...sentiments] as const
-export default function SocietyPlaza({ s }: { s: ReportSnapshot }) {
+export default function SocietyPlaza({
+  s,
+  review,
+}: {
+  s: ReportSnapshot
+  review?: (id: string) => void
+}) {
   const { t, locale } = useCopy()
   const [person, setPerson] = useState<CitizenPersona>()
   const [bug, setBug] = useState<BugFinding>()
@@ -182,7 +188,8 @@ export default function SocietyPlaza({ s }: { s: ReportSnapshot }) {
       if (matches(parent)) return [[parent, ...replies.filter((r) => matches(r))]]
       return replies.filter(matches).map((r) => [r])
     })
-  const showIssue = (id: string) => setBug(s.bugs.find((b) => b.id === id))
+  const showIssue = (id: string) =>
+    s.stage === 'completed' && review ? review(id) : setBug(s.bugs.find((b) => b.id === id))
   const filtered = style !== 'all' || device !== 'all'
   const reset = () => {
     setMood('all')

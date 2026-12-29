@@ -13,9 +13,12 @@ export function summarize(samples: Sample[], seconds: number, cap: number) {
   const sorted = samples.map((s) => s.ms).sort((a, b) => a - b)
   const shaped = samples.map((s) => s.modeled).sort((a, b) => a - b)
   const p95Ms = percentile(sorted, 0.95)
-  const errorRate = samples.filter((s) => s.failed).length / Math.max(1, samples.length)
+  const failed = samples.filter((s) => s.failed).length
+  const errorRate = failed / Math.max(1, samples.length)
   const bytes = samples.reduce((sum, s) => sum + s.bytes, 0) / elapsed
   return {
+    requests: samples.length,
+    failed,
     qps: Math.round((samples.length * 10) / elapsed) / 10,
     p50Ms: percentile(sorted, 0.5),
     p95Ms,
