@@ -1,5 +1,53 @@
 # Hamomo performance measurements
 
+## Interactive galaxy · CARD-14
+
+Measured on 30 December 2026 UTC using Linux x64, four logical CPUs, Node 24.22.3 and headless Chromium 156.0.8078.79. Build with `npm run build` before running either benchmark. Both use loopback, the production bundle and the 10,000-person catalogue. Browser timing varies with CPU load. These measurements cover touch emulation and software Canvas 2D. They cannot predict display refresh, power use or thermal throttling on a physical phone.
+
+### Touch and animation
+
+Run [`node tests/galaxy.mjs`](../tests/galaxy.mjs) from the repository root. The viewport is 390 × 844 CSS pixels at DPR 3. Each CDP touch sequence lasts about 5.7 seconds. Each replay uses a 4.12-second sample after its entrance. The first rate counts browser animation intervals, independent of CDP event delivery. The worker column counts distinct scene times acknowledged after drawing. The compositor may present fewer images. A dash indicates that the effect uses the main rendering loop.
+
+| Operation            | Touch moves | Frames/s | P95 interval | Intervals over 35 ms | Worker poses/s |
+| -------------------- | ----------: | -------: | -----------: | -------------------: | -------------: |
+| Pinch                |         160 |    55.23 |      16.8 ms |                    6 |              — |
+| Pan                  |         140 |    49.11 |      33.4 ms |                    9 |              — |
+| Pinch while panning  |         158 |    56.00 |      33.3 ms |                    2 |              — |
+| Hold and drag a lens |         159 |    55.69 |      33.3 ms |                    2 |          49.83 |
+| Warp drive           |           — |    33.87 |      49.9 ms |                    9 |          32.42 |
+| Binary pulse         |           — |    57.57 |      16.8 ms |                    1 |              — |
+| Celestial whale      |           — |    59.03 |      16.8 ms |                    0 |          58.55 |
+
+An earlier build of this card drew the light effects on the main thread. With the same gestures it averaged 26.69 frames/s dragging the lens, 40.32 during warp and 39.51 for the whale. Ordinary pans already averaged 58.43 frames/s. Moving the effects to a worker initially improved the browser clock while the moving disc still repeated frames. Transferring its display canvas once and updating the lens position independently reduced that delay. Worker completions can straddle the sampling window, so a worker rate can slightly exceed the frame clock.
+
+### Panorama and grouping
+
+`npm run benchmark` measures the production page for about four seconds per surface and counts actual canvas updates. The regrouping test switches modes once per second. The connections test selects HM-00006. Values are frames per second and the P95 time between frames.
+
+| Viewport   | DPR | Embedded regrouping |     Full screen |       Six beams |
+| ---------- | --: | ------------------: | --------------: | --------------: |
+| 1380 × 930 |   1 |     59.75 / 16.8 ms | 56.27 / 33.3 ms | 58.76 / 16.8 ms |
+| 1380 × 930 |   2 |     59.01 / 16.7 ms | 39.84 / 50.1 ms | 58.51 / 16.8 ms |
+| 390 × 836  |   3 |     54.28 / 33.3 ms | 48.35 / 33.4 ms | 60.00 / 16.8 ms |
+
+The compact map previously used a desktop-sized pixel budget on a 2× display. One complete run dropped to 29.88 frames/s during frequent regrouping. Four isolated repetitions of that stage ranged from 50.79 to 59.01 frames/s. With a separate 510,000-pixel CPU budget and unchanged group labels left in place, the next four reached 58.76, 57.26, 58.26 and 59.26 frames/s. The full-screen budget is separate.
+
+On the same build, generating 10,000 profiles took a median of 18.64 ms and a P95 of 29.47 ms. Campus AI alignment took a median of 3.85 ms. The initial bundles were 236,883 bytes of JavaScript and 13,266 bytes of CSS after gzip. The live chart averaged 58.51 frames/s with a P95 interval of 16.8 ms.
+
+### Quality recovery
+
+One pass before automatic recovery recorded 44.07 frames/s over the first four seconds of the 390 × 836 panorama. Four additional starts with diagnostic timings reached 55.52–57.27 frames/s in the first four seconds and 56.50–59.56 in the next four. We could not reproduce the slowest pass consistently. The old pixel budget could decrease but could never increase within the same visit.
+
+After assigning separate budgets, a run recorded 56.77, 59.01 and 59.50 frames/s in the three panoramas. For a comparison under the same touch protocol, that pass reached 53.74 frames/s during pan, 57.24 during the combined gesture, and 58.44 while dragging a lens. The tables above show the later run after the recovery adjustment.
+
+The renderer now checks groups of 42 animation intervals. Seven or more above 23 ms lower the budget by one step. After at least four seconds of stable pacing, a quiet interval restores one step. Zoom, pan and discoveries defer restoration. The visible gas buffer stays intact until its replacement is ready. The first recovery check discarded all progress after three late frames in a window. The browser remained at low resolution for the full 24-second observation twice. The final controller counts windows with up to four late frames toward recovery. Windows with five or six late frames subtract half their duration.
+
+A separate browser experiment delayed every second frame callback and removed the delay once the mobile canvas dropped from 513 × 1,111 to 447 × 967. It recovered to 513 × 1,111. The gas canvas contained light at both transitions. Pausing switched to 780 × 1,688. These are backing pixels on the same CSS viewport. This experiment checks transitions only and contributes no frame-rate data to the tables.
+
+### Coverage and limits
+
+A separate browser check covered Chromium 156, Firefox 162 and WebKit 27.2 in five viewport configurations per engine. It exercised the direct link, long press, pan, person search, unconnected and linked profiles, rotation, reduced motion and worker fallback. WebKit used WebGL 2. Headless Firefox reported unavailable WebGL acceleration and used Canvas 2D. The 375-pixel Firefox and WebKit cases opened the standalone file. Managed Chromium blocked a direct `file:` navigation, so its offline test loaded the same HTML with networking disabled. Automated WCAG checks covered the map, discovery menu, grouping, search, linked person and editor in three language and viewport combinations. They do not cover every assistive technology.
+
 ## Independent site · CARD-13
 
 The owner sign-in entry uses 7,161 bytes of gzip HTML, JavaScript and CSS plus 257,110 bytes of WebP art. The form does not load the application bundle. Two CI checks cap the entry code at 20,000 bytes and its textures at 280,000. The signed-in application contains 225,222 bytes of initial JavaScript and 13,207 bytes of CSS after gzip, up 1,816 and 113 bytes respectively from CARD-12. The QR renderer loads only when opened. All application routes total 454,116 bytes of JS and 30,772 bytes of CSS after gzip.

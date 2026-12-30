@@ -198,7 +198,12 @@ html:has(.observatory[open]) {
   width: 17px;
   height: 17px;
 }
+.observatory:has(.stars:is([data-travel], [data-phenomenon])) .sky-welcome {
+  opacity: 0;
+  pointer-events: none;
+}
 .sky-welcome {
+  transition: opacity 0.36s ease;
   position: absolute;
   bottom: calc(var(--sb) + 4px);
   right: var(--sx);
@@ -486,11 +491,54 @@ html:has(.observatory[open]) {
   margin-top: 6px;
 }
 .secrets-body button {
-  padding: 14px 6px;
+  --event: #c2aeff;
+  padding: 12px 6px;
+  gap: 12px;
 }
-.secrets-body svg:first-child {
-  color: #ffe2ac;
+.secrets-body [data-egg='origin'] {
+  --event: #ffd6a1;
 }
+.secrets-body [data-egg='meteor'] {
+  --event: #98beff;
+}
+.secrets-body [data-egg='voyager'] {
+  --event: #82ebee;
+}
+.secrets-body .event-icon {
+  display: grid;
+  place-items: center;
+  color: var(--event);
+  width: 39px;
+  height: 39px;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(
+    75% 77% at 64% 85%,
+    color-mix(in srgb, var(--event) 32%, transparent),
+    #6766bf18
+  );
+  box-shadow: inset 0 0 0 1px #ffffff22;
+}
+.secrets-body .event-icon svg {
+  margin: 0;
+}
+.secrets-body [data-earned='true'] > .event-icon {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--event) 64%, transparent),
+    0 0 18px color-mix(in srgb, var(--event) 19%, transparent);
+}
+.secrets-body button > svg {
+  flex: none;
+  color: #c6cbdf;
+}
+.secrets-body button > span:nth-child(2) {
+  display: grid;
+  gap: 4px;
+}
+.secrets-body button small {
+  line-height: 1.38;
+}
+
 .secrets-body > div {
   padding: 13px 2px 0;
   margin-top: 6px;
@@ -512,6 +560,7 @@ html:has(.observatory[open]) {
   .observatory *,
   .observatory[open] .cosmos {
     animation: none !important;
+    transition: none !important;
   }
 }
 @media (hover: hover) {

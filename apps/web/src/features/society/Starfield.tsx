@@ -5,10 +5,8 @@ import { useCopy } from '../../i18n'
 import { clusterLabel, palette, sectors, type Mode } from './layout'
 import { createGalaxy, type Galaxy } from './galaxy'
 import { gestures } from './gestures'
-import type { Secret } from './effects'
+import type { Secret } from './phenomena'
 import { Avatar, portraitIndex } from '../../design/Hero'
-import mist from './veil.webp'
-import nebula from './interstellar.webp'
 import './sky.css'
 
 type Hover = { p: CitizenPersona; x: number; y: number }
@@ -37,8 +35,7 @@ export function Starfield({
   const { locale, t } = useCopy()
   const canvas = useRef<HTMLCanvasElement>(null)
   const lens = useRef<HTMLCanvasElement>(null)
-  const veil = useRef<HTMLImageElement>(null)
-  const gas = useRef<HTMLImageElement>(null)
+  const gas = useRef<HTMLCanvasElement>(null)
   const inner = useRef<Galaxy>(undefined)
   const engine = player ?? inner
   const ring = useRef<HTMLSpanElement>(null)
@@ -69,12 +66,12 @@ export function Starfield({
     const galaxy = createGalaxy({
       el,
       lens: lens.current,
-      nebula: gas.current,
-      veil: veil.current,
+      clouds: gas.current,
       reduced,
       local,
       onFallback: () => setLocal(true),
       onScale: scale,
+      onDrift: () => setHover(undefined),
       onSecret: secret,
     })
     engine.current = galaxy
@@ -108,16 +105,7 @@ export function Starfield({
   }
   return (
     <div className={'cosmos' + (player ? ' navigable' : '')} onPointerLeave={clear}>
-      <img
-        className="nebula"
-        ref={gas}
-        draggable={false}
-        alt=""
-        decoding="async"
-        width={1024}
-        height={1024}
-        src={nebula}
-      />
+      <canvas className="ion" ref={gas} aria-hidden />
       <canvas
         className="stars"
         key={String(local)}
@@ -136,17 +124,6 @@ export function Starfield({
           open(e.clientX - box.left, e.clientY - box.top, false)
         }}
       />
-      {player && (
-        <img
-          ref={veil}
-          className="sky-veil"
-          src={mist}
-          alt=""
-          decoding="async"
-          draggable={false}
-          fetchPriority="low"
-        />
-      )}
       <canvas className="lens" ref={lens} aria-hidden />
       <span ref={ring} aria-hidden className="star-ring" hidden={!hover} />
       {labels.map((label, i) => {

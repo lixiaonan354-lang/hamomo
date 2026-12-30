@@ -1,40 +1,20 @@
-import { getCitizens, seeded } from '@hamomo/shared'
+import { Lightshow } from './lightshow'
+import { cacheSprite, glow, type Sprite, type Brush } from './brush'
+import { getCitizens } from '@hamomo/shared'
 import community from '../../design/community.webp'
 import portraits from '../../design/citizens.webp'
 import { portraitIndex } from '../../design/Hero'
-import { clamp } from './camera'
+import { clamp, type Chart } from './camera'
+import { Currents } from './currents'
+import { tau, type Disc } from './orbit'
+import { illuminate, type Encounter } from './phenomena'
 
-const tau = 2 * Math.PI
-export const secrets = ['meteor', 'origin', 'voyager'] as const
-export type Secret = (typeof secrets)[number]
-type Brush = CanvasRenderingContext2D
 const people = getCitizens()
 function circle(ctx: Brush, x: number, y: number, r: number) {
   ctx.beginPath()
   ctx.arc(x, y, r, 0, tau)
 }
 
-function cacheSprite(size: number, paint: (ctx: Brush) => void) {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = size
-  const brush = canvas.getContext('2d')!
-  brush.translate(size * 0.5, size * 0.5)
-  paint(brush)
-  return canvas
-}
-function glow(hex: string) {
-  return cacheSprite(128, (ctx) => {
-    const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, 64)
-    grad.addColorStop(0, '#fff')
-    grad.addColorStop(0.036, '#fff')
-    grad.addColorStop(0.13, hex + 'd9')
-    grad.addColorStop(0.29, hex + '68')
-    grad.addColorStop(0.53, hex + '24')
-    grad.addColorStop(1, hex + '00')
-    ctx.fillStyle = grad
-    ctx.fillRect(-64, -64, 128, 128)
-  })
-}
 function avatars(img: HTMLImageElement, columns: number) {
   const s = img.naturalWidth / columns
   return Array.from({ length: columns * columns }, (_, i) =>
@@ -51,96 +31,14 @@ function avatars(img: HTMLImageElement, columns: number) {
     }),
   )
 }
-function planet() {
-  return cacheSprite(360, (ctx) => {
-    ctx.rotate(-0.35)
-    const disk = ctx.createRadialGradient(-32, -45, 6, 6, 6, 86)
-    disk.addColorStop(0, '#fff9ee')
-    disk.addColorStop(0.5, '#ffc492')
-    disk.addColorStop(0.76, '#d88882')
-    disk.addColorStop(0.96, '#764b85')
-    disk.addColorStop(1, '#423674')
-    function rings(rear: boolean) {
-      for (let i = 0; i < 28; i++) {
-        ctx.lineWidth = i % 4 === 0 ? 2.5 : 1.4
-        ctx.beginPath()
-        ctx.ellipse(0, 0, 103 + i * 2.38, 26 + i * 0.55, 0, rear ? Math.PI : 0, rear ? tau : Math.PI)
-        ctx.strokeStyle =
-          i === 15 || i === 16
-            ? '#2a133944'
-            : i % 7 === 0
-              ? '#fff4dcdf'
-              : i % 2
-                ? '#ffbea984'
-                : '#d8d3ff99'
-        ctx.stroke()
-      }
-    }
-    rings(true)
-    ctx.save()
-    circle(ctx, 0, 0, 79)
-    ctx.fillStyle = disk
-    ctx.shadowBlur = 20
-    ctx.shadowColor = '#fcb7cd86'
-    ctx.fill()
-    ctx.clip()
-    ctx.shadowBlur = 0
-    for (let i = -94; i < 84; i += 4) {
-      ctx.beginPath()
-      ctx.moveTo(-85, i)
-      ctx.quadraticCurveTo(0, i + 25, 85, i)
-      ctx.strokeStyle = i % 12 === 2 ? '#fff4cf2e' : '#ad5e8324'
-      ctx.lineWidth = i % 8 === 2 ? 5 : 2
-      ctx.stroke()
-    }
-    ctx.restore()
-    rings(false)
-  })
-}
-function glider() {
-  return cacheSprite(192, (ctx) => {
-    ctx.rotate(-0.46)
-    ctx.fillStyle = '#bfceff'
-    ctx.fillRect(-70, -3, 140, 6)
-    for (const x of [-78, 24]) {
-      ctx.fillStyle = '#433cac'
-      ctx.fillRect(x, -18, 54, 36)
-      ctx.strokeStyle = '#bcddff'
-      ctx.lineWidth = 1.45
-      for (let i = 0; i < 3; i++)
-        for (let j = 0; j < 2; j++) ctx.strokeRect(x + i * 18, -18 + j * 18, 18, 18)
-    }
-    ctx.fillStyle = '#f5ac78'
-    ctx.fillRect(-16, -26, 32, 52)
-    ctx.fillStyle = '#ffdead'
-    ctx.fillRect(-12, -26, 15, 52)
-    ctx.fillStyle = '#fff'
-    ctx.beginPath()
-    ctx.arc(0, -34, 26, 0, Math.PI)
-    ctx.fill()
-    ctx.fillRect(-1.5, -45, 3, 26)
-    circle(ctx, 0, -48, 5)
-    ctx.fill()
-    ctx.fillRect(-11, 26, 22, 7)
-  })
-}
-const rand = seeded(92046)
-const streams = Array.from({ length: 45 }, () => ({
-  x: 0.4 + rand() * 1.28,
-  y: -0.15 + rand() * 0.92,
-  start: rand() * 3.45,
-  speed: 0.7 + rand() * 0.6,
-}))
-
 export class Effects {
-  private ctx: Brush
-  private tiles: HTMLCanvasElement[] = []
+  private ctx: CanvasRenderingContext2D
+  private tiles: Sprite[] = []
   private sheets = [new Image(), new Image()]
-  private saturn?: HTMLCanvasElement
-  private probe?: HTMLCanvasElement
   private shine = glow('#9fceff')
   private focus = glow('#ffdbac')
   private ray = glow('#bea2ff')
+  private glints = [this.shine, this.ray, this.focus]
   private w = 0
   private h = 0
   private dirty = false
@@ -154,8 +52,10 @@ export class Effects {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     draw: () => void,
+    accelerated: boolean,
   ) {
-    this.ctx = canvas.getContext('2d')!
+    this.show = new Lightshow(canvas)
+    this.ctx = canvas.getContext('2d', { willReadFrequently: !accelerated })!
     this.sheets.forEach((image, i) => {
       image.onload = () => {
         const start = i === 0 ? 0 : 9
@@ -167,12 +67,16 @@ export class Effects {
       image.src = i === 0 ? portraits : community
     })
   }
-  resize(width: number, height: number) {
+  resize(width: number, height: number, accelerated: boolean) {
     this.stride = Math.ceil(width / 72) + 5
     this.heads = new Int32Array(this.stride * (Math.ceil(height / 72) + 5))
     this.w = width
     this.h = height
-    this.scale = Math.min(window.devicePixelRatio || 1, 1.65, Math.sqrt(1450000 / (width * height)))
+    this.scale = Math.min(
+      window.devicePixelRatio || 1,
+      accelerated ? 1.8 : 1.41,
+      Math.sqrt((accelerated ? 1600000 : 965000) / (width * height)),
+    )
     this.canvas.width = Math.round(width * this.scale)
     this.canvas.height = Math.round(height * this.scale)
     this.ctx.setTransform(this.scale, 0, 0, this.scale, 0, 0)
@@ -180,6 +84,50 @@ export class Effects {
   clear() {
     if (this.dirty) this.ctx.clearRect(0, 0, this.w, this.h)
     this.dirty = false
+  }
+  private readonly flow = new Currents()
+  currents(
+    pose: Disc,
+    map: Chart,
+    zoom: number,
+    clock: number,
+    alpha: number,
+    direct?: CanvasRenderingContext2D,
+  ) {
+    if (!direct) this.dirty = true
+    this.flow.draw(direct ?? this.ctx, pose, map, this.w, this.h, zoom, clock, alpha)
+  }
+  glint(
+    x: number,
+    y: number,
+    light: number,
+    dx: number,
+    dy: number,
+    direct?: CanvasRenderingContext2D,
+  ) {
+    const ctx = direct ?? this.ctx
+    if (!direct) this.dirty = true
+    ctx.save()
+    const r = 12 + light * 15
+    ctx.globalAlpha = light
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.drawImage(this.shine, x - r, y - r, 2 * r, 2 * r)
+    ctx.fillStyle = '#daefff'
+    ctx.globalAlpha = light * 0.75
+    ctx.fillRect(x - r * 0.38, y - 0.45, r * 0.76, 0.9)
+    ctx.fillRect(x - 0.45, y - r * 0.54, 0.9, r * 1.08)
+    if (dx * dx + dy * dy > 8) {
+      const g = ctx.createLinearGradient(x, y, x - dx, y - dy)
+      g.addColorStop(0, '#b3eaff')
+      g.addColorStop(1, '#8e9bff00')
+      ctx.strokeStyle = g
+      ctx.lineWidth = 1.25
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      ctx.lineTo(x - dx, y - dy)
+      ctx.stroke()
+    }
+    ctx.restore()
   }
   person(i: number, x: number, y: number, size: number) {
     const tile = this.tiles[portraitIndex(people[i]!)]
@@ -278,7 +226,16 @@ export class Effects {
     }
     ctx.restore()
   }
-  private beam(x: number, y: number, a: number, b: number, age: number, index: number, still: boolean) {
+  private beam(
+    x: number,
+    y: number,
+    a: number,
+    b: number,
+    age: number,
+    index: number,
+    still: boolean,
+    visibility: number,
+  ) {
     const ctx = this.ctx
     const dx = a - x,
       dy = b - y
@@ -299,14 +256,14 @@ export class Effects {
     tint.addColorStop(0.5, index % 2 === 0 ? '#7fbbff' : '#d39fff')
     tint.addColorStop(1, '#c6efff')
     ctx.strokeStyle = tint
-    ctx.globalAlpha = 0.12
+    ctx.globalAlpha = visibility * 0.12
     ctx.lineWidth = 7
     ctx.stroke()
     ctx.lineWidth = 2.8
-    ctx.globalAlpha = 0.24
+    ctx.globalAlpha = visibility * 0.24
     ctx.stroke()
     ctx.lineWidth = 1.25
-    ctx.globalAlpha = 0.94
+    ctx.globalAlpha = visibility * 0.94
     ctx.stroke()
     const phase = reveal < 1 ? reveal : (age * 0.55 + index * 0.39) % 1
     const length = Math.max(35, Math.sqrt(dx * dx + dy * dy))
@@ -314,7 +271,7 @@ export class Effects {
       const u = phase - (2.6 * j) / length
       if (u < 0) break
       const d = j === 0 ? 28 : 10
-      ctx.globalAlpha = 1 - j * 0.123
+      ctx.globalAlpha = visibility * (1 - j * 0.123)
       ctx.drawImage(j === 0 ? this.shine : this.ray, atX(u) - d * 0.5, atY(u) - d * 0.5, d, d)
     }
     ctx.globalAlpha = 1
@@ -334,7 +291,12 @@ export class Effects {
     this.dirty = true
     for (let j = 0; j < peers.length; j++) {
       const i = peers[j]! * 2
-      this.beam(x, y, live[i]!, live[i + 1]!, age, j, still)
+      const px = live[i]!,
+        py = live[i + 1]!
+      // When an endpoint passes behind the viewport, fade the beam
+      // before its next appearance in a different neighbourhood.
+      const edge = Math.min(x, y, this.w - x, this.h - y, px, py, this.w - px, this.h - py)
+      if (edge > -28) this.beam(x, y, px, py, age, j, still, clamp((edge + 28) / 38, 0, 1))
     }
     for (let j = peers.length - 1; j >= -1; j--) {
       const primary = j < 0
@@ -359,48 +321,24 @@ export class Effects {
       this.person(i, px, py, primary ? 48 : 29)
     }
   }
-  secret(egg: Secret, t: number) {
-    this.dirty = true
-    const ctx = this.ctx
-    ctx.save()
-    if (egg === 'meteor') {
-      ctx.globalCompositeOperation = 'lighter'
-      for (const streak of streams) {
-        const a = (t - streak.start) * streak.speed
-        if (a < 0 || a > 1.55) continue
-        const px = (streak.x - a * 0.86) * this.w
-        const py = (streak.y + a * 0.53) * this.h
-        const tx = px + this.w * 0.155,
-          ty = py - this.h * 0.096
-        const g = ctx.createLinearGradient(px, py, tx, ty)
-        g.addColorStop(0, '#effaff')
-        g.addColorStop(0.29, '#8fcfff90')
-        g.addColorStop(1, '#a599ff00')
-        ctx.globalAlpha = Math.sin((a * Math.PI) / 1.55)
-        ctx.strokeStyle = g
-        ctx.lineWidth = 1.5
-        ctx.beginPath()
-        ctx.moveTo(px, py)
-        ctx.lineTo(tx, ty)
-        ctx.stroke()
-        ctx.drawImage(this.shine, px - 19, py - 19, 38, 38)
-      }
-    } else {
-      const d = egg === 'origin' ? clamp(this.w * 0.31, 112, 246) : 65
-      const u = t / 7
-      const x = egg === 'origin' ? this.w * (0.16 + 0.14 * u) : this.w * (1.11 - 1.31 * u)
-      const y =
-        egg === 'origin'
-          ? this.h * 0.25 + Math.sin(t) * 9
-          : this.h * (0.17 + 0.23 * u) + Math.sin(5 * u) * 29
-      ctx.globalAlpha = clamp(Math.min(t, 7 - t) * 1.65, 0, 1)
-      const object = egg === 'origin' ? (this.saturn ??= planet()) : (this.probe ??= glider())
-      ctx.drawImage(object, x - d * 0.5, y - d * 0.5, d, d)
-      ctx.drawImage(this.shine, x + d * 0.16 - 13, y - d * 0.25 - 13, 26, 26)
-    }
-    ctx.restore()
+  readonly show: Lightshow
+  secret(
+    scene: Encounter,
+    live: Float32Array,
+    selected: number,
+    paused: boolean,
+    direct?: CanvasRenderingContext2D,
+  ) {
+    if (!paused && this.show.rendering) return
+    if (!direct) this.dirty = true
+    const origin =
+      selected >= 0
+        ? { x: live[selected * 2]!, y: live[selected * 2 + 1]! }
+        : { x: this.w * 0.5, y: this.h * 0.5 }
+    illuminate(direct ?? this.ctx, scene, this.w, this.h, origin, this.glints)
   }
   dispose() {
+    this.show.reset()
     for (const image of this.sheets) image.onload = null
   }
 }

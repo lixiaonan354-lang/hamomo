@@ -1,22 +1,11 @@
-import gasUrl from '../features/society/interstellar.webp'
 import './hero.css'
 import { useCalm } from './motion'
-import type { CitizenPersona } from '@hamomo/shared'
 import { flow } from './flow'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { useCopy } from '../i18n'
 
-const senior = [6, 39, 40, 41, 42, 43, 44]
-const mature = [3, 4, 7, 8, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38]
-export function portraitIndex(person: CitizenPersona) {
-  // Keep the sprite stable across languages, reranking and personality edits.
-  const hash = Math.imul((Number(person.id.slice(3)) * 1091) ^ 2695, 2654435761) >>> 0
-  if (person.age >= 62) return senior[hash % senior.length]!
-  if (person.age >= 48) return mature[hash % mature.length]!
-  const index = hash % 32
-  return index >= 6 ? index + 1 : index
-}
+export { portraitIndex } from './portraits'
 export function Avatar({ index, size = 40 }: { index: number; size?: number }) {
   const columns = index >= 9 ? 6 : 3
   const tile = index >= 9 ? index - 9 : index
@@ -36,7 +25,7 @@ export function Avatar({ index, size = 40 }: { index: number; size?: number }) {
 
 export function Wave() {
   const ref = useRef<HTMLCanvasElement>(null)
-  const gas = useRef<HTMLImageElement>(null)
+  const gas = useRef<HTMLCanvasElement>(null)
   const still = useCalm()
   useEffect(() => {
     const canvas = ref.current
@@ -45,15 +34,7 @@ export function Wave() {
   }, [still])
   return (
     <>
-      <img
-        className="portal-nebula"
-        ref={gas}
-        width={512}
-        height={512}
-        src={gasUrl}
-        alt=""
-        draggable={false}
-      />
+      <canvas className="portal-nebula" ref={gas} aria-hidden />
       <canvas ref={ref} className="wave" aria-hidden />
     </>
   )

@@ -87,3 +87,9 @@ The full application serves a separate 7,161-byte gzip login entry behind HTTPS.
 ## 018 · Verify the files users download
 
 CI tests the ZIPs assembled by one Linux build, including native extraction on Windows and macOS. Windows uses .NET because the standard runner lacked `unzip`. The exact source ZIP and SHA-256 manifest travel with those binaries. A maintainer can transfer them to a matching draft using the existing manual deployment command. Only that explicit transfer has release write access. Its shell checks the independent manifest digest and never executes the downloaded application. This keeps hundreds of megabytes of generated binaries out of Git history and leaves publication under operator control.
+
+## 019 · Separate camera travel, the citizen catalogue and emitted light
+
+The observer may pan without a boundary. Each of the 10,000 profiles has one projected position for both drawing and picking. Periods exceed the viewport, while depth, orbital shear, parallax and continuous haze change the scene as the observer travels. The same people can reappear. Dust never creates identities or relationships. One worker projects a bounded gas volume and an optional second worker draws a discovery to its own canvas. Each keeps at most one active frame and the latest pending state. Moving the lens stays on the input thread. This trades some extra memory for fewer stalls without sending any profile data to a worker. Reduced motion, unsupported workers and WebGL loss retain local drawing paths.
+
+In the [touch benchmark](BENCHMARKS.md), moving the lens rose from 26.69 to 55.69 browser frames/s, with 49.83 distinct poses/s drawn in the worker. Warp dropped from 40.32 to 33.87 frames/s on the last software-rendered run. The initial gzip JavaScript grew from 225,222 to 236,883 bytes. The test suite grew from 160 to 172 cases.

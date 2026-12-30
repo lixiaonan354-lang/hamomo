@@ -188,7 +188,9 @@ export function App() {
   const draft = useRef<StudioDraft | undefined>(undefined)
   const [advisor, setAdvisor] = useState<Advisor>({ provider: 'zero' })
   const [history, setHistory] = useState(false)
-  const [sky, showSky] = useState<'allPool' | 'aligned'>()
+  const [sky, showSky] = useState<'allPool' | 'aligned' | undefined>(() =>
+    location.hash === '#sky' ? 'allPool' : undefined,
+  )
   const missions = useMissions()
   const inspect = () => navigate('mission')
   const [person, setPerson] = useState<CitizenPersona>()
@@ -209,6 +211,7 @@ export function App() {
   }, [stage])
   useEffect(() => {
     const change = () => {
+      showSky(location.hash === '#sky' ? 'allPool' : undefined)
       setPage(currentPage())
       setGuide((item) => (item && guidePage(item.step) === currentPage() ? item : undefined))
       window.scrollTo?.({ top: 0, behavior: 'instant' })
@@ -216,6 +219,10 @@ export function App() {
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
   }, [])
+  function dismissSky() {
+    if (location.hash === '#sky') window.history.replaceState(window.history.state, '', '#launch')
+    showSky(undefined)
+  }
   function review(id?: string) {
     navigate('verdict')
     setIssue(id)
@@ -504,7 +511,7 @@ export function App() {
         )}
         {sky && (
           <Suspense fallback={null}>
-            <Observatory group={sky} close={() => showSky(undefined)} />
+            <Observatory group={sky} close={dismissSky} />
           </Suspense>
         )}
         {keys && <Shortcuts close={() => showKeys(false)} />}

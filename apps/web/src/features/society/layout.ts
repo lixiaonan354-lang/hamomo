@@ -1,3 +1,4 @@
+import { armAngle } from './orbit'
 import { aesthetics, networks, seeded, type CitizenPersona } from '@hamomo/shared'
 export const modes = ['allPool', 'byStyle', 'byNetwork', 'aligned'] as const
 export type Mode = (typeof modes)[number]
@@ -30,12 +31,11 @@ function geometry(pool: CitizenPersona[], mode: Mode) {
     centers[i * 2 + 1] = c.y
     // The same logarithmic spiral as the emitting gas. Thicker, diffuse
     // outer arms and a halo of independent stars keep the silhouette soft.
-    const radius = 0.009 + 0.976 * Math.pow(random(), count ? 0.64 : 0.76)
+    const radius = 0.009 + 0.966 * Math.pow(random(), count ? 0.64 : 0.72)
     const scatter = random() + random() + random() - 1.5
     const angle =
-      ((i % 3) * Math.PI * 2) / 3 +
-      4.65 * Math.log(1 + 3 * radius) +
-      (i % 10 < 6 ? scatter * (0.5 + 0.22 * radius) : random() * Math.PI * 2)
+      armAngle(radius, i % 6 < 4 ? i % 2 : (i % 2) + 2) +
+      (i % 10 < 7 ? scatter * (0.41 + 0.24 * radius) : random() * Math.PI * 2)
     points[i * 2] = c.x + Math.cos(angle) * radius * (count ? 0.144 : 0.5)
     points[i * 2 + 1] = c.y + Math.sin(angle) * radius * (count ? 0.155 : 0.5)
     const warm = Math.max(0, 1 - radius * 3.3)

@@ -43,9 +43,9 @@ export class Radiance {
     const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true })!
     this.context = ctx
     const ink = ctx.createLinearGradient(0, 0, width * 0.87, height)
-    ink.addColorStop(0, '#101934')
-    ink.addColorStop(0.45, '#030615')
-    ink.addColorStop(1, '#110d22')
+    ink.addColorStop(0, '#091128')
+    ink.addColorStop(0.45, '#020412')
+    ink.addColorStop(1, '#100a20')
     ctx.fillStyle = ink
     ctx.fillRect(0, 0, width, height)
     this.image = ctx.getImageData(0, 0, width, height)
@@ -54,6 +54,23 @@ export class Radiance {
   }
   clear() {
     this.image.data.set(this.base)
+  }
+  grain(x: number, y: number, r: number, g: number, b: number) {
+    const X = x | 0,
+      Y = y | 0
+    const offset = (Y * this.width + X) * 4
+    const dx = x - X,
+      dy = y - Y
+    const data = this.image.data
+    this.scatter(data, offset, (1 - dx) * (1 - dy), r, g, b)
+    this.scatter(data, offset + 4, dx * (1 - dy), r, g, b)
+    this.scatter(data, offset + 4 * this.width, (1 - dx) * dy, r, g, b)
+    this.scatter(data, offset + 4 * this.width + 4, dx * dy, r, g, b)
+  }
+  private scatter(data: Uint8ClampedArray, offset: number, f: number, r: number, g: number, b: number) {
+    data[offset] = data[offset]! + r * f
+    data[offset + 1] = data[offset + 1]! + g * f
+    data[offset + 2] = data[offset + 2]! + b * f
   }
   star(x: number, y: number, r: number, g: number, b: number, level: number) {
     const cx = (x * 4 + 0.5) | 0,
@@ -73,29 +90,17 @@ export class Radiance {
       data[offset + 2] = data[offset + 2]! + b * light
     }
   }
-  gas(
-    img: HTMLImageElement,
-    cx: number,
-    cy: number,
-    tilt: number,
-    diameter: number,
-    squash: number,
-    angle: number,
-    opacity: number,
-  ) {
-    if (opacity <= 0 || !img.complete || !img.naturalWidth) return
-    const ctx = this.context
-    ctx.save()
-    ctx.globalCompositeOperation = 'lighter'
-    ctx.globalAlpha = opacity * 0.91
-    ctx.translate(cx, cy)
-    ctx.rotate(tilt)
-    ctx.scale(1, squash)
-    ctx.rotate(angle)
-    ctx.drawImage(img, -diameter / 2, -diameter / 2, diameter, diameter)
-    ctx.restore()
+  volume(source: HTMLCanvasElement, x: number, y: number, width: number, height: number) {
+    this.context.globalCompositeOperation = 'lighter'
+    this.context.drawImage(source, x, y, width, height)
+    this.context.globalCompositeOperation = 'source-over'
+  }
+  surface(w: number, h: number) {
+    this.context.setTransform(this.width / w, 0, 0, this.height / h, 0, 0)
+    return this.context
   }
   flush() {
+    this.context.resetTransform()
     this.context.putImageData(this.image, 0, 0)
   }
 }

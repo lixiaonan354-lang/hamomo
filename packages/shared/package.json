@@ -6,6 +6,7 @@
   "version": "1.0.0",
   "exports": {
     ".": "./src/index.ts",
+    "./random": "./src/random.ts",
     "./demo": "./src/missions/demo.ts",
     "./audience": "./src/audience/analysis.ts",
     "./html": "./src/audience/html.ts",

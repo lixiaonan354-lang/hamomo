@@ -11,6 +11,7 @@ void main() {
  float kind = particle.z;
  float size = kind > 2.5 ? 22. : kind > 1.5 ? 12. : kind > .5 ? 5. : 3.;
  float sigma = kind > 2.5 ? 1.25 : kind > 1.5 ? 1.04 : kind > .5 ? .72 : .45;
+ if (kind < 0.) {sigma = .41 / scale;size=2.5/scale;}
  gl_Position=vec4((particle.xy / viewport - .5) * vec2(2., -2.), 0., 1.);
  gl_PointSize = ceil(size * scale) + 1.;
  color = light / 255.;
@@ -111,6 +112,9 @@ export class Starlight {
   }
   clear() {
     this.cursor = 0
+  }
+  grain(x: number, y: number, r: number, g: number, b: number) {
+    this.star(x, y, r, g, b, -1)
   }
   star(x: number, y: number, r: number, g: number, b: number, level: number) {
     const a = this.vertices,

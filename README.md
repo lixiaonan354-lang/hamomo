@@ -5,6 +5,7 @@
 <p align="center">Trace a release risk from a browser failure to a citizen’s experience, then try a fix.</p>
 <p align="center">
   <a href="docs/STANDALONE.md#english"><b>Run the full service</b></a> &nbsp; · &nbsp;
+  <a href="https://lixiaonan354-lang.github.io/hamomo/#sky">Open the galaxy ↗</a> &nbsp; · &nbsp;
   <a href="https://lixiaonan354-lang.github.io/hamomo/">15-second simulation ↗</a> &nbsp; · &nbsp;
   <a href="README.zh-CN.md">简体中文</a> &nbsp; · &nbsp;
   <a href="docs/SHOWCASE_SCRIPT.md">60-second walkthrough</a> &nbsp; · &nbsp;
@@ -41,11 +42,30 @@ The public demo runs entirely in the browser. It uses labeled, synthetic telemet
 
 ## Explore the star map
 
+[![The galaxy, a gravitational lens and a celestial whale on a phone](docs/images/galaxy.webp)](https://lixiaonan354-lang.github.io/hamomo/#sky)
+
+<img src="docs/images/galaxy-qr.png" width="140" align="right" alt="Scan to enter the galaxy">
+
+[Open the galaxy](https://lixiaonan354-lang.github.io/hamomo/#sky) or select **Open star map** on the Launchpad. Drag in any direction. Stars glint as they enter, distant stars move at a different speed and light travels along the spiral arms. Pan as far as you like. You can encounter the same citizens again on your journey.
+
+Pinch or scroll between `0.24×` and `256×`. Tap the zoom reading or press `0` to recenter. The arrow keys and `+` or `−` work too. Pause at any time. The galaxy starts paused when your device requests reduced motion.
+
+<br clear="right">
+
+| Try this                          | What you’ll see                                                               |
+| --------------------------------- | ----------------------------------------------------------------------------- |
+| Hold for half a second, then drag | A gravitational lens bends the light of nearby stars. Release to let it fade. |
+| Zoom out to `0.24×` and drag      | Warp drive engages. Drag to steer.                                            |
+| Search for `1` or `HM-00001`      | A binary pulse around the first citizen.                                      |
+| Search for `17`                   | A celestial whale visits a citizen without connections.                       |
+
+Select the sparkle icon for hints, progress and unlimited replays of all four discoveries.
+
 ![An individual citizen and six reciprocal connections](docs/images/orbits.jpg)
 
-- Select **Open star map** on the Launchpad. Drag to pan, pinch or scroll to zoom. The arrow keys and `+` or `−` work too. Tap the zoom reading or press `0` to recenter. Pause motion at any time.
-- Each star has one synthetic profile. Search for `6` or `HM-00006` to follow six reciprocal links. Tap a face to visit that person or the crosshair to fit the group. Citizen `17` has no links. The map uses fixed synthetic group memberships and collects no visitor identities.
-- Tap **Edit personality**, enter “Quiet, very curious, hates clutter and waits at most 5 seconds”, then **Analyze text**. Check the highlighted values, adjust sliders and save. Restore the defaults at any time. The sparkle icon has hints and replays for three discoveries.
+Each citizen star represents one of 10,000 synthetic profiles. The dust and streaks of light are scenery. Search for `6` or `HM-00006` to follow six reciprocal links. Tap a face to visit that person or the crosshair to fit the group. Only shared fictional memberships create beams. Unconnected citizens appear alone.
+
+Tap **Edit personality**, enter “Quiet, very curious, hates clutter and waits at most 5 seconds”, then **Analyze text**. Check the highlighted values, adjust sliders and save. Restore the defaults at any time.
 
 The full service analyzes text server-side with transparent English, Chinese and Japanese rules. The demo runs the same rules in your browser. Only confirmed values persist. These include the Big Five, patience, sensitivity to defects, tolerance of clutter and tolerance of motion. Manual settings take priority over task adjustments. Changes apply to future tests. Historical reports keep their original values.
 
@@ -148,13 +168,13 @@ Use `1`–`4` for the four workspaces, `T` for theme, `H` for mission history, `
 
 | Measurement                  | Linux x64, Chromium 156                             |
 | ---------------------------- | --------------------------------------------------- |
-| Generate 10,000 profiles     | 16.10 ms median, 28.50 ms P95                       |
-| Align Campus AI              | 4.67 ms median                                      |
-| 10k galaxy during regrouping | 57.27–60.00 frames/s across three emulated displays |
-| Live chart                   | 59.26 frames/s, 16.7 ms P95 frame interval          |
-| Full screen · 10,000 stars   | 57.26–58.76 frames/s across the same displays       |
-| Six animated connections     | 58.76–59.51 frames/s                                |
-| Initial JavaScript and CSS   | 219.9 KiB and 12.9 KiB, gzip                        |
+| Generate 10,000 profiles     | 18.64 ms median, 29.47 ms P95                       |
+| Align Campus AI              | 3.85 ms median                                      |
+| 10k galaxy during regrouping | 54.28–59.75 frames/s across three emulated displays |
+| Live chart                   | 58.51 frames/s, 16.8 ms P95 frame interval          |
+| Full screen · 10,000 stars   | 39.84–56.27 frames/s across the same displays       |
+| Six animated connections     | 58.51–60.00 frames/s                                |
+| Initial JavaScript and CSS   | 231.3 KiB and 13.0 KiB, gzip                        |
 
 Measurements and reproduction instructions are in [Benchmarks](docs/BENCHMARKS.md). Frame rates vary by device, browser and power mode.
 
@@ -190,6 +210,7 @@ Open [localhost:5173](http://localhost:5173). The Fastify health check is at [12
 | `npm run test:site`           | After a full build, verify HTTPS sign-in, tasks, evidence and sign-out with OpenSSL and Chromium    |
 | `npm run test:e2e`            | After the full and offline builds, test the subpath site, the offline file and the independent site |
 | `npm run benchmark`           | Measure the production build, frame timing, population generation and alignment                     |
+| `node tests/galaxy.mjs`       | After building, measure frame intervals and fresh worker output during gestures and discoveries     |
 | `npm run benchmark -- --load` | Also run a two-minute benchmark against an ephemeral loopback fixture                               |
 
 The React/Vite client lives in `apps/web`. `apps/server` contains Chromium orchestration, HTTP transport, SQLite and server-sent events. `packages/shared` holds runtime schemas, the population, simulation and recommendation models.

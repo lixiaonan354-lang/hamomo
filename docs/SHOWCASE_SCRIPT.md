@@ -2,6 +2,10 @@
 
 Open the [static demo](https://lixiaonan354-lang.github.io/hamomo/) in a fresh browser profile. Select Campus AI when the cue arrives. No external site, test account or key is needed. Tell viewers that this walkthrough uses simulated data.
 
+## A shorter phone walkthrough
+
+[Open the galaxy directly](https://lixiaonan354-lang.github.io/hamomo/#sky) or use [this QR code](images/galaxy-qr.png). Pan past the edge a few times to show parallax. Hold for half a second, move the lens over the core and release. Search for `6` to follow a connection, then for `17` to contrast it with an unconnected citizen. Open the sparkle menu to replay a discovery. Tap the zoom level to return home and the back arrow to reach the Launchpad.
+
 ## Sixty-second storyboard
 
 | Time    | On screen                                                                                                           | Suggested narration                                                                      |

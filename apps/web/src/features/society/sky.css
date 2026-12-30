@@ -1,5 +1,5 @@
 .cosmos {
-  background: #000;
+  background: linear-gradient(146deg, #070f23, #030612 50%, #100a1e);
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
@@ -10,18 +10,7 @@
   min-height: 390px;
   contain: paint;
 }
-.cosmos .nebula {
-  position: absolute;
-  left: 0;
-  top: 0;
-  max-width: none;
-  width: 1024px;
-  height: 1024px;
-  pointer-events: none;
-  transform-origin: center;
-  opacity: 0;
-  will-change: transform;
-}
+.cosmos .ion,
 .cosmos .stars,
 .cosmos .lens {
   position: absolute;
@@ -33,16 +22,10 @@
 .cosmos .stars {
   will-change: transform;
 }
-.cosmos .sky-veil {
-  position: absolute;
-  inset: -15%;
-  opacity: 0;
-  width: 130%;
-  height: 130%;
-  object-fit: cover;
-  max-width: none;
+.cosmos .ion {
   pointer-events: none;
-  transform-origin: center;
+  mix-blend-mode: screen;
+  transform-origin: 0 0;
 }
 .cosmos .lens,
 .cosmos .star-tip,
@@ -90,13 +73,6 @@
   background: linear-gradient(130deg, #405be62a, #15183800 53%, #7f54fb1f);
   z-index: 0;
 }
-.cosmos .nebula {
-  z-index: -1;
-}
-.cosmos:not(:has(.star-label)) .nebula {
-  opacity: 1;
-}
-
 .star-card .cosmos:not(.navigable)::after {
   content: '';
   position: absolute;
@@ -123,6 +99,14 @@
 .observatory:has(.stars[data-renderer='canvas2d']) .sky-chrome {
   background: none;
 }
-.cosmos .nebula:has(~ [data-renderer='canvas2d']) {
+.cosmos .ion[hidden],
+.cosmos .ion:has(~ [data-renderer='canvas2d']) {
   display: none;
+}
+.cosmos .sky-show {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
 }

@@ -20,7 +20,7 @@ async function tab(options = {}) {
     if (r.status() >= 400) errors.push(String(r.status()) + ' ' + r.url().slice(0, 180))
   })
   p.on('request', (req) => {
-    // A same-document Blob points to the embedded parser worker, not HTTP.
+    // A same-document Blob points to an embedded parser or galaxy worker, not HTTP.
     const origin = options.offline ? 'null' : new URL(url).origin
     if (req.url().startsWith('blob:' + origin + '/')) return
     if (options.offline || !req.url().startsWith(url) || new URL(req.url()).pathname.includes('/api/'))
@@ -155,7 +155,73 @@ async function starfield() {
   assert.equal(await el('.star-panel').count(), 0)
   await el('.sky-home').tap()
   await settle(p)
-  await el('.observatory .stars').tap()
+  const canvas = el('.observatory .stars')
+  const touch = (type, x, y) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type: 'touch' + type,
+      touchPoints: x === undefined ? [] : [{ id: 1, x, y }],
+    })
+  const event = (key) => el('.observatory [data-phenomenon="' + key + '"]').waitFor()
+  const clear = () => el('.observatory [data-phenomenon]').waitFor({ state: 'detached' })
+  const well = async (x, y) =>
+    el('.observatory .lens').evaluate(
+      (node, [x, y]) => {
+        const tiny = document.createElement('canvas')
+        tiny.width = tiny.height = 1
+        const ctx = tiny.getContext('2d')
+        ctx.drawImage(
+          node,
+          Math.floor((x * node.width) / node.clientWidth),
+          Math.floor((y * node.height) / node.clientHeight),
+          1,
+          1,
+          0,
+          0,
+          1,
+          1,
+        )
+        const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
+        return a > 235 && r + g + b < 55
+      },
+      [x, y],
+    )
+  await touch('Start', 112, 327)
+  await event('gravity')
+  await settle(p)
+  assert.ok(await well(112, 327), 'Lens shadow follows the press')
+  await touch('Move', 267, 460)
+  await settle(p)
+  assert.ok(await well(267, 460), 'Lens moves with a held finger')
+  assert.equal(await well(112, 327), false)
+  await touch('End')
+  await clear()
+  assert.equal(await el('.star-panel').count(), 0)
+  await touch('Start', 183, 308)
+  await touch('Cancel')
+  await p.waitForTimeout(510)
+  assert.equal(await el('.observatory [data-phenomenon], .star-panel').count(), 0)
+  // Repeated travel cannot stop at the old clamp. These are snapshots
+  // of the paused projection, so idle animation cannot change the result.
+  const views = new Set()
+  for (let i = 0; i < 6; i++) {
+    await touch('Start', 334, 402)
+    await touch('Move', 47, 402)
+    await touch('End')
+    await settle(p)
+    views.add(
+      await canvas.evaluate((node) => {
+        const mini = document.createElement('canvas')
+        mini.width = mini.height = 36
+        mini.getContext('2d').drawImage(node, 0, 0, 36, 36)
+        return mini.toDataURL()
+      }),
+    )
+  }
+  assert.equal(views.size, 6)
+  assert.equal(await el('.star-panel').count(), 0)
+  await el('.sky-home').tap()
+  await settle(p)
+  await canvas.tap()
   await el('.sky-bio').waitFor()
   await find('HM-00006')
   const peer = el('[data-peer]').first()
@@ -186,14 +252,21 @@ async function starfield() {
   assert.equal(await el('[data-peer="HM-00006"]').count(), 1)
   await find('HM-00017')
   assert.equal(await el('[data-peer]').count(), 0)
+  await event('voyager')
   await find('HM-00001')
+  await event('origin')
   await el('.sky-home').tap()
   await el('.sky-zoom-out').tap()
   await el('.sky-zoom-out').tap()
   await el('.sky-zoom-out').tap()
+  await event('meteor')
   await el('.sky-secrets').tap()
-  await el('.secrets-body').getByText('3 / 3').waitFor()
-  await el('.sky-pop .sky-button').tap()
+  await el('.secrets-body').getByText('4 / 4').waitFor()
+  await el('[data-egg=voyager]').tap()
+  await event('voyager')
+  assert.equal(await el('[data-peer]').count(), 0)
+  await el('.sky-home').tap()
+  await clear()
   await find('HM-10000')
   await el('.sky-edit').tap()
   const text = el('.mind-editor textarea')
@@ -233,9 +306,47 @@ async function starfield() {
   await p.keyboard.press('Escape')
   await el('.sky-back').tap()
   await el('.observatory').waitFor({ state: 'detached' })
+  await p.goto(url + '#sky')
+  await el('.observatory .stars[data-renderer]').waitFor()
+  await p.reload()
+  await el('.observatory .stars[data-renderer]').waitFor()
+  await el('.sky-secrets').tap()
+  await el('.secrets-body').getByText('4 / 4').waitFor()
+  await p.keyboard.press('Escape')
+  // Resume motion explicitly. The handoff to the worker must not put
+  // the pointer behind an overlay or keep animating a dismissed effect.
+  await el('.sky-pause').tap()
+  await touch('Start', 92, 307)
+  await event('gravity')
+  await touch('Move', 264, 512)
+  const layer = el('.observatory .sky-show')
+  if (
+    await p.evaluate(
+      () => !!window.HTMLCanvasElement.prototype.transferControlToOffscreen && !!window.OffscreenCanvas,
+    )
+  ) {
+    await layer.waitFor()
+    await p.waitForFunction(() => {
+      const surface = document.querySelector('.observatory .sky-show')
+      if (!surface) return false
+      const box = surface.getBoundingClientRect()
+      return (
+        box.width > 300 &&
+        Math.abs(box.x + box.width / 2 - 264) < 2 &&
+        Math.abs(box.y + box.height / 2 - 512) < 2
+      )
+    })
+  }
+  await touch('End')
+  await clear()
+  await layer.waitFor({ state: 'detached' })
+  assert.equal(await el('.star-panel').count(), 0)
+  await el('.sky-back').tap()
+  await el('.observatory').waitFor({ state: 'detached' })
+  assert.equal(new URL(p.url()).hash, '#launch')
   await p.close()
   console.log(
-    'PASS · Two-finger zoom, star picking, reciprocal and isolated contacts, three secrets, personality save/reload/reset',
+    'PASS · Two-finger zoom, star picking, reciprocal and isolated contacts, unbounded travel, a draggable lens and four discoveries, personality save/reload/reset',
   )
 }
 

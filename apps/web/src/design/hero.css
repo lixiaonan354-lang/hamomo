@@ -56,11 +56,11 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 512px;
-  height: 512px;
+  width: 100%;
+  height: 100%;
   max-width: none;
-  transform-origin: center;
-  will-change: transform;
+  transform-origin: 0 0;
+  pointer-events: none;
 }
 .portal-hero .wave {
   position: relative;

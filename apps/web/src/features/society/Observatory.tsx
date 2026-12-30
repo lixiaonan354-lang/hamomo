@@ -16,13 +16,13 @@ import {
   Crosshair,
   Focus,
   Layers,
-  LockKeyhole,
+  Eclipse,
   Minus,
   Orbit,
   Pause,
   Play,
   Plus,
-  Radio,
+  Waves,
   RotateCcw,
   Search,
   SlidersHorizontal,
@@ -46,7 +46,7 @@ import { useCopy, preference } from '../../i18n'
 import { Starfield } from './Starfield'
 import { Dossier } from './Dossier'
 import { modes, type Mode } from './layout'
-import { secrets, type Secret } from './effects'
+import { secrets, type Secret } from './phenomena'
 import type { Galaxy } from './galaxy'
 import { farLimit, nearLimit } from './camera'
 import { usePeople } from './people'
@@ -65,6 +65,7 @@ function discovered() {
   return secrets.filter((key) => value.includes(key))
 }
 const labels = {
+  gravity: ['gravityTitle', 'gravityHint'],
   meteor: ['meteorsTitle', 'meteorsHint'],
   origin: ['originTitle', 'originHint'],
   voyager: ['voyagerTitle', 'voyagerHint'],
@@ -269,8 +270,7 @@ export default function Observatory({ initial, close, group = 'allPool' }: Props
   )
   const [scale, setScale] = useState(1)
   const [found, setFound] = useState(discovered)
-  const [toast, notify] = useState<Secret>()
-  const [runningSecret, run] = useState<{ key: Secret }>()
+  const [toast, notify] = useState<{ key: Secret }>()
   const selected = choice && citizenById(choice.id, people)
   const active = useMemo(
     () => (mode === 'aligned' ? rankAudience(profile, people).slice(0, profile.cohortSize) : people),
@@ -302,58 +302,59 @@ export default function Observatory({ initial, close, group = 'allPool' }: Props
     return () => node.close()
   }, [])
   useEffect(() => {
-    if (!runningSecret) return
-    player.current?.secret(runningSecret.key)
-    const shown = window.setTimeout(() => notify(undefined), 3300)
-    const stop = window.setTimeout(() => {
-      run(undefined)
-      player.current?.secret()
-    }, 7150)
-    return () => {
-      window.clearTimeout(shown)
-      window.clearTimeout(stop)
-    }
-  }, [runningSecret])
-  function unlock(key: Secret, again = false) {
-    if (!again && found.includes(key)) return
+    if (!toast) return
+    const handle = window.setTimeout(() => notify(undefined), 2630)
+    return () => window.clearTimeout(handle)
+  }, [toast])
+  function unlock(key: Secret) {
     if (!found.includes(key)) {
       const next = [...found, key]
       preference('constellations', next.join(','))
       setFound(next)
     }
-    notify(key)
-    run({ key })
+    notify({ key })
   }
-  function choose(person: CitizenPersona, fromSearch = false) {
+  function play(key?: Secret) {
+    player.current?.secret(key)
+    if (key) unlock(key)
+    else notify(undefined)
+  }
+  function discover(id: string, replay: boolean) {
+    const egg = id === 'HM-00001' ? 'origin' : !connections(id).length ? 'voyager' : undefined
+    play(egg && (replay || !found.includes(egg)) ? egg : undefined)
+  }
+  function choose(person: CitizenPersona, fromSearch = false, replay = false) {
     if (fromSearch && !active.includes(person)) setMode('allPool')
     setPanel(undefined)
     if (person.id === choice?.id) player.current?.select(person.id, 'one')
     else setChoice({ id: person.id })
-    if (person.id === 'HM-00001') unlock('origin')
-    else if (!connections(person.id).length) unlock('voyager')
+    discover(person.id, replay)
   }
-  const visit = useEffectEvent((key: Secret) => unlock(key))
+  const visit = useEffectEvent((id: string) => discover(id, false))
   useEffect(() => {
-    if (!initial) return
-    if (initial === 'HM-00001') visit('origin')
-    else if (!connections(initial).length) visit('voyager')
+    if (initial) visit(initial)
   }, [initial])
+  function unselect() {
+    setChoice(undefined)
+    play()
+  }
   function home() {
     setPanel(undefined)
-    setChoice(undefined)
+    unselect()
     player.current?.home()
   }
   function reveal(key: Secret) {
     setPanel(undefined)
-    if (found.includes(key)) return unlock(key, true)
-    if (key === 'meteor') {
+    if (key === 'gravity') {
+      home()
+      play('gravity')
+    } else if (key === 'meteor') {
       home()
       player.current?.zoom(farLimit)
-      unlock('meteor')
-    } else if (key === 'origin') choose(people[0]!, true)
+    } else if (key === 'origin') choose(people[0]!, true, true)
     else {
       const lone = people.find((p) => !connections(p.id).length)
-      if (lone) choose(lone, true)
+      if (lone) choose(lone, true, true)
     }
   }
   function toggle(key: Panel) {
@@ -421,7 +422,7 @@ export default function Observatory({ initial, close, group = 'allPool' }: Props
           mode={mode}
           selected={active}
           onPick={(p) => choose(p)}
-          onEmpty={() => setChoice(undefined)}
+          onEmpty={unselect}
           player={player}
           paused={paused}
           focused={selected?.id}
@@ -534,15 +535,15 @@ export default function Observatory({ initial, close, group = 'allPool' }: Props
                 people={people}
                 player={player}
                 choose={(p) => choose(p, true)}
-                close={() => setChoice(undefined)}
+                close={unselect}
                 open={(edit) => showDossier(edit ? 'edit' : 'read')}
               />
             </div>
           )}
-          {toast && (
+          {toast && !panel && (
             <div className="sky-toast sky-glass" role="status">
               <Sparkles size={15} />
-              {t(labels[toast][0])}
+              {t(labels[toast.key][0])}
             </div>
           )}
           {panel && (
@@ -598,10 +599,18 @@ export default function Observatory({ initial, close, group = 'allPool' }: Props
                   <div className="secrets-body">
                     {secrets.map((egg, i) => {
                       const earned = found.includes(egg)
-                      const Icon = earned ? [Telescope, Orbit, Radio][i]! : LockKeyhole
+                      const Icon = [Eclipse, Telescope, Orbit, Waves][i]!
                       return (
-                        <button key={egg} className="row" data-egg={egg} onClick={() => reveal(egg)}>
-                          <Icon size={19} />
+                        <button
+                          key={egg}
+                          className="row"
+                          data-earned={earned}
+                          data-egg={egg}
+                          onClick={() => reveal(egg)}
+                        >
+                          <span className="event-icon">
+                            <Icon size={20} />
+                          </span>
                           <span>
                             <b>{t(labels[egg][0])}</b>
                             <small>{t(labels[egg][1])}</small>

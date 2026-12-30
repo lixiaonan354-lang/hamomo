@@ -4,14 +4,40 @@ export function clamp(v: number, a: number, b: number) {
   return Math.min(b, Math.max(a, v))
 }
 export type Point = { x: number; y: number }
-type View = Point & { zoom: number }
+export type View = Point & { zoom: number }
 export type FrameArea = { x0: number; x1: number; y0: number; y1: number }
 function neutral(): View {
   return { x: 0, y: 0, zoom: 1 }
 }
 
-// Points stay in CSS pixels at 1×. Scaling the translation by the same
-// factor as the stars keeps the mouse pointer (or two fingers) anchored.
+// The coordinates are unbounded. A chart is a small, camera-relative
+// neighbourhood in this plane. Keep periods wider than the visible area
+// even at minimum magnification, so a citizen never appears twice.
+export const wrap = (value: number, span: number) => value - Math.floor(value / span + 0.5) * span
+const scaleAt = (zoom: number) => Math.max(0.88, zoom)
+export function chart(v: View, w: number, h: number) {
+  const stepX = Math.max(w * 1.37, w + 130)
+  const stepY = Math.max(h * 1.36, h + 130)
+  const x = v.x / v.zoom
+  const y = v.y / v.zoom
+  const scale = scaleAt(v.zoom)
+  return {
+    cx: wrap(x, stepX) * scale,
+    cy: wrap(y, stepY) * scale,
+    spanX: stepX * scale,
+    spanY: stepY * scale,
+    column: -Math.floor(x / stepX + 0.5),
+    row: -Math.floor(y / stepY + 0.5),
+    stepX,
+    stepY,
+    u: -x / stepX,
+    v: -y / stepY,
+  }
+}
+export type Chart = ReturnType<typeof chart>
+
+// World units are CSS pixels at 1×. Keep each wheel or pinch anchored
+// around its own local origin even thousands of screens from the start.
 export class Camera {
   view = neutral()
   target = neutral()
@@ -24,8 +50,18 @@ export class Camera {
   resize(w: number, h: number, extentX: number, extentY: number) {
     if (this.width > 1) {
       for (const v of [this.target, this.view]) {
-        v.x *= extentX / this.extentX
-        v.y *= extentY / this.extentY
+        const from = chart(v, this.width, this.height)
+        const to = chart(v, w, h)
+        // Rotation must not transport the observer across thousands of
+        // neighbourhoods. Scale only the local displacement around the core.
+        function remap(axis: number, oldStep: number, newStep: number, ratio: number) {
+          const local = wrap(axis / v.zoom, oldStep)
+          const sector = Math.round((axis / v.zoom - local) / oldStep)
+          const blend = clamp((4 * Math.abs(local)) / oldStep - 1, 0, 1)
+          return v.zoom * (sector * newStep + local * (ratio + (newStep / oldStep - ratio) * blend))
+        }
+        v.x = remap(v.x, from.stepX, to.stepX, extentX / this.extentX)
+        v.y = remap(v.y, from.stepY, to.stepY, extentY / this.extentY)
       }
     }
     this.width = w
@@ -33,20 +69,11 @@ export class Camera {
     this.extentX = extentX
     this.extentY = extentY
   }
-  private limit() {
-    const v = this.target
-    // Include the diffuse outer halo and enough overscroll to put edge
-    // points in the free area alongside the inspector at high zoom.
-    const maxX = this.extentX * v.zoom * 1.8 + 0.24 * this.width,
-      maxY = this.extentY * v.zoom * 1.8 + 0.24 * this.height
-    v.x = clamp(v.x, -maxX, maxX)
-    v.y = clamp(v.y, -maxY, maxY)
-    if (v.zoom <= farLimit + 0.0001) {
-      v.x = 0
-      v.y = 0
-    }
-  }
   reset() {
+    // Avoid flying past every previously visited star on the way back.
+    const { cx, cy } = chart(this.view, this.width, this.height)
+    const ratio = this.view.zoom / scaleAt(this.view.zoom)
+    this.view = { x: cx * ratio, y: cy * ratio, zoom: this.view.zoom }
     this.target = neutral()
     this.vx = this.vy = 0
   }
@@ -55,9 +82,10 @@ export class Camera {
     this.target = { ...this.view }
   }
   pan(dx: number, dy: number, instant = false) {
-    this.target.x += dx
-    this.target.y += dy
-    this.limit()
+    if (!Number.isFinite(dx + dy)) return
+    const ratio = this.target.zoom / scaleAt(this.target.zoom)
+    this.target.x += dx * ratio
+    this.target.y += dy * ratio
     if (instant) this.view = { ...this.target }
   }
   coast(vx: number, vy: number) {
@@ -67,12 +95,23 @@ export class Camera {
   zoomBy(factor: number, pivotX = this.width * 0.5, pivotY = this.height * 0.5, instant = false) {
     this.vx = this.vy = 0
     const t = this.target
+    if (!Number.isFinite(factor + pivotX + pivotY) || factor <= 0) return
     const zoom = clamp(t.zoom * factor, farLimit, nearLimit)
     const amount = zoom / t.zoom
-    t.x += (pivotX - this.width * 0.5 - t.x) * (1 - amount)
-    t.y += (pivotY - this.height * 0.5 - t.y) * (1 - amount)
+    const map = chart(t, this.width, this.height)
+    function anchor(center: number, span: number, origin: number, pivot: number) {
+      const copy = Math.round((pivot - center) / span)
+      const offset = center + copy * span
+      return (
+        ((offset * amount + pivot * (1 - amount)) / scaleAt(zoom) -
+          origin -
+          (copy * span) / scaleAt(t.zoom)) *
+        zoom
+      )
+    }
+    t.x = anchor(map.cx, map.spanX, map.column * map.stepX, pivotX - this.width * 0.5)
+    t.y = anchor(map.cy, map.spanY, map.row * map.stepY, pivotY - this.height * 0.5)
     t.zoom = zoom
-    this.limit()
     if (instant) this.view = { ...this.target }
   }
   frame(points: readonly Point[], selectedOnly = false, area?: FrameArea) {
@@ -104,13 +143,14 @@ export class Camera {
       farLimit + 0.001,
       max,
     )
+    const map = chart(this.view, w, h)
+    const ratio = zoom / scaleAt(zoom)
     this.target = {
       zoom,
-      x: (x0 + x1 - w - (left + right) * zoom) / 2,
-      y: (y0 + y1 - h - (top + bottom) * zoom) / 2,
+      x: (x0 + x1 - w - (left + right) * zoom) * 0.5 * ratio - map.column * map.stepX * zoom,
+      y: (y0 + y1 - h - (top + bottom) * zoom) * 0.5 * ratio - map.row * map.stepY * zoom,
     }
     this.vx = this.vy = 0
-    this.limit()
   }
   step(dt: number, instant: boolean) {
     if (Math.abs(this.vx) + Math.abs(this.vy) > 3) {
@@ -134,13 +174,13 @@ export class Camera {
 
 export function projection(w: number, h: number, clusters: boolean) {
   const portrait = clamp((1.22 - w / h) * 1.35, 0, 1)
-  const angle = clusters ? 0 : -0.32 - 0.84 * portrait
-  const squash = clusters ? 1 : 0.62 - 0.13 * portrait
+  const angle = clusters ? 0 : -0.34 - 0.76 * portrait
+  const squash = clusters ? 1 : 0.57 - 0.15 * portrait
   const c = Math.cos(angle),
     s = Math.sin(angle)
   const spanX = Math.sqrt(c * c + s * s * squash * squash)
   const spanY = Math.sqrt(s * s + c * c * squash * squash)
-  const diameter = Math.min((w / spanX) * 1.13, (h / spanY) * 1.08)
+  const diameter = Math.min((w / spanX) * 1.22, (h / spanY) * 1.18)
   return {
     angle,
     squash,

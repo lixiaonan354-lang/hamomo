@@ -1,15 +1,10 @@
+import { seeded } from '../random'
 import { aesthetics, devices, locales, networks, roles, type CitizenPersona } from '../domain'
 import { names, surnames } from './language'
 
 export const POOL_SIZE = 10_000
 export const DEFAULT_SEED = 732941
-export function seeded(seed: number) {
-  let state = seed >>> 0 || 1
-  return () => {
-    state = (Math.imul(1664525, state) + 1013904223) >>> 0
-    return state / 4294967296
-  }
-}
+export { seeded }
 const bound = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 export function generateCitizens(seed = DEFAULT_SEED, limit = POOL_SIZE): CitizenPersona[] {
   const random = seeded(seed)
