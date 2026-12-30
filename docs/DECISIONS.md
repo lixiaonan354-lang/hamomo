@@ -65,3 +65,7 @@ An operator may enable an environment proxy for public website reads. CONNECT ca
 ## 013 · Separate the installed edition from connection state
 
 The production service marker selects the full client before its first health response. A temporary outage keeps the form in place and disables launch. One shared monitor bounds automatic retries, ignores stale replies and rechecks on foreground or network restoration. Reconnection reads health and history only. This adds a short wait on slow networks while protecting real test requests from silent simulation or duplicate submission. Static builds skip this monitor entirely.
+
+## 014 · Verify the public test mode by its visible name
+
+One internal preset covers timed loopback checks and a single public inspection. The launchpad test now asserts the selected display text before and after entering a public URL and reconnecting. This keeps the mobile instructions aligned with the interface while retaining the shared submission contract.

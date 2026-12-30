@@ -65,9 +65,15 @@ Open [127.0.0.1:4100](http://127.0.0.1:4100). Chromium, a non-root service and S
 
 ### Test a website from a phone
 
-Check the connection indicator under **New mission**. If the service is unavailable, keep the page open and wait for a retry or tap **Reconnect**. The form keeps your URL and cohort size in memory. Reconnecting never submits a task. If the network dropped after you tapped launch, check the history before starting another run.
+Open the full service through an authenticated, owner-only HTTPS gateway. The phone needs only a browser. The public Pages site and Instant demo use synthetic data.
 
-Open the full service through an authenticated, owner-only HTTPS gateway. Choose **Website**, paste the final HTTPS URL, confirm permission and select **Rapid pulse**. Use **Read page once** for an optional audience suggestion. Choose **Launch mission** and check the report for page loads, HTTP status and screenshots. Instant demo and the public Pages site use synthetic data.
+1. Look for **Live tests available** under **New mission**.
+2. Choose **Website** and paste the final HTTPS URL after redirects. Confirm permission only for a site you own or are authorized to test.
+3. For an optional audience suggestion, tap **Read page once**. This reads the page without starting a mission.
+4. Choose a cohort size. Keep **Test mode** set to **Single inspection**, then tap **Launch mission**.
+5. Open **Verdict & Fixes** to check page loads, HTTP status, recorded steps and screenshots. A successful page load alone cannot confirm a login or checkout flow.
+
+**If you lose the connection**, keep the page open and wait for a retry or tap **Reconnect**. The form keeps your URL and cohort size in memory. Reconnecting never submits a task. Check **Mission history** before starting another run if the network dropped after you tapped launch.
 
 Chromium runs on the server. The phone controls the test and displays results. Loopback refers to the server, and a 10,000-person cohort does not send 10,000 requests. Keep the API private. See [private mobile access and managed networks](SECURITY.md#private-mobile-access).
 

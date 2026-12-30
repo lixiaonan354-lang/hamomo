@@ -41,6 +41,7 @@ it('keeps a live mobile draft through outages and only reenables an authorized l
   expect(launch).toBeDisabled()
   expect(container.querySelector('.static-showcase')).toBeNull()
   const input = screen.getByPlaceholderText('https://your-app.com')
+  expect(screen.getByRole('combobox', { name: '测试时长' })).toHaveDisplayValue('快速脉测 · 2 分钟')
   const target = 'https://app.example/checkout'
   fireEvent.change(input, { target: { value: target } })
   const authorization = screen.getByRole('checkbox', { name: /我拥有该目标/ })
@@ -53,7 +54,9 @@ it('keeps a live mobile draft through outages and only reenables an authorized l
   expect(launch).toBeEnabled()
   expect(input).toHaveValue(target)
   expect(authorization).toBeChecked()
-  expect(container.querySelectorAll('.studio .form-grid select')[1]).toHaveValue('rapid')
+  const mode = screen.getByRole('combobox', { name: '测试方式' })
+  expect(mode).toHaveValue('rapid')
+  expect(mode).toHaveDisplayValue('单次检查')
   fireEvent.change(input, { target: { value: target + '/different' } })
   expect(authorization).not.toBeChecked()
   expect(launch).toBeDisabled()
