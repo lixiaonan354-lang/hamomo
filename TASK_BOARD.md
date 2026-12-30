@@ -33,3 +33,4 @@
 | CARD-14              | H    | [Interactive galaxy, continuous panning, four discoveries and adaptive rendering](docs/BENCHMARKS.md)    | Done  | `6806ad36092057cf52112988a560c55993afcedf` | `checkpoint/card-14`              |
 | CARD-14-RELEASE      | H    | Match packaged applications to native CPU architectures and verify Apple silicon on macOS 15             | Done  | `b7035bd8ea012f9ebc3f32b160baba1652cbcb7b` | `checkpoint/card-14-release`      |
 | CARD-14-DISTRIBUTION | H    | Verify the independent site and x64 packages as an optional release on main                              | Done  | `359e0904fa59e0d65b118bcdaee20d620fb4c2f0` | `checkpoint/card-14-distribution` |
+| CARD-15              | H    | [Public desktop downloads with independent platform checks](docs/STANDALONE.md)                          | Done  | `ad4eb487726ac02ca939f4629610ee78e4563201` | `checkpoint/card-15`              |
