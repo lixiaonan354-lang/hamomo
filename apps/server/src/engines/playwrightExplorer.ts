@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright'
 import { cleanUrl, type BugFinding, type CitizenPersona, type ExplorerStep } from '@hamomo/shared'
 import type { Job } from '../orchestrator/service'
-import type { Transport } from '../security/transport'
+import { ProxyFailure, type Transport } from '../security/transport'
 import { advise } from '../services/advisor'
 import { clean, recordFinding, suppressCaptures } from './evidence'
 import { auditDom, screenStats } from './domAudit'
@@ -39,6 +39,7 @@ async function intercept(
   client: Transport,
   signal: AbortSignal,
   person: CitizenPersona,
+  controller: AbortController,
 ) {
   await ctx.routeWebSocket(/.*/, (socket) => socket.close())
   await ctx.route('**/*', async (route) => {
@@ -52,7 +53,8 @@ async function intercept(
       }
       const result = await client.fetch(url, { method, signal, userAgent: ua(person.device) })
       await route.fulfill({ status: result.status, headers: result.headers, body: result.body })
-    } catch {
+    } catch (error) {
+      if (error instanceof ProxyFailure) controller.abort(error)
       await route.abort('failed').catch(() => {})
     }
   })
@@ -157,7 +159,7 @@ async function explore(
   let page: Page | undefined
   let shot: string | undefined
   try {
-    await intercept(sub, client, signal, p)
+    await intercept(sub, client, signal, p, controller)
     page = await sub.newPage()
     page.setDefaultTimeout(3200)
     const session = await sub.newCDPSession(page)
@@ -213,6 +215,7 @@ async function explore(
     await page.waitForLoadState('load', { timeout: 3500 }).catch(() => {})
     // Let Chromium commit the initial UI before testing late-mounted controls.
     await page.waitForTimeout(120)
+    signal.throwIfAborted()
     const before = await auditDom(page)
     if (before.overflow)
       push({
@@ -280,6 +283,7 @@ async function explore(
           })
         : undefined
     const finalShot = clicks || observations.length !== 0 ? await capture(page, job) : undefined
+    signal.throwIfAborted()
     record('audit', undefined, {
       status: documentResponse?.status() ?? 0,
       screenshot: finalShot ?? shot,
@@ -302,6 +306,7 @@ async function explore(
     controller.abort()
     await sub.close().catch(() => {})
   }
+  if (controller.signal.reason instanceof ProxyFailure) throw controller.signal.reason
 }
 export async function playwrightExplorer(job: Job, client: Transport, launch = launchBrowser) {
   job.signal.throwIfAborted()

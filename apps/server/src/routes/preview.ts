@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { pageKeywords } from '@hamomo/shared'
 import { localHost, parseTarget, Rejected, targetGuard } from '../security/targetGuard'
-import { Transport } from '../security/transport'
+import { ProxyFailure, Transport } from '../security/transport'
 
 const request = z.strictObject({
   url: z.string().trim().min(1).max(2048),
@@ -43,6 +43,7 @@ export function registerPreview(app: FastifyInstance) {
         throw Error('preview')
       return pageKeywords(result.body.toString('utf8', 0, 256 * 1024))
     } catch (e) {
+      if (e instanceof ProxyFailure) return reply.code(502).send({ error: e.message })
       return reply
         .code(e instanceof Rejected ? 400 : 422)
         .send({ error: e instanceof Rejected ? e.message : 'previewFailed' })

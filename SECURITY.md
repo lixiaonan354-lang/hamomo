@@ -7,7 +7,15 @@ The public showcase is a static, synthetic demonstration. It does not run a brow
 1. Choose a staging environment you control. Use disposable data and a clean operating environment. Ask the service owner about rate limits and maintenance windows.
 2. Start with the smallest representative cohort and read-only mode. Confirm that GET and HEAD are safe on the application. Stop the mission if errors or latency rise.
 3. Treat uploaded HTML, ZIPs and websites as executable content. Use trusted inputs. Do not mix test runs with production services, secrets or personal documents.
-4. Keep the API on loopback. It provides no account isolation or fine-grained authorization. Anyone with access to it can start missions and read the history and screenshots.
+4. Keep the API on loopback by default. It provides no account isolation or fine-grained authorization. Anyone with access to it can start missions and read the history and screenshots.
+
+## Private mobile access
+
+An authenticated, single-owner HTTPS gateway can expose the full service to its operator's phone. Restrict access to the upstream port, require authentication on every route including screenshots and event streams, preserve the original Host and Origin, and disable response buffering for live events. Set `HAMOMO_PUBLIC_ORIGIN` to the exact HTTPS origin. This allowlist does not authenticate visitors. Keep gateway configuration, keys and reports outside the repository. Check that signed-out requests are rejected before using it.
+
+**Managed outbound connections** are optional. Set `HAMOMO_USE_ENV_PROXY=1` on the server only if a trusted HTTP(S) proxy is required. Configure the server's `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` settings. Lowercase variables take precedence and `ALL_PROXY` is a fallback. If needed, set `NODE_EXTRA_CA_CERTS` in the launch environment before starting Node. Keep TLS verification enabled.
+
+For public targets, the proxy must accept CONNECT to the validated IP on the default port. The request retains the original Host and TLS name. Proxies that require hostname resolution may reject the connection. The operator will see a connection failure without a direct retry or a finding against the website. The existing eight-second request timeout includes connection setup. The setting does not route loopback tests, uploaded files or model calls through this transport. Only use proxies you trust with test traffic.
 
 ## Guardrails
 

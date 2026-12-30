@@ -23,3 +23,4 @@
 | OPT-PASS-V1   | H    | [Precise cohorts, local previews, evidence-based scoring, UX and stability](docs/OPTIMIZATION.md) | Done  | `8b7bbe01478e983d7b95994ba841235d6edecfa1` | `checkpoint/opt-pass-v1`   |
 | CARD-08       | H    | Precise mobile controls for 1–10,000 citizens and continuous starfield updates                    | Done  | `7f3763a8d0462a284c46603becfb47eb3946d71c` | `checkpoint/card-08`       |
 | CARD-08-TOUCH | L    | Keep the next tap responsive after a fast swipe on the audience slider                            | Done  | `d698aea0629bf1a4fdd5f6f5a9a1f06791330178` | `checkpoint/card-08-touch` |
+| CARD-09       | H    | Private mobile website checks and managed outbound connections                                    | Done  | `checkpoint/card-09^{commit}`              | `checkpoint/card-09`       |

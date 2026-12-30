@@ -2,7 +2,7 @@ import { fixAdvisor } from './fixAdvisor'
 import { cleanUrl, totalSeconds } from '@hamomo/shared'
 import type { Job, Runner } from '../orchestrator/service'
 import { Rejected } from '../security/targetGuard'
-import { Transport } from '../security/transport'
+import { ProxyFailure, Transport } from '../security/transport'
 import { playwrightExplorer } from './playwrightExplorer'
 import { loadSwarm } from './loadSwarm'
 import { societySimulator } from './societySimulator'
@@ -26,7 +26,10 @@ async function checkEndpoints(job: Job, client: Transport) {
         method: endpoint.method,
         body: endpoint.method === 'POST' ? endpoint.sample : undefined,
       })
-      .catch(() => undefined)
+      .catch((error: unknown) => {
+        if (error instanceof ProxyFailure) throw error
+        return undefined
+      })
     job.signal.throwIfAborted()
     const status = response?.status ?? 0
     const ms = response?.ms ?? 0

@@ -13,12 +13,15 @@
     "@fastify/cors": "^11.2.0",
     "@hamomo/shared": "*",
     "fastify": "^5.7.0",
+    "https-proxy-agent": "^7.0.7",
     "ipaddr.js": "^2.5.0",
     "playwright": "^1.66.1",
+    "proxy-from-env": "^2.1.0",
     "yauzl": "^3.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/proxy-from-env": "^1.0.4",
     "@types/yauzl": "^3.4.0",
     "@types/yazl": "^3.3.1",
     "esbuild": "^0.28.2",

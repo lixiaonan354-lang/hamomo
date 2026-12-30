@@ -10,6 +10,11 @@ export const engineering = {
     '本地存储不可用，最近的报告只会保留到本次会话结束。',
     '保存できないため、履歴はこのセッションの間だけ保持されます。',
   ],
+  proxyFailed: [
+    'The test server could not open a proxy connection. Check its network settings and retry. The site could not be evaluated.',
+    '测试服务器未能通过代理建立连接。请检查服务器网络设置后重试，暂时无法判断网站是否正常。',
+    'テストサーバーのプロキシ接続に失敗しました。ネットワーク設定を確認して再試行してください。サイトの状態は判定できません。',
+  ],
   browserMissing: [
     'Chromium unavailable. Run npx playwright install chromium, then retry.',
     '未找到 Chromium。请运行 npx playwright install chromium 后重试。',

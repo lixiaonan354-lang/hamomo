@@ -63,6 +63,12 @@ Open [127.0.0.1:4100](http://127.0.0.1:4100). Chromium, a non-root service and S
 
 **Testing a host app** · Loopback in Docker points into the container. For a service on your computer, run Hamomo on the same host using the development instructions below. A repository path or Git URL produces a command preview. Hamomo never clones or executes it.
 
+### Test a website from a phone
+
+Open the full service through an authenticated, owner-only HTTPS gateway. Choose **Website**, paste the final HTTPS URL, confirm permission and select **Rapid pulse**. Use **Read page once** for an optional audience suggestion. Choose **Launch mission** and check the report for page loads, HTTP status and screenshots. Instant demo and the public Pages site use synthetic data.
+
+Chromium runs on the server. The phone controls the test and displays results. Loopback refers to the server, and a 10,000-person cohort does not send 10,000 requests. Keep the API private. See [private mobile access and managed networks](SECURITY.md#private-mobile-access).
+
 ## Inside a mission
 
 ```mermaid

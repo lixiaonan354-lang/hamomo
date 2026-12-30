@@ -57,3 +57,7 @@ Each starfield keeps a selection mask alongside cached geometry. It reuses the m
 ## 011 · Preserve the tap after a fast drag
 
 On a touch screen, Chromium may use the next tap to stop an inertial scroll even after a horizontal swipe on a rail with vertical panning enabled. A local, non-passive touch listener cancels the browser default only for an active single-finger drag. This adds a small synchronous check on the rail. It leaves vertical scrolling, pinch zoom and normal button activation to the browser. The regression test releases at seven and immediately taps the plus button to require eight.
+
+## 012 · Preserve validated destinations on managed networks
+
+An operator may enable an environment proxy for public website reads. CONNECT carries the validated IP for HTTP and HTTPS, while Host and TLS identify the original site. This requires a trusted proxy that accepts IP destinations. A refusal stops the mission without retrying directly or blaming the target. The same timeout and request ceiling apply. Loopback and uploads stay outside this path. A separate authenticated gateway protects mobile access to the single-user service.

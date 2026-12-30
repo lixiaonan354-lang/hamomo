@@ -16,7 +16,7 @@ import {
 import { buildApp } from '../app'
 import { type Job } from '../orchestrator/service'
 import { validateSubmission } from '../security/targetGuard'
-import { Transport } from '../security/transport'
+import { ProxyFailure, Transport } from '../security/transport'
 import { summarize, loadSwarm } from './loadSwarm'
 import { launchBrowser, playwrightExplorer } from './playwrightExplorer'
 import { realRunner } from './runner'
@@ -159,6 +159,39 @@ it('collects real browser evidence, streams a connected mission and protects ima
     await app.close()
   }
 }, 35000)
+it('separates a proxy outage from website and API defects in live reports', async () => {
+  vi.spyOn(Transport.prototype, 'fetch').mockRejectedValue(new ProxyFailure())
+  const app = buildApp()
+  try {
+    const preview = await app.inject({
+      url: '/api/preview',
+      method: 'POST',
+      payload: { url: origin, authorized: false },
+    })
+    expect(preview.statusCode).toBe(502)
+    expect(preview.json()).toEqual({ error: 'proxyFailed' })
+    for (const mode of ['url', 'api'] as const) {
+      const payload = input()
+      payload.config.mode = mode
+      payload.config.profile.cohortSize = 1
+      if (mode === 'api') payload.spec = 'GET /status'
+      const response = await app.inject({ url: '/api/missions', method: 'POST', payload })
+      expect(response.statusCode).toBe(202)
+      const route = '/api/missions/' + response.json<ReportSnapshot>().id
+      await app.inject(route + '/stream')
+      const report = ReportSnapshotSchema.parse((await app.inject(route)).json())
+      expect(report.stage).toBe('failed')
+      expect(report.notices).toContain('proxyFailed')
+      expect(report.bugs).toEqual([])
+      expect(report.metrics).toEqual([])
+      expect(report.experience).toBeUndefined()
+      expect(report.explorers.some((step) => step.status !== undefined)).toBe(false)
+    }
+  } finally {
+    await app.close()
+  }
+}, 15000)
+
 it('reports an unavailable browser and closes Chromium during cancellation', async () => {
   const { job, client, abort } = await jobOf()
   await playwrightExplorer(job, client, async () => {

@@ -2,6 +2,8 @@ import http from 'node:http'
 import https from 'node:https'
 import { isIP } from 'node:net'
 import { extname } from 'node:path'
+import { HttpsProxyAgent } from 'https-proxy-agent'
+import { getProxyForUrl } from 'proxy-from-env'
 import { pause } from '@hamomo/shared'
 import { Rejected, type Validated } from './targetGuard'
 
@@ -36,6 +38,29 @@ const offline = () => ({
   body: Buffer.from('404'),
   ms: 0,
 })
+
+export class ProxyFailure extends Rejected {
+  constructor() {
+    super('proxyFailed')
+  }
+}
+
+// Use CONNECT for both schemes. An ordinary forward proxy would resolve the
+// hostname again. Only the vetted address may be used as the tunnel endpoint.
+function outboundAgent(origin: string, signal: AbortSignal) {
+  if (process.env.HAMOMO_USE_ENV_PROXY !== '1') return false
+  const proxy = getProxyForUrl(origin)
+  if (!proxy) return false
+  try {
+    const url = new URL(proxy)
+    if (!['http:', 'https:'].includes(url.protocol)) throw new ProxyFailure()
+    // Also cancel the connection to the proxy while waiting for CONNECT.
+    const options = { signal, keepAlive: false, maxSockets: 1 }
+    return new HttpsProxyAgent(url, options)
+  } catch {
+    throw new ProxyFailure()
+  }
+}
 
 // One queue covers the browser, API and load phases. Even Chromium subresources
 // have to pass the same origin, rate, address and byte checks.
@@ -117,7 +142,15 @@ export class Transport {
       const secure = url.protocol === 'https:'
       const request = secure ? https.request : http.request
       const hostname = target.url.hostname.replace(/^\[|\]$/g, '')
-      // Direct connections to the pinned literal. No proxy, redirects, ambient cookies or external DNS round trips.
+      const deadline = AbortSignal.any([signal, AbortSignal.timeout(8000)])
+      const agent = target.local ? false : outboundAgent(target.url.origin, deadline)
+      let connected = !agent
+      if (agent)
+        agent.once('proxyConnect', ({ statusCode }: { statusCode: number }) => {
+          connected = statusCode === 200
+        })
+      // Keep the vetted IP as the destination, even for a proxy tunnel.
+      // TLS and Host retain the original name. No ambient cookies or automatic redirects.
       return await new Promise<Payload>((resolve, reject) => {
         const req = request(
           {
@@ -126,8 +159,8 @@ export class Transport {
             path: url.pathname + url.search,
             method,
             servername: isIP(hostname) ? undefined : hostname,
-            agent: false,
-            signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+            agent,
+            signal: deadline,
             headers: {
               host: target.url.host,
               'user-agent': userAgent ?? 'Hamomo QA/1.0',
@@ -139,6 +172,12 @@ export class Transport {
             },
           },
           (res) => {
+            // A gateway rejection is not a response from the tested website.
+            if (!connected) {
+              res.destroy()
+              reject(new ProxyFailure())
+              return
+            }
             const chunks: Buffer[] = []
             let bytes = 0
             res.on('data', (chunk: Buffer) => {
@@ -181,7 +220,7 @@ export class Transport {
             })
           },
         )
-        req.once('error', reject)
+        req.once('error', (error) => reject(connected || signal.aborted ? error : new ProxyFailure()))
         req.end(body)
       })
     } finally {

@@ -78,7 +78,13 @@ export function useDetection({
         const error = messageKey(data.error)
         setPage({
           key,
-          error: ['previewBusy', 'blockedTarget', 'authorization', 'invalidTarget'].includes(error)
+          error: [
+            'previewBusy',
+            'blockedTarget',
+            'authorization',
+            'invalidTarget',
+            'proxyFailed',
+          ].includes(error)
             ? error
             : 'previewFailed',
         })
