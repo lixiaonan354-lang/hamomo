@@ -1,20 +1,22 @@
-# Hamomo · CARD-09 handoff
+# Hamomo · CARD-10 handoff
 
-The full service now supports private mobile access on networks that require a trusted outbound proxy. Resolve `checkpoint/card-09^{commit}` or consult [the board](TASK_BOARD.md) for the implementation revision.
+Full-service mobile startup and recovery are complete. The [task board](TASK_BOARD.md) records the implementation commits for `checkpoint/card-09` and `checkpoint/card-10`. The tagged revisions can also be resolved with `git rev-parse 'checkpoint/card-10^{commit}'`.
 
-## Current architecture
+## Entry points
 
-- [GitHub Pages](https://lixiaonan354-lang.github.io/hamomo/) and `dist/Hamomo.html` are synthetic demos. The live edition serves Vite assets, Fastify APIs, SQLite history, screenshots and SSE from one origin. Start it locally with `docker compose up --build` at `http://127.0.0.1:4100`. A phone needs a private authenticated gateway to that service. See [private mobile access](SECURITY.md#private-mobile-access).
-- `HAMOMO_PUBLIC_ORIGIN` allows one gateway origin. The gateway owns access control. `HAMOMO_USE_ENV_PROXY=1` enables an operator-managed HTTP(S) proxy for eligible public reads. The proxy receives the validated IP on CONNECT. Host and TLS retain the submitted name. Each request has one deadline for connection setup and reading. No target controls the proxy.
-- Public preview requires explicit permission. Remote missions stay read-only, use one worker, start at most one request per second and share a 45-request ceiling. Failed proxy connections stop the run without assigning a site defect. A real public report includes observed browser steps and skips load testing and overall release scores. See [scoring](docs/SCORING.md).
-- The multilingual React launchpad retains local intake analysis, the 1–10,000 person editor, continuous starfield and touch controls. The alignment model selects a small representative squad for Chromium. Forecasts remain separate from observed evidence.
+- [GitHub Pages](https://lixiaonan354-lang.github.io/hamomo/) and the single-file `dist/Hamomo.html` use the synthetic showcase. They send no backend probes. Starting a demo does not contact an entered target.
+- `docker compose up --build` serves the live application on `http://127.0.0.1:4100`. A phone can use an authenticated owner-only gateway to the full service. Configure the precise external origin, keep the upstream private and preserve the Host, Origin and event stream. See [mobile instructions](README.md#test-a-website-from-a-phone) and [security boundaries](SECURITY.md#private-mobile-access).
+- Production Fastify serves the compiled frontend with a service marker. Only the full client checks health. It shares one connection state across pages, limits each check to five seconds and retries after 1.5 and 4 seconds. Manual reconnect, a return to the foreground and network restoration can recheck health. Stale results cannot replace the current state. The launchpad retains its form during outages. Changing a URL still clears permission. No recovery path submits a job.
+- The 1–10,000 person editor controls a deterministic cohort. A representative Chromium squad supplies observations. Public tests require explicit permission, stay read-only and share a single worker, one request start per second and a 45-request budget. Optional managed proxy support preserves the vetted IP and TLS name. A proxy failure stops the run without reporting a site defect.
+- SQLite stores mission snapshots and screenshots. SSE supports reconnecting to active runs. Check browser evidence separately from synthetic forecasts. Public checks have no load samples or overall release score. See [scoring](docs/SCORING.md).
 
 ## Verification
 
-- Strict types, ESLint, Prettier, 127 tests across 30 files, production builds, compiled-server smoke, the offline build and browser scenarios passed.
-- A loopback proxy fixture covered default-off behavior, bypasses, destination pinning, cancellation, deadlines and gateway refusals. Browser and API failures produced no website defect or prediction. The gateway check rejected foreign origins and public previews without authorization.
-- A separate 390 × 844 touch emulation run submitted an authorized check of the project's own public showcase through the built server. It recorded one Chromium page load, HTTP 200, five steps, a screenshot, no clicks, no load samples and no overall score. This was a controlled service check. It did not verify a physical phone or a business workflow.
+- TypeScript, ESLint, Prettier, 132 tests across 31 files, production builds, compiled-server smoke, offline packaging and browser scenarios passed. Recovery tests cover signed-out HTML, HTTP failures, cancellation, timeouts, stale responses, preservation of draft values and zero submissions on reconnect.
+- The Compose smoke test passed with the current builds and locked production dependencies mounted read-only into the existing Hamomo Chromium image. A fresh multi-stage Docker build exceeded the available space on the VFS storage driver.
+- A separate emulation matrix covered 320, 360, 375, 390 and 430 CSS pixels on WebKit, Chromium and Firefox. All 15 cases retained the URL and 2,357-person cohort through network changes. No horizontal overflow or unsolicited submission was observed. The matrix sampled three languages and both themes. It did not establish physical-device performance.
+- A separate authorized browser run against the project's own public showcase recorded HTTP 200 with screenshot evidence. The report separated an observed page visit from unverified business flows and withheld an overall score.
 
 ## Next handoff
 
-CARD-10 can address connection recovery in the full web client. A failed initial health request currently leaves the client in demo mode even after the network recovers. Preserve the static edition's zero-backend behavior and never replay a submission automatically. Run `npm run check`, `npm run test:smoke`, `npm run build:offline` and `npm run test:e2e`. CI publishes only the static showcase from main.
+The next scoped change can start at CARD-11. Keep owner-specific gateway URLs and data out of Git. Preserve separate static and live behavior, run `npm run check`, `npm run test:smoke`, `npm run build:offline` and `npm run test:e2e`, then record a new annotated checkpoint. GitHub CI publishes the static showcase only.

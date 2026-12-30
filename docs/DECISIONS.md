@@ -61,3 +61,7 @@ On a touch screen, Chromium may use the next tap to stop an inertial scroll even
 ## 012 · Preserve validated destinations on managed networks
 
 An operator may enable an environment proxy for public website reads. CONNECT carries the validated IP for HTTP and HTTPS, while Host and TLS identify the original site. This requires a trusted proxy that accepts IP destinations. A refusal stops the mission without retrying directly or blaming the target. The same timeout and request ceiling apply. Loopback and uploads stay outside this path. A separate authenticated gateway protects mobile access to the single-user service.
+
+## 013 · Separate the installed edition from connection state
+
+The production service marker selects the full client before its first health response. A temporary outage keeps the form in place and disables launch. One shared monitor bounds automatic retries, ignores stale replies and rechecks on foreground or network restoration. Reconnection reads health and history only. This adds a short wait on slow networks while protecting real test requests from silent simulation or duplicate submission. Static builds skip this monitor entirely.

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from './App'
 import { catalog, getLocale, setLocale } from './i18n'
@@ -10,7 +10,54 @@ afterEach(() => {
   cleanup()
   setLocale('en-US')
   localStorage.clear()
+  document.querySelector('meta[name="hamomo-api"]')?.remove()
   vi.unstubAllGlobals()
+})
+it('keeps a live mobile draft through outages and only reenables an authorized launch', async () => {
+  const meta = document.createElement('meta')
+  meta.name = 'hamomo-api'
+  document.head.append(meta)
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width'),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
+  setLocale('zh-CN')
+  let healthy = false
+  const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') throw Error('unrequested submission')
+    if (url === '/api/health')
+      return healthy
+        ? Response.json({ service: 'hamomo', status: 'ok' })
+        : new Response(null, { status: 503 })
+    return Response.json([])
+  })
+  vi.stubGlobal('fetch', fetcher)
+  const { container } = render(<App />)
+  const retry = await screen.findByRole('button', { name: '重新连接' })
+  const launch = container.querySelector('.launch-btn')
+  expect(launch).toBeDisabled()
+  expect(container.querySelector('.static-showcase')).toBeNull()
+  const input = screen.getByPlaceholderText('https://your-app.com')
+  const target = 'https://app.example/checkout'
+  fireEvent.change(input, { target: { value: target } })
+  const authorization = screen.getByRole('checkbox', { name: /我拥有该目标/ })
+  fireEvent.click(authorization)
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(launch).toBeDisabled()
+  healthy = true
+  fireEvent.click(retry)
+  await waitFor(() => expect(launch).toHaveTextContent('启动任务'))
+  expect(launch).toBeEnabled()
+  expect(input).toHaveValue(target)
+  expect(authorization).toBeChecked()
+  expect(container.querySelectorAll('.studio .form-grid select')[1]).toHaveValue('rapid')
+  fireEvent.change(input, { target: { value: target + '/different' } })
+  expect(authorization).not.toBeChecked()
+  expect(launch).toBeDisabled()
+  expect(fetcher.mock.calls.every(([, init]) => !init?.method || init.method === 'GET')).toBe(true)
 })
 it('switches the whole shell in place, persists preferences and respects the theme', async () => {
   vi.stubGlobal('matchMedia', () => ({

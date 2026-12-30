@@ -4,7 +4,13 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { makeReport, scenarioConfig } from '@hamomo/shared'
 import { useMissions } from './useMissions'
 const backend = vi.hoisted(() => ({ connected: true }))
-vi.mock('../../api', () => ({ apiBase: '/api', useBackend: () => backend.connected }))
+vi.mock('../../api', () => ({
+  apiBase: '/api',
+  useBackend: () => ({
+    connection: backend.connected ? 'ready' : 'showcase',
+    retryConnection: vi.fn(),
+  }),
+}))
 class Feed {
   static all: Feed[] = []
   onmessage: ((message: { data: string }) => void) | null = null

@@ -32,7 +32,7 @@ import { Dialog, FluidTabs, GlassSurface } from '../../design/primitives'
 import { CountField } from '../../design/CountField'
 import { Select } from '../../design/fields'
 import { Avatar, portraitIndex } from '../../design/Hero'
-import { apiBase, useBackend } from '../../api'
+import { apiBase } from '../../api'
 import { modes, type Mode } from './layout'
 import { Starfield } from './Starfield'
 import { Dossier } from './Dossier'
@@ -65,16 +65,17 @@ function recentFilters() {
 }
 export const initialProfile = ProfileSchema.parse({ category: 'general', cohortSize: 3000 })
 export default function Society({
+  connected,
   profile = initialProfile,
   searchRequest,
   onChange,
 }: {
+  connected: boolean
   profile?: Profile
   searchRequest?: number
   onChange?: (profile: Profile) => void
 }) {
   const { t, locale } = useCopy()
-  const connected = useBackend()
   const [wide, setWide] = useState(false)
   const [mode, setMode] = useState<Mode>(profile.cohortSize < MAX_CITIZENS ? 'aligned' : 'allPool')
   const [target, setTarget] = useState(profile)

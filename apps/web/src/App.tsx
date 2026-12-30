@@ -420,6 +420,7 @@ export function App() {
             />
           ) : page === 'society' ? (
             <Society
+              connected={missions.connected}
               searchRequest={searchRequest}
               profile={profile}
               onChange={(next) => {
@@ -464,7 +465,9 @@ export function App() {
         </Suspense>
         {person && <Dossier person={person} onClose={() => setPerson(undefined)} />}
         <div className="idle-indicator">
-          <DynamicStatusPill>{t(missions.connected ? 'ready' : 'liveShowcase')}</DynamicStatusPill>
+          <DynamicStatusPill>
+            {t(missions.connected ? 'ready' : missions.serviceLabel)}
+          </DynamicStatusPill>
           <button
             className="shortcut-hint row"
             onClick={() => showKeys(true)}

@@ -50,10 +50,17 @@ function stored(): ReportSnapshot[] {
 export function messageKey(text?: string): MessageKey {
   return text && Object.hasOwn(catalog, text) ? (text as MessageKey) : 'missionError'
 }
+const serviceLabels = {
+  ready: 'serviceReady',
+  showcase: 'liveShowcase',
+  checking: 'serviceChecking',
+  offline: 'serviceOffline',
+} as const
 export function useMissions() {
-  const connected = useBackend()
+  const { connection, retryConnection } = useBackend()
+  const connected = connection === 'ready'
   const [snapshot, setSnapshot] = useState<ReportSnapshot>()
-  const [initialReports] = useState(stored)
+  const [initialReports] = useState(() => (connection === 'showcase' ? stored() : []))
   const localReports = useRef(initialReports)
   const [history, setHistory] = useState<MissionRow[]>(() => initialReports.map(rowOf))
   const [alert, setAlert] = useState<MessageKey>()
@@ -184,6 +191,7 @@ export function useMissions() {
     setAlert(undefined)
     setSending(true)
     try {
+      if (!connected && connection !== 'showcase') throw Error('serviceOffline')
       if (!connected && input.config.duration !== 'demo') throw Error('liveUnavailable')
       if (!connected) {
         const controller = new AbortController()
@@ -225,6 +233,7 @@ export function useMissions() {
       }
       return true
     } catch (e) {
+      if (connected && !request.signal.aborted && e instanceof TypeError) retryConnection()
       if (!request.signal.aborted) setAlert(messageKey(e instanceof Error ? e.message : undefined))
       return false
     } finally {
@@ -302,6 +311,9 @@ export function useMissions() {
   }
   return {
     connected,
+    connection,
+    serviceLabel: serviceLabels[connection],
+    retryConnection,
     snapshot,
     history,
     active,

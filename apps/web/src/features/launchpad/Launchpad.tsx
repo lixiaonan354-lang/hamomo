@@ -10,6 +10,7 @@ import {
   ArrowDown,
   Braces,
   ChevronRight,
+  CircleCheck,
   Clock3,
   CloudUpload,
   Globe2,
@@ -17,14 +18,17 @@ import {
   Image,
   Layers,
   Link2,
+  LoaderCircle,
   Laptop,
   Play,
   Pencil,
   UsersRound,
+  RefreshCw,
   Rocket,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  WifiOff,
   X,
 } from 'lucide-react'
 import {
@@ -125,7 +129,9 @@ export function Launchpad({
     () => !!narrowScreen()?.matches,
     () => false,
   )
-  const demoFirst = !missions.connected && narrow
+  const showcase = missions.connection === 'showcase'
+  const awaitingServer = !showcase && !missions.connected
+  const demoFirst = showcase && narrow
   const countHost = useRef<HTMLDivElement>(null)
   const editCount = useRef<HTMLButtonElement>(null)
   const [fromForm, setFromForm] = useState(false)
@@ -152,8 +158,7 @@ export function Launchpad({
   const url = toUrl(urls[mode].trim())
   const remote = url && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
   const noLoad = !!remote || mode === 'static'
-  const duration =
-    !missions.connected || preset === 'demo' ? 'demo' : noLoad ? 'rapid' : (preset ?? 'rapid')
+  const duration = showcase || preset === 'demo' ? 'demo' : noLoad ? 'rapid' : (preset ?? 'rapid')
   const demo = duration === 'demo'
   const analysis = useDetection({
     mode,
@@ -185,7 +190,13 @@ export function Launchpad({
     },
     [],
   )
-  const busy = missions.sending || validating || !countValid || analysis.pending || !!analysis.error
+  const busy =
+    awaitingServer ||
+    missions.sending ||
+    validating ||
+    !countValid ||
+    analysis.pending ||
+    !!analysis.error
   const issue = error ?? missions.alert
   const clear = () => {
     setError(undefined)
@@ -293,15 +304,38 @@ export function Launchpad({
   )
   const targetLabel = t(mode === 'local' ? 'localUrl' : mode === 'api' ? 'apiUrl' : 'targetUrl')
   return (
-    <div className={'intake-grid' + (missions.connected ? '' : ' static-showcase')}>
+    <div className={'intake-grid' + (showcase ? ' static-showcase' : '')}>
       <GlassSurface className="studio panel">
         <div className="row spread">
-          <h2>{t('newMission')}</h2>
+          <div>
+            <h2>{t('newMission')}</h2>
+            {!showcase && (
+              <div className={'service-state ' + missions.connection} role="status">
+                {missions.connected ? (
+                  <CircleCheck size={15} />
+                ) : missions.connection === 'checking' ? (
+                  <LoaderCircle size={15} />
+                ) : (
+                  <WifiOff size={15} />
+                )}
+                {t(missions.serviceLabel)}
+              </div>
+            )}
+          </div>
           <button className="text-action subtle" onClick={() => setAdvanced(true)}>
             <SlidersHorizontal size={16} />
             {t('advanced')}
           </button>
         </div>
+        {missions.connection === 'offline' && (
+          <div className="service-retry">
+            <span>{t('keepDraft')}</span>
+            <button type="button" className="text-action" onClick={missions.retryConnection}>
+              <RefreshCw size={15} />
+              {t('reconnect')}
+            </button>
+          </div>
+        )}
         <FluidTabs
           label={t('mode')}
           className="target-tabs"
@@ -328,6 +362,8 @@ export function Launchpad({
               <input
                 className="control"
                 inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
                 spellCheck={false}
                 placeholder={examples[mode]}
                 value={urls[mode]}
@@ -503,15 +539,9 @@ export function Launchpad({
           />
           <Select
             icon={<Clock3 size={17} />}
-            label={t(noLoad || !missions.connected ? 'testMethod' : 'duration')}
+            label={t(noLoad || showcase ? 'testMethod' : 'duration')}
             value={duration}
-            values={
-              !missions.connected
-                ? (['demo'] as const)
-                : noLoad
-                  ? (['demo', 'rapid'] as const)
-                  : durations
-            }
+            values={showcase ? (['demo'] as const) : noLoad ? (['demo', 'rapid'] as const) : durations}
             format={(key) =>
               t(
                 key === 'rapid' && noLoad
@@ -572,16 +602,16 @@ export function Launchpad({
                 ? 'loading'
                 : missions.active
                   ? 'inspect'
-                  : demo
-                    ? 'startDemo'
-                    : 'launchNow',
+                  : awaitingServer
+                    ? missions.serviceLabel
+                    : demo
+                      ? 'startDemo'
+                      : 'launchNow',
             )}
           </button>
           <p className="safety">
             <ShieldCheck size={15} />
-            {demo
-              ? t(missions.connected ? 'demoOnly' : 'staticInfo')
-              : t(missions.connected ? 'privacy' : 'liveUnavailable')}
+            {t(showcase ? 'staticInfo' : demo ? 'demoOnly' : 'privacy')}
           </p>
         </div>
       </GlassSurface>
@@ -590,7 +620,7 @@ export function Launchpad({
           <div className="row spread">
             <h2 className="row">
               <Sparkles size={20} />
-              {t(missions.connected ? 'demoTitle' : 'showroom')}
+              {t(showcase ? 'showroom' : 'demoTitle')}
             </h2>
             <span className="duration-badge">
               <Clock3 size={13} />
@@ -602,7 +632,7 @@ export function Launchpad({
             <SpringCard
               key={scenario}
               className={'scenario ' + scenario}
-              disabled={missions.sending || validating || !countValid}
+              disabled={awaitingServer || missions.sending || validating || !countValid}
               onClick={() => {
                 void start({
                   config: {
@@ -617,7 +647,7 @@ export function Launchpad({
               <span>{t(scenario === 'campus' ? 'campusLine' : 'checkoutLine')}</span>
               <b>
                 <Play size={11} fill="currentColor" />
-                {t(missions.connected ? 'playDemo' : 'playShowcase')}
+                {t(showcase ? 'playShowcase' : 'playDemo')}
               </b>
             </SpringCard>
           ))}

@@ -65,6 +65,8 @@ Open [127.0.0.1:4100](http://127.0.0.1:4100). Chromium, a non-root service and S
 
 ### Test a website from a phone
 
+Check the connection indicator under **New mission**. If the service is unavailable, keep the page open and wait for a retry or tap **Reconnect**. The form keeps your URL and cohort size in memory. Reconnecting never submits a task. If the network dropped after you tapped launch, check the history before starting another run.
+
 Open the full service through an authenticated, owner-only HTTPS gateway. Choose **Website**, paste the final HTTPS URL, confirm permission and select **Rapid pulse**. Use **Read page once** for an optional audience suggestion. Choose **Launch mission** and check the report for page loads, HTTP status and screenshots. Instant demo and the public Pages site use synthetic data.
 
 Chromium runs on the server. The phone controls the test and displays results. Loopback refers to the server, and a 10,000-person cohort does not send 10,000 requests. Keep the API private. See [private mobile access and managed networks](SECURITY.md#private-mobile-access).
