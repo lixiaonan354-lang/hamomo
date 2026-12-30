@@ -24,4 +24,4 @@
 | CARD-08       | H    | Precise mobile controls for 1–10,000 citizens and continuous starfield updates                    | Done  | `7f3763a8d0462a284c46603becfb47eb3946d71c` | `checkpoint/card-08`       |
 | CARD-08-TOUCH | L    | Keep the next tap responsive after a fast swipe on the audience slider                            | Done  | `d698aea0629bf1a4fdd5f6f5a9a1f06791330178` | `checkpoint/card-08-touch` |
 | CARD-09       | H    | Private mobile website checks and managed outbound connections                                    | Done  | `3740a4188f5e68a7207e5015137f44d3771ca955` | `checkpoint/card-09`       |
-| CARD-10       | L    | Mobile connection state, bounded recovery and draft preservation                                  | Done  | `checkpoint/card-10^{commit}`              | `checkpoint/card-10`       |
+| CARD-10       | L    | Mobile connection state, bounded recovery and draft preservation                                  | Done  | `e2b7aa4378e0571055146d54c6495ef4137b1f8c` | `checkpoint/card-10`       |
