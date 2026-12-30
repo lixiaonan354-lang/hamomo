@@ -31,3 +31,4 @@
 | CARD-13         | H    | [Independent HTTPS site, verified backups, mobile sign-in and portable desktop apps](docs/STANDALONE.md) | Done  | `9494428010e537aeacd8d53e2e77a156da5e0c37` | `checkpoint/card-13`         |
 | CARD-13-RELEASE | H    | Native ZIP checks and manual transfer of verified files to a draft release                               | Done  | `8e3a213b6e3da4d48f01bb655fb8773dfb756fa1` | `checkpoint/card-13-release` |
 | CARD-14         | H    | [Interactive galaxy, continuous panning, four discoveries and adaptive rendering](docs/BENCHMARKS.md)    | Done  | `6806ad36092057cf52112988a560c55993afcedf` | `checkpoint/card-14`         |
+| CARD-14-RELEASE | H    | Match packaged applications to native CPU architectures and verify Apple silicon on macOS 15             | Done  | `b7035bd8ea012f9ebc3f32b160baba1652cbcb7b` | `checkpoint/card-14-release` |
