@@ -1,6 +1,12 @@
-# Hamomo · CARD-14 handoff
+# Hamomo · CARD-14-RELEASE handoff
 
-[Task board](TASK_BOARD.md) records the implementation SHA and the annotated milestone. The board entry is the only change in the following commit. The independent server and portable packaging described in [Hosting and migration](docs/STANDALONE.md) remain in place.
+[The board](TASK_BOARD.md) records the implementation tag and the following board-only commit. [CARD-14](https://github.com/lixiaonan354-lang/hamomo/tree/checkpoint/card-14) contains the live galaxy. This release revision changes the native checks and documentation. The application, self-hosting contracts, archive contents on desktop and browser budgets are unchanged.
+
+## Distribution checks
+
+- The source ZIP includes the board. CI builds one set of four desktop ZIPs on Linux and hands the actual files to the native jobs. Linux runs the extracted app locally. On Windows, macOS 15 for Apple silicon and macOS 26 for Intel, compare the runner architecture and the packaged runtime before the real browser check. See [ADR 020](docs/DECISIONS.md).
+- A job with no runner has not executed any test. On CARD-14, Linux, Windows and Intel Mac passed. GitHub cancelled both Apple silicon attempts before assignment. Check the latest run on main before using a release. Preserve the native checks and the independent SHA-256 comparison when transferring files to a draft. See [Hosting and migration](docs/STANDALONE.md).
+- Locally, the extracted Linux ZIP opened Chromium and wrote a test database. Negative fixtures rejected a mismatched target, runner architecture and bundled runtime. The CARD-14 source ZIP rebuilt without a Git checkout from the local dependency cache. The resulting web assets and offline file matched the main build byte for byte.
 
 ## Entry points
 
@@ -8,7 +14,7 @@
 - The independent site and desktop builds use the same map and include the server. Only test authorized public sites. Public runs retain the single, two-minute and fifteen-minute inspection options, same-origin protections and read-only budget. A 10,000-person cohort is synthetic. The real browser panel reports the number of browser sessions and sampled evidence separately.
 - Drag in any direction, pinch or scroll, tap a point or search for an ID. The zoom range is 0.24× to 256×. `6` links to six peers, `17` has none. Check the user’s text in the personality editor before saving inferred values. New settings apply to later runs.
 
-## Rendering and interaction
+## Galaxy rendering and interaction
 
 - `apps/web/src/features/society/galaxy.ts` projects a tilted spiral, distant citizens and dust. `orbit.ts` shares a camera model with the front page and volumetric gas. `camera.ts` keeps travel unbounded while rendering a local neighbourhood. One profile can reappear after long travel but has only one projected point and hit target per frame. The depth layer and glints add motion at the rim. Ambient particles carry no profile and create no links.
 - `volume.ts` projects up to 147,456 samples on a worker and corrects the crop on camera movement. `starlight.ts` batches points in WebGL 2. `raster.ts` is the CPU path. `quality.ts` adjusts pixel budgets after sustained frame drops and recovers when idle. `lightshow.ts` creates an optional second worker only during an effect. Each worker has one frame in flight and a single pending update. Shared random draws are available without importing the citizen pool. No URLs, credentials or profile text cross into a render worker.

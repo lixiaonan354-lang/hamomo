@@ -37,7 +37,7 @@ jobs:
         run: |
           python3 tools/portable/pack.py "$RUNNER_TEMP/node" --fetch
           unzip -q dist/Hamomo-Linux-x64.zip -d "$RUNNER_TEMP/Desktop test"
-          node tests/portable.mjs "$RUNNER_TEMP/Desktop test/Hamomo"
+          node tests/portable.mjs "$RUNNER_TEMP/Desktop test/Hamomo" Linux-x64
           source="Hamomo-Independent-Site-${GITHUB_SHA:0:7}.zip"
           TZ=UTC git archive -0 --format=zip --prefix=hamomo/ --output="dist/$source" HEAD
           cd dist
@@ -69,7 +69,7 @@ jobs:
         include:
           - os: windows-latest
             platform: Windows-x64
-          - os: macos-26
+          - os: macos-15
             platform: Mac-Apple
           - os: macos-26-intel
             platform: Mac-Intel
@@ -98,4 +98,4 @@ jobs:
         if: runner.os == 'macOS'
         run: unzip -q "dist/Hamomo-${{ matrix.platform }}.zip" -d "Desktop test"
       - name: Verify the actual desktop archive with the system browser
-        run: node tests/portable.mjs "Desktop test/Hamomo"
+        run: node tests/portable.mjs "Desktop test/Hamomo" "${{ matrix.platform }}"

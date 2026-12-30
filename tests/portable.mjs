@@ -1,7 +1,7 @@
 // Exercise only an explicitly unpacked distribution. No app installed in
 // this repository can satisfy the browser or server part of this test.
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtemp, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -13,17 +13,45 @@ assert.ok(process.argv[2], 'Supply the path of the extracted Hamomo directory')
 const cwd = resolve(process.argv[2])
 const windows = process.platform === 'win32'
 const executable = join(cwd, 'runtime', windows ? 'node.exe' : 'node')
+const host = process.platform + '-' + process.arch
+const platform = new Map([
+  ['linux-x64', 'Linux-x64'],
+  ['win32-x64', 'Windows-x64'],
+  ['darwin-arm64', 'Mac-Apple'],
+  ['darwin-x64', 'Mac-Intel'],
+]).get(host)
+assert.ok(platform, 'Unsupported desktop test host ' + host)
+if (process.argv[3]) assert.equal(platform, process.argv[3], 'Wrong host for this desktop archive')
+if (process.env.GITHUB_ACTIONS === 'true') {
+  assert.equal(
+    process.env.RUNNER_ARCH,
+    process.arch.toUpperCase(),
+    'Use the native runner architecture',
+  )
+}
 for (const path of [
   executable,
   join(cwd, 'runtime', 'LICENSE'),
   join(cwd, 'notices', '@fontsource-variable', 'inter', 'LICENSE'),
 ])
   assert.ok((await stat(path)).isFile())
-const data = await mkdtemp(join(tmpdir(), 'Hamomo test '))
-const env = { ...process.env, HAMOMO_DATA_DIR: data }
+const env = { ...process.env, NODE_OPTIONS: '' }
 for (const key of Object.keys(env)) {
-  if (/^(?:RENDER_|RAILWAY_|HAMOMO_(?!DATA_DIR$)|NODE_PATH$)/.test(key)) delete env[key]
+  if (/^(?:RENDER_|RAILWAY_|HAMOMO_|NODE_PATH$)/.test(key)) delete env[key]
 }
+// A translated Intel executable can start successfully on Apple silicon.
+// Check the bundled runtime before the browser smoke test creates any data.
+const runtime = execFileSync(executable, ['--print', 'process.platform + "-" + process.arch'], {
+  cwd,
+  env,
+  encoding: 'utf8',
+  timeout: 15000,
+  maxBuffer: 1024,
+}).trim()
+assert.equal(runtime, host, 'The packaged runtime must match the native test host')
+console.log('Native runtime verified', platform, runtime)
+const data = await mkdtemp(join(tmpdir(), 'Hamomo test '))
+env.HAMOMO_DATA_DIR = data
 const entry = process.platform === 'darwin' ? 'Hamomo.command' : 'hamomo.sh'
 const server = spawn(
   windows ? executable : join(cwd, entry),
