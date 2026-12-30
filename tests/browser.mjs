@@ -3,6 +3,15 @@ import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 
+export function openChromium() {
+  const executablePath = [
+    process.env.HAMOMO_CHROMIUM,
+    chromium.executablePath(),
+    '/usr/bin/chromium',
+    '/usr/bin/google-chrome',
+  ].find((file) => file && existsSync(file))
+  return chromium.launch({ executablePath, headless: true })
+}
 export async function openShowcase() {
   const server = await preview({
     root: resolve('apps/web'),
@@ -11,14 +20,8 @@ export async function openShowcase() {
     logLevel: 'error',
     preview: { host: '127.0.0.1', port: 0, open: false },
   })
-  const executablePath = [
-    process.env.HAMOMO_CHROMIUM,
-    chromium.executablePath(),
-    '/usr/bin/chromium',
-    '/usr/bin/google-chrome',
-  ].find((file) => file && existsSync(file))
   try {
-    const browser = await chromium.launch({ executablePath, headless: true })
+    const browser = await openChromium()
     const port = server.httpServer.address().port
     const url = 'http://127.0.0.1:' + port + '/hamomo/'
     return {

@@ -1,3 +1,4 @@
+import { serviceFetch } from '../../session'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   advance,
@@ -157,7 +158,7 @@ export function useMissions() {
   useEffect(() => {
     const controller = new AbortController()
     if (connected)
-      void fetch(apiBase + '/missions', { signal: controller.signal })
+      void serviceFetch(apiBase + '/missions', { signal: controller.signal })
         .then((res) => {
           if (!res.ok) throw Error()
           return res.json()
@@ -223,7 +224,7 @@ export function useMissions() {
               })
           })
       } else {
-        const res = await fetch(apiBase + '/missions', {
+        const res = await serviceFetch(apiBase + '/missions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(input),
@@ -268,7 +269,7 @@ export function useMissions() {
     const request = new AbortController()
     opening.current = request
     try {
-      const response = await fetch(apiBase + '/missions/' + encodeURIComponent(id), {
+      const response = await serviceFetch(apiBase + '/missions/' + encodeURIComponent(id), {
         signal: request.signal,
       })
       if (!response.ok) throw Error()
@@ -297,10 +298,13 @@ export function useMissions() {
     const request = new AbortController()
     stopping.current = request
     try {
-      const res = await fetch(apiBase + '/missions/' + encodeURIComponent(snapshot.id) + '/cancel', {
-        method: 'POST',
-        signal: request.signal,
-      })
+      const res = await serviceFetch(
+        apiBase + '/missions/' + encodeURIComponent(snapshot.id) + '/cancel',
+        {
+          method: 'POST',
+          signal: request.signal,
+        },
+      )
       if (!res.ok) throw Error()
       const report = ReportSnapshotSchema.parse(await res.json())
       if (request.signal.aborted || current.current?.id !== report.id) return

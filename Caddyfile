@@ -1,0 +1,5 @@
+{$HAMOMO_DOMAIN} {
+	# Caddy preserves the original Host, forwards streaming events promptly
+	# and obtains and renews the certificate for this exact hostname.
+	reverse_proxy hamomo:4100
+}

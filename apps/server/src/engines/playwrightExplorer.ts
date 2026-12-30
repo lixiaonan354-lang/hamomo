@@ -335,6 +335,11 @@ async function explore(
   }
   if (controller.signal.reason instanceof ProxyFailure) throw controller.signal.reason
 }
+// Small containers can visit the same profiles one at a time. A deployment
+// setting must never increase the one-worker ceiling for public websites.
+export function browserWorkers(local: boolean, lowMemory = process.env.HAMOMO_LOW_MEMORY === '1') {
+  return local && !lowMemory ? 3 : 1
+}
 export async function playwrightExplorer(job: Job, client: Transport, launch = launchBrowser) {
   job.signal.throwIfAborted()
   const browser = await launch().catch(() => undefined)
@@ -361,7 +366,9 @@ export async function playwrightExplorer(job: Job, client: Transport, launch = l
   }
   try {
     if (suppressCaptures(job)) job.emit({ type: 'notice', code: 'privateImages' })
-    const results = await Promise.allSettled(Array.from({ length: client.local ? 3 : 1 }, worker))
+    const results = await Promise.allSettled(
+      Array.from({ length: browserWorkers(client.local) }, worker),
+    )
     job.signal.throwIfAborted()
     const firstError = results.find((r) => r.status === 'rejected')
     if (firstError) throw firstError.reason

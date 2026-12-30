@@ -1,3 +1,4 @@
+import { temporaryStorage } from '../../session'
 import {
   useEffect,
   useRef,
@@ -349,6 +350,11 @@ export function Launchpad({
             {t('advanced')}
           </button>
         </div>
+        {!showcase && temporaryStorage && (
+          <p className="service-retry" role="note">
+            {t('temporaryStorage')}
+          </p>
+        )}
         {missions.connection === 'offline' && (
           <div className="service-retry">
             <span>{t('keepDraft')}</span>

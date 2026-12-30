@@ -1,0 +1,46 @@
+# Single-owner HTTPS site. The browser worker has no published host port.
+name: hamomo-site
+services:
+  hamomo:
+    build:
+      context: .
+      target: runtime
+    init: true
+    restart: unless-stopped
+    environment:
+      HAMOMO_STANDALONE: '1'
+      HAMOMO_LOW_MEMORY: ${HAMOMO_LOW_MEMORY:-0}
+      HAMOMO_PUBLIC_ORIGIN: https://${HAMOMO_DOMAIN:?Run sh site.sh with your domain}
+      HAMOMO_OWNER_PASSWORD: ${HAMOMO_OWNER_PASSWORD:?Set a private owner password}
+    volumes:
+      - history:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    shm_size: 256mb
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 25s
+    pids_limit: 512
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      hamomo:
+        condition: service_healthy
+    environment:
+      HAMOMO_DOMAIN: ${HAMOMO_DOMAIN:?Run sh site.sh with your domain}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - config:/config
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  history:
+  certificates:
+  config:

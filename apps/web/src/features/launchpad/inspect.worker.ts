@@ -1,3 +1,4 @@
+import '../../noEval'
 import { inspectMaterial, type Material } from './material'
 
 self.onmessage = async ({ data }: MessageEvent<Material>) => {

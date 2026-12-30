@@ -13,3 +13,5 @@ data/
 test-results/
 playwright-report/
 .vite/
+
+site-backups/

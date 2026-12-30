@@ -1,3 +1,4 @@
+import { serviceFetch } from '../../session'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type GrayTestConfig, type Profile } from '@hamomo/shared'
 import { fileKeywords, locationKeywords, recommend } from '@hamomo/shared/audience'
@@ -80,7 +81,7 @@ export function useDetection({
         const url = new URL(address)
         url.search = ''
         url.hash = ''
-        const response = await fetch(apiBase + '/preview', {
+        const response = await serviceFetch(apiBase + '/preview', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ url: url.href, authorized }),

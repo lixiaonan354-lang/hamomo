@@ -39,7 +39,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['tests/{browser,e2e,benchmark}.mjs'],
+    files: ['tests/{browser,e2e,benchmark,standalone}.mjs'],
     languageOptions: {
       globals: {
         document: 'readonly',

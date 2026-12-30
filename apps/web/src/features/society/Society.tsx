@@ -1,3 +1,4 @@
+import { serviceFetch } from '../../session'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -165,7 +166,7 @@ export default function Society({
   useEffect(() => {
     if (!connected) return
     const controller = new AbortController()
-    void fetch(apiBase + '/personas/summary', { signal: controller.signal })
+    void serviceFetch(apiBase + '/personas/summary', { signal: controller.signal })
       .then((res) => res.json())
       .then((data) => {
         if (!controller.signal.aborted && Array.isArray(data.presets)) setPresets(data.presets)
@@ -186,7 +187,7 @@ export default function Society({
     const items = [item, ...presets.filter((x) => x.name !== item.name)].slice(0, 50)
     try {
       if (connected) {
-        const res = await fetch(apiBase + '/personas/align', {
+        const res = await serviceFetch(apiBase + '/personas/align', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ saveAs: item.name, profile: target }),

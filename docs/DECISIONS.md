@@ -79,3 +79,7 @@ Compared with `fff407e`, the phone-size Launchpad draw callback P95 fell from 3.
 ## 016 · Distinguish missing visual evidence from website defects
 
 A public browser could capture the page after its load event but before a script requested its images. Hamomo now observes the browser's own visual requests and waits for 240 ms without activity, up to six seconds per public profile. No extra probe is issued. A timeout or a policy exclusion is described separately from a website error. The report opens masked captures for this mission on demand. Exported rows contain the limitation and omit image URLs. The tradeoff is a longer public inspection on asset-heavy sites. The suite grew from 147 to 153 tests.
+
+## 017 · Run an independent single-owner site
+
+The full application serves a separate 7,161-byte gzip login entry behind HTTPS. An opaque in-memory session protects both the API and already-open streams. This keeps credentials out of static builds and browser workers, at the cost of single-instance operation and sign-in after restart. SQLite volumes and verified snapshots preserve evidence across upgrades. Headless Shell with serial local profiles reduced the sampled peak from 699.26 to 357.46 MiB on one controlled prototype. Precomputed transparency and a smaller canvas raised the desktop login sample from 28.13 to 58.07 frames/s. The suite grew from 153 to 160 tests. See [measurements and limits](BENCHMARKS.md).

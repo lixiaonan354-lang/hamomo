@@ -8,13 +8,14 @@ import assert from 'node:assert/strict'
 
 // Exercise the distributed bundle in a fresh process with an empty database.
 // A demo must never be required to initialize live rules or redaction.
-export async function withProduction(run) {
+export async function withProduction(run, settings = {}) {
   await mkdir('dist', { recursive: true })
   const data = await mkdtemp(resolve('dist', 'production-test-'))
   const server = spawn(process.execPath, ['apps/server/dist/index.js'], {
     stdio: ['ignore', 'pipe', 'inherit'],
     env: {
       ...process.env,
+      ...settings,
       NODE_ENV: 'production',
       HOST: '127.0.0.1',
       PORT: '0',
@@ -27,7 +28,7 @@ export async function withProduction(run) {
     const [line] = await once(stdout, 'line', { signal: AbortSignal.timeout(12000) })
     const origin = line.match(/^Hamomo · (http:\/\/127\.0\.0\.1:\d+)$/)?.[1]
     assert.ok(origin)
-    return await run(origin)
+    return await run(origin, data)
   } finally {
     stdout.close()
     server.kill('SIGTERM')

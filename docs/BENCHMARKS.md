@@ -1,5 +1,34 @@
 # Hamomo performance measurements
 
+## Independent site · CARD-13
+
+The owner sign-in entry uses 7,161 bytes of gzip HTML, JavaScript and CSS plus 257,110 bytes of WebP art. The form does not load the application bundle. Two CI checks cap the entry code at 20,000 bytes and its textures at 280,000. The signed-in application contains 225,222 bytes of initial JavaScript and 13,207 bytes of CSS after gzip, up 1,816 and 113 bytes respectively from CARD-12. The QR renderer loads only when opened. All application routes total 454,116 bytes of JS and 30,772 bytes of CSS after gzip.
+
+### Sign-in motion
+
+Linux x64, headless Chromium 156, local Caddy HTTPS, 180 frame intervals after warm-up. The first three viewports used mobile emulation at a device scale factor of two. The desktop used scale one. The frame rate is the observed rate of browser animation callbacks. Physical phones, display refresh and power draw were outside this measurement.
+
+| Viewport   | Canvas backing pixels | Frames/s | P95 interval |
+| ---------- | --------------------- | -------: | -----------: |
+| 390 × 844  | 780 × 802             |    59.34 |      16.8 ms |
+| 320 × 568  | 640 × 404             |    59.67 |      16.7 ms |
+| 844 × 390  | 948 × 780             |    57.76 |      16.8 ms |
+| 1440 × 920 | 957 × 920             |    58.07 |      16.8 ms |
+
+The first implementation used full-screen blending and 446,532 bytes of dust textures. It reached 28.13 frames/s at 1440 × 920 in the same four-viewport sequence. A first pass with precomputed transparency reached 47.16. Cropping out the form reduced the desktop canvas from 1,324,800 to 880,440 pixels. Two separate 120-interval desktop checks then averaged 60.00 and 59.02 frames/s. Use `node tools/render-nebula.mjs entry` with FFmpeg and libwebp to reproduce the feathered spiral. The interactive society uses its own renderer.
+
+### Browser workers
+
+We measured a local in-memory HTML prototype with an intentional overflow, five real profiles and 10,000 synthetic citizens. These are sampled process PSS totals from Linux `/proc` for the application container, including Chromium and its children. The sampling probe and the external Caddy proxy were excluded. All variants completed 23 steps with five loaded profiles, screenshots and two layout findings.
+
+| Runtime · Chromium 156.0.8078.159          | Peak sampled PSS |
+| ------------------------------------------ | ---------------: |
+| Chromium, up to three local contexts       |       699.26 MiB |
+| Chromium, one local context                |       551.89 MiB |
+| Chromium Headless Shell, one local context |       357.46 MiB |
+
+The image uses Headless Shell. `HAMOMO_LOW_MEMORY=1` runs profiles sequentially and can take longer. Public requests were already serial. These samples cannot measure short spikes, filesystem cache or arbitrary sites. The rootless test daemon exposed a 16 GiB parent cgroup and could not enforce a per-container 512 MiB limit. Run `docker build -t hamomo-site:smoke .` followed by `npm run test:site -- --docker` to check the observed cgroup value and a two-profile fixture on a Docker host with memory controls. A successful run does not establish a general minimum memory requirement.
+
 ## Visual evidence · CARD-12
 
 After the capture viewer and translated notices, the production bundle contained 223,406 bytes of initial JavaScript and 13,094 bytes of initial CSS after gzip. Initial markup references grew by 419 gzip bytes of JavaScript. Across all routes the JS and CSS totals were 446,278 and 30,659 gzip bytes. The galaxy renderer and art are unchanged from the measurements below. The public capture wait belongs to the browser worker. It adds at most six seconds per profile and does not change navigation timing or the public request ceiling.

@@ -36,7 +36,9 @@ export default defineConfig({
             },
             {
               name: 'contracts',
-              test: /packages\/shared\/src\/(?:domain|personas\/(?:language|generator)|missions\/(?:contracts|spec)|simulator\/types)\.ts$/,
+              // The chunk initializes schemas at import time, so configure
+              // the no-eval validator in this chunk, before the first schema.
+              test: /(?:apps\/web\/src\/noEval|packages\/shared\/src\/(?:domain|personas\/(?:language|generator)|missions\/(?:contracts|spec)|simulator\/types))\.ts$/,
               priority: 15,
             },
             { name: 'projection', test: /packages\/shared\/src\/society\//, priority: 10 },

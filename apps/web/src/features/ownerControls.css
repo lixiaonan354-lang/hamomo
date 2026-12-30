@@ -1,0 +1,36 @@
+.owner-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.owner-buttons .btn {
+  flex: 1 1 max-content;
+  min-height: 44px;
+  padding-inline: 10px;
+  justify-content: center;
+}
+.owner-buttons .btn[aria-expanded='true'] {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+#phone-site:not([hidden]) {
+  display: grid;
+  margin-top: 12px;
+  justify-items: center;
+  gap: 12px;
+  padding: 15px;
+  border-radius: 16px;
+  background: var(--soft);
+}
+#phone-site svg {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+#phone-site code {
+  user-select: all;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--accent-ink);
+}

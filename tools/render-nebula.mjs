@@ -1,13 +1,19 @@
 // Offline art pass. Run node tools/render-nebula.mjs with FFmpeg + libwebp.
-// This stores only the optically thin dust. All stars are live, indexed points.
+// This stores only the optically thin dust. Individual stars are drawn at runtime.
+// Pass "entry" to reproduce the feathered sign-in background.
 import { spawnSync } from 'node:child_process'
 
 // Pass "veil" for the stationary deep-space layer shown between the stars.
+const entry = process.argv[2] === 'entry'
+const channels = entry ? 4 : 3
 const veil = process.argv[2] === 'veil'
-const side = veil ? 1280 : Number(process.argv[2] || 1792)
+const side = entry || veil ? 1280 : Number(process.argv[2] || 1792)
 const output =
-  process.argv[3] || 'apps/web/src/features/society/' + (veil ? 'veil' : 'interstellar') + '.webp'
-const pixels = Buffer.alloc(side * side * 3)
+  process.argv[3] ||
+  (entry
+    ? 'apps/web/src/owner/spiral.webp'
+    : 'apps/web/src/features/society/' + (veil ? 'veil' : 'interstellar') + '.webp')
+const pixels = Buffer.alloc(side * side * channels)
 const { sin, cos, exp, pow, sqrt, log, max, min, abs, floor } = Math
 const table = new Float64Array(512 * 512)
 let seed = 0xa25035
@@ -66,7 +72,7 @@ for (let j = 0; j < side; j++) {
       const cloud =
         exp(0.83 * flow + 0.42 * spiral + 0.26 * crease + 0.14 * fine) *
         (0.028 + 0.52 * halo + 0.61 * bands)
-      const offset = (j * side + i) * 3
+      const offset = (j * side + i) * channels
       const mag = (0.016 + 0.21 * min(cloud * 0.49, 2.3)) * (0.97 + random() * 0.05)
       pixels[offset] = encode((0.82 - 0.58 * cold) * mag + 0.005)
       pixels[offset + 1] = encode((0.29 + 0.22 * cold) * mag + 0.006)
@@ -116,7 +122,7 @@ for (let j = 0; j < side; j++) {
       (0.25 + 0.75 * dust)
     const dustBand = 1 - 0.24 * clip(0.5 + 0.92 * eddy - 0.34 * streak)
     const mag = clouds * dustBand
-    const offset = (j * side + i) * 3
+    const offset = (j * side + i) * channels
     pixels[offset] = encode(
       0.78 * scattered +
         mag * (0.127 + 0.195 * lilac - 0.08 * blue) +
@@ -130,6 +136,14 @@ for (let j = 0; j < side; j++) {
     pixels[offset + 2] = encode(
       2.32 * scattered + mag * (0.65 + 0.24 * blue) + 0.26 * pink + 0.31 * warm + 0.69 * core,
     )
+    if (entry) {
+      // The sign-in sky has a fixed backdrop. Expose the dust against that
+      // color once, then feather its edge so only source-over is needed.
+      pixels[offset] = 18 + Math.round(pixels[offset] * (237 / 255))
+      pixels[offset + 1] = 26 + Math.round(pixels[offset + 1] * (229 / 255))
+      pixels[offset + 2] = 58 + Math.round(pixels[offset + 2] * (197 / 255))
+      pixels[offset + 3] = Math.round(255 * ease(clip((1 - r) / 0.38)))
+    }
   }
 }
 const run = spawnSync(
@@ -140,7 +154,7 @@ const run = spawnSync(
     '-f',
     'rawvideo',
     '-pix_fmt',
-    'rgb24',
+    entry ? 'rgba' : 'rgb24',
     '-s',
     side + 'x' + side,
     '-i',
@@ -150,7 +164,7 @@ const run = spawnSync(
     '-c:v',
     'libwebp',
     '-quality',
-    '94',
+    entry ? '92' : '94',
     '-compression_level',
     '6',
     '-y',

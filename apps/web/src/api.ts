@@ -1,3 +1,4 @@
+import { serviceFetch } from './session'
 import { useEffect, useRef, useState } from 'react'
 
 export const apiBase = import.meta.env.VITE_API_BASE ?? '/api'
@@ -30,7 +31,7 @@ function monitor(update: (state: Connection) => void) {
     timer = window.setTimeout(() => request.abort(), 5000)
     let healthy = false
     try {
-      const res = await fetch(apiBase + '/health', { cache: 'no-store', signal: request.signal })
+      const res = await serviceFetch(apiBase + '/health', { cache: 'no-store', signal: request.signal })
       if (res.ok) {
         const body = await res.json()
         healthy = body?.service === 'hamomo' && body?.status === 'ok'

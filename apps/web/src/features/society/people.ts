@@ -1,3 +1,4 @@
+import { serviceFetch } from '../../session'
 import { createContext, useContext, useEffect, useState } from 'react'
 import {
   PersonalityEditsSchema,
@@ -26,7 +27,7 @@ export function usePeopleStore(connection: Connection) {
     const timeout = window.setTimeout(() => controller.abort(), 9000)
     let active = true
     setStatus('loading')
-    void fetch(apiBase + '/personas/personalities', { signal: controller.signal })
+    void serviceFetch(apiBase + '/personas/personalities', { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) throw Error()
         const values = PersonalityEditsSchema.parse(await res.json())
@@ -52,7 +53,7 @@ export function usePeopleStore(connection: Connection) {
     if (values) next[id] = values
     else delete next[id]
     if (connection === 'ready') {
-      const res = await fetch(apiBase + '/personas/' + id + '/personality', {
+      const res = await serviceFetch(apiBase + '/personas/' + id + '/personality', {
         method: values ? 'POST' : 'DELETE',
         signal: AbortSignal.timeout(9000),
         headers: values ? { 'content-type': 'application/json' } : undefined,

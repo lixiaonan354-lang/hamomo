@@ -2,6 +2,7 @@ import { useMissions } from './features/mission/useMissions'
 import { HistoryDrawer, LivePill } from './features/mission/Live'
 import { Launchpad, type StudioDraft } from './features/launchpad/Launchpad'
 import { AISettings } from './features/launchpad/Options'
+import { OwnerControls } from './features/OwnerControls'
 import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useCalm } from './design/motion'
 import { MotionConfig } from 'framer-motion'
@@ -528,6 +529,7 @@ export function App() {
               <span>{t('language')}</span>
               <LanguagePicker />
             </div>
+            <OwnerControls />
             {missions.connected ? (
               <AISettings
                 advisor={advisor}

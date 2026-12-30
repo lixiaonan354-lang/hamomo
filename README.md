@@ -4,7 +4,8 @@
 
 <p align="center">Trace a release risk from a browser failure to a citizen’s experience, then try a fix.</p>
 <p align="center">
-  <a href="https://lixiaonan354-lang.github.io/hamomo/"><b>Open the interactive demo ↗</b></a> &nbsp; · &nbsp;
+  <a href="docs/STANDALONE.md#english"><b>Run the full service</b></a> &nbsp; · &nbsp;
+  <a href="https://lixiaonan354-lang.github.io/hamomo/">15-second simulation ↗</a> &nbsp; · &nbsp;
   <a href="README.zh-CN.md">简体中文</a> &nbsp; · &nbsp;
   <a href="docs/SHOWCASE_SCRIPT.md">60-second walkthrough</a> &nbsp; · &nbsp;
   <a href="docs/BENCHMARKS.md">Benchmarks</a>
@@ -23,7 +24,8 @@
 
 | Goal                             | Entry                                                                                    | Coverage                                                                                                 |
 | -------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Check a website from your phone  | [Full service through a private HTTPS gateway](#test-a-website-from-a-phone)             | Browser sessions, screenshots, recorded steps and optional timed observations                            |
+| Check a website from your phone  | [Deploy your own HTTPS site](docs/STANDALONE.md#english) and scan the code in Settings   | Browser sessions, screenshots, recorded steps and optional timed observations                            |
+| Run it from a desktop ZIP        | [Unpack and start Hamomo](docs/STANDALONE.md#english)                                    | Uses an installed Chrome, Edge or Chromium browser. No Docker needed                                     |
 | Test a local project             | Run `docker compose up --build` in the repository root and visit `http://127.0.0.1:4100` | Prototypes, APIs and local services. Load tests are restricted to server loopback                        |
 | Explore the star map and reports | [GitHub Pages](https://lixiaonan354-lang.github.io/hamomo/) or the offline file          | 10,000 synthetic profiles, personality editing and two 15-second scenarios. Entered targets stay offline |
 
@@ -33,7 +35,7 @@
 
 Open [Hamomo](https://lixiaonan354-lang.github.io/hamomo/) or scan the code. Choose **Campus AI** or **Indie checkout**. Follow the live progress pill, select a citizen's comment and open its linked finding. Copy the suggested patch, then try Quick Wins. Switch languages at any point.
 
-The public demo runs entirely in the browser. It uses labeled, synthetic telemetry and two fictional products. No account, API key or installation is required. Real browser tests run in the local edition.
+The public demo runs entirely in the browser. It uses labeled, synthetic telemetry and two fictional products. No account, API key or installation is required. Run real browser tests on your computer or your own server.
 
 <br clear="right">
 
@@ -85,7 +87,9 @@ Open [127.0.0.1:4100](http://127.0.0.1:4100). Chromium, a non-root service and S
 
 ### Test a website from a phone
 
-Open the full service through an authenticated, owner-only HTTPS gateway. The phone needs only a browser. The public Pages site and Instant demo use synthetic data.
+Open your HTTPS site or scan the QR code under **Settings → Open on phone**. Sign in with the owner password. The phone needs only a browser. The application runs independently of ChatGPT, GitHub and model providers.
+
+For a new site, point a domain at your server and run `sh site.sh qa.example.com` with your own hostname. The script configures Caddy and generates a password in `.env.site`. See [setup, backups and migration](docs/STANDALONE.md#english).
 
 1. Look for **Live tests available** under **New mission**.
 2. Choose **Website** and paste the final HTTPS URL after redirects. Confirm permission only for a site you own or are authorized to test.
@@ -150,13 +154,13 @@ Use `1`–`4` for the four workspaces, `T` for theme, `H` for mission history, `
 | Live chart                   | 59.26 frames/s, 16.7 ms P95 frame interval          |
 | Full screen · 10,000 stars   | 57.26–58.76 frames/s across the same displays       |
 | Six animated connections     | 58.76–59.51 frames/s                                |
-| Initial JavaScript and CSS   | 218.2 KiB and 12.8 KiB, gzip                        |
+| Initial JavaScript and CSS   | 219.9 KiB and 12.9 KiB, gzip                        |
 
 Measurements and reproduction instructions are in [Benchmarks](docs/BENCHMARKS.md). Frame rates vary by device, browser and power mode.
 
 ## Security and responsible testing
 
-Use only trusted, disposable targets you own or have permission to test. Keep the live edition on loopback. It is a single-operator tool with no multi-user authentication. Public hosting should contain only the static demo.
+Use only trusted, disposable targets you own or have permission to test. Keep the local edition on loopback. The HTTPS mode supports a single owner. All signed-in devices share the same history. Use the static demo for public showcases.
 
 - Public testing requires an ownership declaration. Only default HTTP(S) ports, same-origin reads, one in-flight request, one request per second and 45 requests total are allowed. No custom headers, POST, load phase or soak runs. Timed observations reserve three of those 45 requests. The authorized preview has a separate one-page budget.
 - DNS answers are checked before a connection is pinned. Private network ranges, metadata endpoints and redirects are excluded. Explicit loopback targets have a separate policy and a shared ceiling of eight HTTP workers and 36 starts per second.
@@ -178,14 +182,15 @@ npm run dev
 
 Open [localhost:5173](http://localhost:5173). The Fastify health check is at [127.0.0.1:4100/api/health](http://127.0.0.1:4100/api/health). For a production-style single origin, stop development mode and run `npm run build && npm start`.
 
-| Command                       | Purpose                                                                                   |
-| ----------------------------- | ----------------------------------------------------------------------------------------- |
-| `npm run check`               | Strict types, lint, formatting, tests and production builds                               |
-| `npm run test:smoke`          | Start the compiled server with a temporary database, run real Chromium and verify cleanup |
-| `npm run build:offline`       | Produce the self-contained `dist/Hamomo.html` for local demos                             |
-| `npm run test:e2e`            | After the web and offline builds, test the subpath site and the offline file's contents   |
-| `npm run benchmark`           | Measure the production build, frame timing, population generation and alignment           |
-| `npm run benchmark -- --load` | Also run a two-minute benchmark against an ephemeral loopback fixture                     |
+| Command                       | Purpose                                                                                             |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| `npm run check`               | Strict types, lint, formatting, tests and production builds                                         |
+| `npm run test:smoke`          | Start the compiled server with a temporary database, run real Chromium and verify cleanup           |
+| `npm run build:offline`       | Produce the self-contained `dist/Hamomo.html` for local demos                                       |
+| `npm run test:site`           | After a full build, verify HTTPS sign-in, tasks, evidence and sign-out with OpenSSL and Chromium    |
+| `npm run test:e2e`            | After the full and offline builds, test the subpath site, the offline file and the independent site |
+| `npm run benchmark`           | Measure the production build, frame timing, population generation and alignment                     |
+| `npm run benchmark -- --load` | Also run a two-minute benchmark against an ephemeral loopback fixture                               |
 
 The React/Vite client lives in `apps/web`. `apps/server` contains Chromium orchestration, HTTP transport, SQLite and server-sent events. `packages/shared` holds runtime schemas, the population, simulation and recommendation models.
 

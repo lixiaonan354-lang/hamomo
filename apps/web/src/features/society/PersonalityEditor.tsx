@@ -1,3 +1,4 @@
+import { serviceFetch } from '../../session'
 import { useState } from 'react'
 import { Check, RefreshCw, RotateCcw, SlidersHorizontal, Sparkles } from 'lucide-react'
 import {
@@ -80,7 +81,7 @@ export function PersonalityEditor({
       let result
       if (connection === 'showcase') result = interpretPersonality(draft, text)
       else {
-        const response = await fetch(apiBase + '/personas/' + person.id + '/analyze', {
+        const response = await serviceFetch(apiBase + '/personas/' + person.id + '/analyze', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ text, base: draft }),

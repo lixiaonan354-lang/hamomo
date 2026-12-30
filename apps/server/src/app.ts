@@ -8,9 +8,10 @@ import { registerPersonas } from './routes/personas'
 import cors from '@fastify/cors'
 import Fastify from 'fastify'
 import { registerHealth } from './routes/health'
+import { registerOwner, type OwnerSite } from './security/owner'
 export function buildApp(
   filename?: string,
-  options: { runner?: Runner; demoMs?: number; webRoot?: string } = {},
+  options: { runner?: Runner; demoMs?: number; webRoot?: string; owner?: OwnerSite } = {},
 ) {
   const app = Fastify({
     logger: false,
@@ -18,9 +19,9 @@ export function buildApp(
     connectionTimeout: 0,
     keepAliveTimeout: 8000,
   })
-  const external = process.env.HAMOMO_PUBLIC_ORIGIN
-    ? new URL(process.env.HAMOMO_PUBLIC_ORIGIN)
-    : undefined
+  const external =
+    options.owner?.origin ??
+    (process.env.HAMOMO_PUBLIC_ORIGIN ? new URL(process.env.HAMOMO_PUBLIC_ORIGIN) : undefined)
   const webOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173']
   const allowed = options.webRoot ? [] : webOrigins
   if (external) allowed.push(external.origin)
@@ -35,15 +36,19 @@ export function buildApp(
       .send({ error: status >= 500 ? 'missionError' : 'invalidRequest' })
   })
   app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: 'notFound' }))
-  app.register(cors, {
-    origin: allowed,
-    methods: ['GET', 'POST', 'DELETE'],
-  })
-  app.addHook('onRequest', async (req, reply) => {
+  app.addHook('onRequest', async (_req, reply) => {
     reply
       .header('X-Content-Type-Options', 'nosniff')
       .header('Referrer-Policy', 'no-referrer')
       .header('X-Frame-Options', 'DENY')
+  })
+  const owner = options.owner && registerOwner(app, options.owner)
+  if (!owner)
+    app.register(cors, {
+      origin: allowed,
+      methods: ['GET', 'POST', 'DELETE'],
+    })
+  app.addHook('onRequest', async (req, reply) => {
     if (!req.url.startsWith('/api/')) return
     reply.header('Cache-Control', 'no-store')
     const host = req.headers.host ?? ''
@@ -67,7 +72,7 @@ export function buildApp(
     )
       return reply.code(415).send({ error: 'invalidRequest' })
   })
-  if (options.webRoot) registerWeb(app, options.webRoot)
+  if (options.webRoot) registerWeb(app, options.webRoot, owner)
   registerHealth(app)
   registerPreview(app)
   const db = openDatabase(filename)
