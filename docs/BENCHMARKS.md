@@ -1,5 +1,9 @@
 # Hamomo performance measurements
 
+## Visual evidence · CARD-12
+
+After the capture viewer and translated notices, the production bundle contained 223,406 bytes of initial JavaScript and 13,094 bytes of initial CSS after gzip. Initial markup references grew by 419 gzip bytes of JavaScript. Across all routes the JS and CSS totals were 446,278 and 30,659 gzip bytes. The galaxy renderer and art are unchanged from the measurements below. The public capture wait belongs to the browser worker. It adds at most six seconds per profile and does not change navigation timing or the public request ceiling.
+
 ## Full-screen galaxy · CARD-11
 
 Measured on 30 December 2026 UTC on Linux x64 with four logical CPUs, Node 24.22.3 and headless Chromium 156.0.8078.79. The production bundle ran under `/hamomo/` in Simplified Chinese. See [how to reproduce the tests](#run-it-yourself).

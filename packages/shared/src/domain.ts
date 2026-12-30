@@ -188,6 +188,7 @@ export const ExplorerStepSchema = z.object({
   status: z.int().min(0).max(999).optional(),
   detail: text.optional(),
   screenshot: z.string().optional(),
+  visualLimit: z.enum(['assetsPending', 'assetsRestricted']).optional(),
   timing: z.object({ ttfb: value, dom: value, lcp: value, bytes: value, load: value }).optional(),
   ux: z
     .object({

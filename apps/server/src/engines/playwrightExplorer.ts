@@ -2,6 +2,8 @@ import { existsSync } from 'node:fs'
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright'
 import { cleanUrl, type BugFinding, type CitizenPersona, type ExplorerStep } from '@hamomo/shared'
 import type { Job } from '../orchestrator/service'
+import { Rejected } from '../security/targetGuard'
+import { VisualAssets } from './visualAssets'
 import { ProxyFailure, type Transport } from '../security/transport'
 import { advise } from '../services/advisor'
 import { clean, recordFinding, suppressCaptures } from './evidence'
@@ -41,7 +43,13 @@ async function intercept(
   signal: AbortSignal,
   person: CitizenPersona,
   controller: AbortController,
+  assets?: VisualAssets,
 ) {
+  if (assets) {
+    ctx.on('request', assets.begin)
+    ctx.on('requestfinished', assets.end)
+    ctx.on('requestfailed', assets.end)
+  }
   await ctx.routeWebSocket(/.*/, (socket) => socket.close())
   await ctx.route('**/*', async (route) => {
     try {
@@ -49,6 +57,7 @@ async function intercept(
         method = request.method()
       const url = new URL(request.url())
       if (!client.allows(url) || (method !== 'GET' && method !== 'HEAD')) {
+        assets?.restrict(request)
         await route.abort('blockedbyclient')
         return
       }
@@ -56,6 +65,11 @@ async function intercept(
       await route.fulfill({ status: result.status, headers: result.headers, body: result.body })
     } catch (error) {
       if (error instanceof ProxyFailure) controller.abort(error)
+      if (assets && error instanceof Rejected) {
+        assets.restrict(route.request())
+        await route.abort('blockedbyclient').catch(() => {})
+        return
+      }
       await route.abort('failed').catch(() => {})
     }
   })
@@ -110,6 +124,7 @@ async function capture(page: Page, job: Job) {
       animations: 'disabled',
       scale: 'css',
       timeout: 3000,
+      maskColor: '#939BB6',
       mask: [page.locator('input,textarea,[contenteditable="true"],[data-private],[autocomplete]')],
     })
     return job.artifact(jpeg)
@@ -161,7 +176,8 @@ async function explore(
   let shot: string | undefined
   let navigated = false
   try {
-    await intercept(sub, client, signal, p, controller)
+    const visual = client.local ? undefined : new VisualAssets()
+    await intercept(sub, client, signal, p, controller, visual)
     page = await sub.newPage()
     page.setDefaultTimeout(3200)
     const session = await sub.newCDPSession(page)
@@ -216,8 +232,11 @@ async function explore(
     })
     navigated = true
     await page.waitForLoadState('load', { timeout: 3500 }).catch(() => {})
-    // Let Chromium commit the initial UI before testing late-mounted controls.
-    await page.waitForTimeout(120)
+    // Preserve local interaction timing. Throttled public pages can mount
+    // their first images and styles asynchronously after the load event.
+    if (!visual) await page.waitForTimeout(120)
+    const visualLimit = await visual?.settle(signal)
+    if (visualLimit) job.emit({ type: 'notice', code: visualLimit })
     signal.throwIfAborted()
     const before = await auditDom(page)
     if (index === 0 && !client.local && documentResponse?.ok() && before.loaded && before.content)
@@ -229,13 +248,14 @@ async function explore(
         selector: before.selector,
         url,
       })
-    if (before.broken) push({ kind: 'image', detail: 'naturalWidth = 0', url: cleanUrl(before.broken) })
+    if (before.broken && !visual?.excluded(before.broken))
+      push({ kind: 'image', detail: 'naturalWidth = 0', url: cleanUrl(before.broken) })
     if (before.unlabelled && !images)
       push({ kind: 'accessibility', detail: 'missing labels / alt = ' + before.unlabelled, url })
     if (before.contrast)
       push({ kind: 'contrast', detail: 'WCAG AA < threshold × ' + before.contrast, url })
     shot = await capture(page, job)
-    record('inspect', undefined, { screenshot: shot })
+    record('inspect', undefined, { screenshot: shot, visualLimit })
     let clicks = 0,
       changed = false
     if (!images) {
@@ -292,6 +312,7 @@ async function explore(
     record('audit', undefined, {
       status: documentResponse?.status() ?? 0,
       screenshot: finalShot ?? shot,
+      visualLimit,
       timing,
       ux: { ...ux, impression: impression?.slice(0, 1000) },
     })

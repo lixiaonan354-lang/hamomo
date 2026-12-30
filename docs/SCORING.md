@@ -16,6 +16,8 @@ A real baseline needs a completed run. Each planned browser profile must produce
 
 Older saved audits can still show their recorded timings. Missing HTTP status and unavailable measurements stay unknown. The report uses a dash for an untested interaction and JSON `null` for withheld overall and component scores. Report format 2 includes `mission.scoringBasis`, `verdict.coverage` and `browserRuns`. A local synthetic cohort may contain 10,000 profiles while only a handful of Chromium contexts actually ran. They emulate device classes. Capacity, physical-device behavior and human opinion require separate evidence.
 
+Public browser runs can flag a wait timeout or an excluded visual resource. The notice describes the test's limits. It does not add a defect or change a score. A masked screenshot can still show the page at that instant. A later capture is offered separately when available. Browser timing comes from the navigation record, independent of how long the inspector waited for an image.
+
 ## Reproduce a qualified score
 
 1. Engineering starts at 100. For each unique open finding plan, subtract 12, 6, 3 or 1 for blocker, high, medium or polish. Experience findings use 40% of that deduction. Subtract up to 12 for latency, `max(0, (peak P95 ms − 650) / 180)`, and up to 12 for errors, `95 × peak error fraction`. Each penalty is capped separately. The sample chart uses per-window peaks.
@@ -25,6 +27,8 @@ Older saved audits can still show their recorded timings. Missing HTTP status an
 These thresholds are engineering heuristics. Review findings in context. A false positive, blocked resource, different fixture or small sample can change the result. Record the selected profile, environment and settings when comparing runs. The sender, brand, preferred aesthetics, simulated votes and optional model advice have no direct scoring weight. Audience choices may change which devices are exercised and therefore which findings are observed. Switching sensitivity changes the decision thresholds only. A simulated fix may estimate improvement but keeps the measured baseline intact. Retest the actual change.
 
 ## 如何读懂灰测报告
+
+公网报告会标出资源等待超时或测试规则限制。两者不作为被测网站的缺陷，也不参与打分。点击「查看截图」可核对当时的页面。如果有第二张画面，可以对照首屏与检查后的变化。浏览器加载耗时采用页面自身的导航记录，截图等待时间不另加到加载耗时中。
 
 **先看覆盖范围。** 浏览器明细按模拟设备列出真正记录的访问、点击和耗时。合成人数、浏览器实例数和虚拟负载人数分别统计。10,000 个角色不代表 10,000 名真人到访。演示模式的数据和分数都是示例。
 

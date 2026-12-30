@@ -91,7 +91,9 @@ Open the full service through an authenticated, owner-only HTTPS gateway. The ph
 2. Choose **Website** and paste the final HTTPS URL after redirects. Confirm permission only for a site you own or are authorized to test.
 3. Leave **Auto** selected to preview the audience after authorization. Review the suggestion or choose a category manually.
 4. Choose **Single inspection**, **Inspect + watch 2 min** or **Inspect + watch 15 min** under **Test mode**. Set the cohort size and tap **Launch mission**.
-5. Open **Verdict & Fixes** to check page loads, HTTP status, recorded steps and screenshots. A successful page load alone cannot confirm a login or checkout flow.
+5. Open **Verdict & Fixes** to check page loads, HTTP status and recorded steps. In the browser log, tap **View screenshot**, then tap the picture to zoom or restore it. A successful page load alone cannot confirm a login or checkout flow.
+
+Public inspection allows up to six extra seconds per browser profile for requested visual assets. The report notes timeouts and policy exclusions. Private fields are masked. Headers supplied by the user or target query strings suppress capture. Exports omit screenshots and image paths.
 
 **If you lose the connection**, keep the page open and wait for a retry or tap **Reconnect**. The form keeps your URL and cohort size in memory. Reconnecting never submits a task. Check **Mission history** before starting another run if the network dropped after you tapped launch.
 
@@ -148,7 +150,7 @@ Use `1`–`4` for the four workspaces, `T` for theme, `H` for mission history, `
 | Live chart                   | 59.26 frames/s, 16.7 ms P95 frame interval          |
 | Full screen · 10,000 stars   | 57.26–58.76 frames/s across the same displays       |
 | Six animated connections     | 58.76–59.51 frames/s                                |
-| Initial JavaScript and CSS   | 217.8 KiB and 12.8 KiB, gzip                        |
+| Initial JavaScript and CSS   | 218.2 KiB and 12.8 KiB, gzip                        |
 
 Measurements and reproduction instructions are in [Benchmarks](docs/BENCHMARKS.md). Frame rates vary by device, browser and power mode.
 

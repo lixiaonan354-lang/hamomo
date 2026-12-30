@@ -45,6 +45,7 @@ export function browserRuns(s: ReportSnapshot) {
       clicks,
       scrolls: steps.filter((e) => e.action === 'scroll').length,
       audited: Boolean(audit),
+      visualLimit: steps.find((step) => step.visualLimit)?.visualLimit,
       status: audit?.status,
       loaded: audit?.ux?.loaded,
       loadMs: audit?.ux?.loaded === false ? undefined : audit?.timing?.load,
@@ -74,6 +75,11 @@ export function browserRows(runs: ReturnType<typeof browserRuns>, locale: Locale
       t('clickCount') + ' ' + run.clicks,
       run.scrolls > 0 && t('scroll') + ' ' + run.scrolls,
     ]
-    return [label, text.filter(Boolean).join(' · ')]
+    return [
+      label,
+      [text.filter(Boolean).join(' · '), run.visualLimit && t(run.visualLimit)]
+        .filter(Boolean)
+        .join(' · '),
+    ]
   })
 }

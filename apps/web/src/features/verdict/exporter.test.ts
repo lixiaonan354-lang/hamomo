@@ -112,10 +112,12 @@ it.each(locales)('separates read-only observations from synthetic predictions in
       action: 'audit',
       at: 300,
       citizenId: 'HM-00001',
+      visualLimit: 'assetsPending',
+      screenshot: '/api/missions/abc/artifacts/0123',
       timing: { ttfb: 10, load: 241, lcp: 220, dom: 190, bytes: 12000 },
     },
     { action: 'navigate', at: 0, citizenId: 'HM-00002' },
-    { action: 'audit', at: 400, citizenId: 'HM-00002', status: 503 },
+    { action: 'audit', at: 400, citizenId: 'HM-00002', status: 503, visualLimit: 'assetsRestricted' },
   ]
   const r = createReport({
     s: source,
@@ -150,6 +152,8 @@ it.each(locales)('separates read-only observations from synthetic predictions in
   for (const value of [
     t('noScore'),
     t('browserLog'),
+    t('assetsPending'),
+    t('assetsRestricted'),
     t('noLoadRun'),
     t('forecastAudience'),
     '241 ms',
@@ -167,4 +171,5 @@ it.each(locales)('separates read-only observations from synthetic predictions in
   ])
     expect(text).not.toContain(value)
   expect(JSON.stringify(r)).not.toContain('private-observation')
+  expect(JSON.stringify(r)).not.toContain('/artifacts/')
 })

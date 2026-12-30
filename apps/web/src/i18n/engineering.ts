@@ -45,6 +45,24 @@ export const engineering = {
     '浏览器已打开页面，但有一轮检查中断。此情况不计为网站缺陷。',
     'ページを開きましたが、点検が中断されました。サイトの不具合としては計上しません。',
   ],
+  assetsPending: [
+    'The asset wait timed out. The captured view may be incomplete.',
+    '等待页面资源已超时，画面可能不完整。',
+    '素材の読み込み待機がタイムアウトし、画面の一部が欠けている場合があります。',
+  ],
+  assetsRestricted: [
+    'Test limits excluded some page assets. The captured view may be incomplete.',
+    '测试规则限制了部分页面资源，画面可能不完整。',
+    'テストの制限で一部の素材を読み込めず、画面に欠けがある場合があります。',
+  ],
+  captureNote: [
+    'Input fields and marked private areas are masked. Screenshots stay out of exports.',
+    '输入框和标记为私密的区域已遮挡。导出报告不含截图。',
+    '入力欄と非公開指定の箇所はマスク済みです。画像は出力レポートに含まれません。',
+  ],
+  openCapture: ['View screenshot', '查看截图', '画像を見る'],
+  initialCapture: ['Initial view', '首屏', '初期画面'],
+  finalCapture: ['Later view', '检查后', '確認後'],
   publicReadOnly: [
     'Public site. Only read-only checks ran. No load traffic was sent.',
     '公网只读检查，已跳过负载测试。',

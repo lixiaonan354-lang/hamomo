@@ -8,11 +8,11 @@ import {
   type GrayTestConfig,
 } from '@hamomo/shared'
 import { playwrightExplorer } from './playwrightExplorer'
-import { targetGuard } from '../security/targetGuard'
+import { Rejected, targetGuard } from '../security/targetGuard'
 import { Transport } from '../security/transport'
 import type { Job } from '../orchestrator/service'
 
-async function fixture(adaptive: boolean) {
+async function fixture(adaptive: boolean, squadSize = 2) {
   const target = await targetGuard('https://example.org/', true, async () => ['93.184.216.34'])
   const transport = new Transport({ target })
   // Exercise the normal route handler and real renderer entirely in process.
@@ -38,7 +38,7 @@ async function fixture(adaptive: boolean) {
       adaptive,
       devices: ['ios'],
       minAge: 25,
-      squadSize: 2,
+      squadSize,
     },
   }
   let report = makeReport(config, 'fake')
@@ -86,3 +86,55 @@ it.each([true, false])(
   },
   20000,
 )
+
+it('includes delayed visuals and omits browser policy blocks from site defects', async () => {
+  const { job, transport, fetch } = await fixture(true, 1)
+  const rendered = vi.fn(() => '/api/missions/a/artifacts/b')
+  job.artifact = rendered
+  fetch.mockImplementation(async (url) => {
+    if (url.pathname === '/blocked.png') throw new Rejected('requestLimit')
+    if (url.pathname === '/cover.svg') {
+      await new Promise<void>((resolve) => setTimeout(resolve, 650))
+      return {
+        status: 200,
+        ms: 650,
+        headers: { 'content-type': 'image/svg+xml' },
+        body: Buffer.from(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="8"/></svg>',
+        ),
+      }
+    }
+    return {
+      status: 200,
+      ms: 20,
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+      body: Buffer.from(`<!doctype html><h1>Welcome</h1>
+        <img src="https://other.example/banner.png" alt="">
+        <img src="/blocked.png" alt="">
+        <script>
+        window.addEventListener('load', () => setTimeout(() => {
+          const cover = document.createElement('img')
+          cover.alt = ''
+          cover.onload = () => document.querySelector('h1').textContent='校园大学课表课程'
+          cover.src='/cover.svg'
+          document.body.appendChild(cover)
+        }, 40))
+        </script>`),
+    }
+  })
+  await playwrightExplorer(job, transport)
+  const result = ReportSnapshotSchema.parse(job.report())
+  expect(result.config.profile.category).toBe('education')
+  expect(result.bugs).toEqual([])
+  expect(result.notices).toContain('assetsRestricted')
+  expect(result.explorers.find((e) => e.action === 'inspect')).toMatchObject({
+    visualLimit: 'assetsRestricted',
+    screenshot: '/api/missions/a/artifacts/b',
+  })
+  expect(rendered).toHaveBeenCalledTimes(1)
+  expect(fetch.mock.calls.map(([url]) => url.pathname).sort()).toEqual([
+    '/',
+    '/blocked.png',
+    '/cover.svg',
+  ])
+}, 20000)

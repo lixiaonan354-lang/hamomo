@@ -138,7 +138,15 @@ export default function MissionControl({
           <p
             role="status"
             className={
-              ['publicReadOnly', 'loadSkipped', 'privateImages'].includes(code) ? 'small' : 'error'
+              [
+                'publicReadOnly',
+                'loadSkipped',
+                'privateImages',
+                'assetsPending',
+                'assetsRestricted',
+              ].includes(code)
+                ? 'small'
+                : 'error'
             }
             key={code}
           >

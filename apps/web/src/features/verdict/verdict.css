@@ -988,3 +988,117 @@
     max-width: none;
   }
 }
+
+.visit-detail {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  line-height: 1.55;
+}
+.visit-capture {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding-inline: 14px;
+  min-height: 44px;
+  border-radius: 13px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent-ink);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.visit-capture:hover {
+  background: var(--accent-soft);
+}
+.capture-view.dialog {
+  width: min(94vw, 860px);
+}
+.capture-view .dialog-inner {
+  gap: 14px;
+}
+.capture-view .dialog-head h2 {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.capture-view .tabs button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.capture-view .capture-image {
+  min-height: min(36dvh, 210px);
+  max-height: 60dvh;
+  border-radius: 16px;
+  background: var(--soft);
+  overflow: auto;
+  overscroll-behavior: contain;
+  text-align: center;
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.capture-frame {
+  position: relative;
+}
+.capture-frame > span {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 34px;
+  height: 34px;
+  color: white;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #171935c9;
+  pointer-events: none;
+}
+.capture-image .capture-zoom {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  cursor: zoom-in;
+  border-radius: inherit;
+  overflow: hidden;
+  transition: none;
+}
+.capture-zoom:focus-visible {
+  outline-offset: -3px;
+}
+.capture-image .capture-zoom:active:not(:disabled) {
+  transform: none;
+}
+.capture-zoom[data-enlarged='true'] {
+  max-width: none;
+  cursor: zoom-out;
+}
+.capture-zoom img {
+  display: block;
+  width: 100%;
+  height: auto;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.capture-view p,
+.capture-view small {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--secondary);
+  margin: 0;
+}
+@media (max-width: 520px) {
+  .capture-view .dialog-inner {
+    padding: 14px;
+    gap: 10px;
+  }
+  .capture-view .dialog-head h2 {
+    font-size: 16px;
+  }
+  .capture-view .capture-image {
+    max-height: 61dvh;
+  }
+  .capture-view .dialog-inner small {
+    font-size: 12px;
+  }
+}

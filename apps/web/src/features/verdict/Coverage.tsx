@@ -2,6 +2,7 @@ import { ScanEye, ShieldQuestion } from 'lucide-react'
 import { coverage, type ReportSnapshot, type Projection } from '@hamomo/shared'
 import { GlassSurface } from '../../design/primitives'
 import { useVerdict, type VerdictKey } from './language'
+import { VisitCapture } from './VisitCapture'
 import { browserRuns, browserRows, scopeMessage } from './evidence'
 
 export function Coverage({ s, baseline }: { s: ReportSnapshot; baseline: Projection }) {
@@ -86,7 +87,10 @@ export function Coverage({ s, baseline }: { s: ReportSnapshot; baseline: Project
                       <span style={{ width: (100 * runs[i]!.loadMs!) / peak + '%' }} />
                     </span>
                   )}
-                  {value}
+                  <span className="visit-detail">
+                    {value}
+                    <VisitCapture report={s} id={runs[i]!.id} />
+                  </span>
                 </dd>
               </div>
             ))}

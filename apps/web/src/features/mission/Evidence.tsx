@@ -23,17 +23,11 @@ import {
   type ReportSnapshot,
   type CitizenPersona,
 } from '@hamomo/shared'
-import { apiBase } from '../../api'
+import { Screenshot } from './Screenshot'
 import { Avatar, portraitIndex } from '../../design/Hero'
 import { Dialog, GlassSurface } from '../../design/primitives'
 import { useCopy } from '../../i18n'
 import { Dossier } from '../society/Dossier'
-
-export function Screenshot({ source }: { source: string }) {
-  const { t } = useCopy()
-  if (!/^\/api\/missions\/[a-f0-9-]+\/artifacts\/[a-f0-9-]+$/.test(source)) return null
-  return <img src={apiBase + source.slice(4)} alt={t('screens')} loading="lazy" />
-}
 
 export function Evidence({ bug }: { bug: BugFinding }) {
   const { t, locale } = useCopy()
@@ -149,7 +143,11 @@ export function Filmstrip({ s }: { s: ReportSnapshot }) {
   const latest = new Map<string, ExplorerStep>()
   for (const step of s.explorers) {
     const old = latest.get(step.citizenId)
-    latest.set(step.citizenId, { ...step, screenshot: step.screenshot ?? old?.screenshot })
+    latest.set(step.citizenId, {
+      ...step,
+      screenshot: step.screenshot ?? old?.screenshot,
+      visualLimit: step.visualLimit ?? old?.visualLimit,
+    })
   }
   const step = selected && latest.get(selected.id)
   return (
@@ -219,6 +217,7 @@ export function Filmstrip({ s }: { s: ReportSnapshot }) {
           <div className="screen-full">
             <Preview s={s} step={step} />
           </div>
+          {step.screenshot && <small>{t('captureNote')}</small>}
           <div className="row spread flex-wrap">
             <span className="small">
               {describe(selected.device, locale)} · {describe(selected.networkTier, locale)}
@@ -250,7 +249,11 @@ export function Filmstrip({ s }: { s: ReportSnapshot }) {
           {step.action !== 'api' && (
             <section>
               <h3>{t('uxObservation')}</h3>
-              <p>{step.ux?.impression || t(observation(selected, step))}</p>
+              <p>
+                {step.visualLimit
+                  ? t(step.visualLimit)
+                  : step.ux?.impression || t(observation(selected, step))}
+              </p>
             </section>
           )}
           <div className="journey">
