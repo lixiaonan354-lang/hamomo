@@ -18,13 +18,14 @@
 
 ## Optimization
 
-| Card          | Tier | Scope                                                                                                 | State | Commit                                     | Annotated tag              |
-| ------------- | ---- | ----------------------------------------------------------------------------------------------------- | ----- | ------------------------------------------ | -------------------------- |
-| OPT-PASS-V1   | H    | [Precise cohorts, local previews, evidence-based scoring, UX and stability](docs/OPTIMIZATION.md)     | Done  | `8b7bbe01478e983d7b95994ba841235d6edecfa1` | `checkpoint/opt-pass-v1`   |
-| CARD-08       | H    | Precise mobile controls for 1–10,000 citizens and continuous starfield updates                        | Done  | `7f3763a8d0462a284c46603becfb47eb3946d71c` | `checkpoint/card-08`       |
-| CARD-08-TOUCH | L    | Keep the next tap responsive after a fast swipe on the audience slider                                | Done  | `d698aea0629bf1a4fdd5f6f5a9a1f06791330178` | `checkpoint/card-08-touch` |
-| CARD-09       | H    | Private mobile website checks and managed outbound connections                                        | Done  | `3740a4188f5e68a7207e5015137f44d3771ca955` | `checkpoint/card-09`       |
-| CARD-10       | L    | Mobile connection state, bounded recovery and draft preservation                                      | Done  | `e2b7aa4378e0571055146d54c6495ef4137b1f8c` | `checkpoint/card-10`       |
-| CARD-10-COPY  | L    | Document and verify the single-inspection label for public URLs                                       | Done  | `9bc1753b13f91143d2b81b48319129e6c4d014bc` | `checkpoint/card-10-copy`  |
-| CARD-11       | H    | Full-screen citizen galaxy, editable personalities, adaptive targeting and timed website observations | Done  | `79456911528bac5cd192ffe5b4503c5d7099d2fb` | `checkpoint/card-11`       |
-| CARD-12       | H    | Wait for visual assets within the public request budget and inspect masked screenshots in reports     | Done  | `687c76bdffcc7aab2fff138ba3239abb7d67593f` | `checkpoint/card-12`       |
+| Card          | Tier | Scope                                                                                                    | State | Commit                                     | Annotated tag              |
+| ------------- | ---- | -------------------------------------------------------------------------------------------------------- | ----- | ------------------------------------------ | -------------------------- |
+| OPT-PASS-V1   | H    | [Precise cohorts, local previews, evidence-based scoring, UX and stability](docs/OPTIMIZATION.md)        | Done  | `8b7bbe01478e983d7b95994ba841235d6edecfa1` | `checkpoint/opt-pass-v1`   |
+| CARD-08       | H    | Precise mobile controls for 1–10,000 citizens and continuous starfield updates                           | Done  | `7f3763a8d0462a284c46603becfb47eb3946d71c` | `checkpoint/card-08`       |
+| CARD-08-TOUCH | L    | Keep the next tap responsive after a fast swipe on the audience slider                                   | Done  | `d698aea0629bf1a4fdd5f6f5a9a1f06791330178` | `checkpoint/card-08-touch` |
+| CARD-09       | H    | Private mobile website checks and managed outbound connections                                           | Done  | `3740a4188f5e68a7207e5015137f44d3771ca955` | `checkpoint/card-09`       |
+| CARD-10       | L    | Mobile connection state, bounded recovery and draft preservation                                         | Done  | `e2b7aa4378e0571055146d54c6495ef4137b1f8c` | `checkpoint/card-10`       |
+| CARD-10-COPY  | L    | Document and verify the single-inspection label for public URLs                                          | Done  | `9bc1753b13f91143d2b81b48319129e6c4d014bc` | `checkpoint/card-10-copy`  |
+| CARD-11       | H    | Full-screen citizen galaxy, editable personalities, adaptive targeting and timed website observations    | Done  | `79456911528bac5cd192ffe5b4503c5d7099d2fb` | `checkpoint/card-11`       |
+| CARD-12       | H    | Wait for visual assets within the public request budget and inspect masked screenshots in reports        | Done  | `687c76bdffcc7aab2fff138ba3239abb7d67593f` | `checkpoint/card-12`       |
+| CARD-13       | H    | [Independent HTTPS site, verified backups, mobile sign-in and portable desktop apps](docs/STANDALONE.md) | Done  | `9494428010e537aeacd8d53e2e77a156da5e0c37` | `checkpoint/card-13`       |
