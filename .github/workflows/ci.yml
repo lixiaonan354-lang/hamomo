@@ -3,12 +3,20 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      x64_only:
+        description: 'Build and test only Windows x64, Intel Mac and Linux x64 downloads on main.'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      targets: ${{ steps.portable.outputs.targets }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,19 +41,34 @@ jobs:
       - run: npm run build:offline
       - run: npm run test:e2e
       - name: Verify the packaged Linux app and prepare the native checks
-        if: github.event_name == 'push'
+        id: portable
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          X64_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.x64_only }}
         run: |
-          python3 tools/portable/pack.py "$RUNNER_TEMP/node" --fetch
+          set -euo pipefail
+          # One selection drives both the archive list and the native test matrix.
+          targets=(Windows-x64)
+          if [[ "$X64_ONLY" != true ]]; then targets+=(Mac-Apple); fi
+          targets+=(Mac-Intel)
+          echo "targets=$(jq -cn --args '$ARGS.positional' "${targets[@]}")" >> "$GITHUB_OUTPUT"
+          args=()
+          archives=()
+          for target in "${targets[@]}" Linux-x64; do
+            args+=(--platform "$target")
+            archives+=("Hamomo-$target.zip")
+          done
+          python3 tools/portable/pack.py "$RUNNER_TEMP/node" --fetch "${args[@]}"
           unzip -q dist/Hamomo-Linux-x64.zip -d "$RUNNER_TEMP/Desktop test"
           node tests/portable.mjs "$RUNNER_TEMP/Desktop test/Hamomo" Linux-x64
           source="Hamomo-Independent-Site-${GITHUB_SHA:0:7}.zip"
           TZ=UTC git archive -0 --format=zip --prefix=hamomo/ --output="dist/$source" HEAD
           cd dist
-          sha256sum "$source" Hamomo-{Windows-x64,Mac-Apple,Mac-Intel,Linux-x64}.zip > Hamomo-SHA256SUMS.txt
+          sha256sum "$source" "${archives[@]}" > Hamomo-SHA256SUMS.txt
           sha256sum --check Hamomo-SHA256SUMS.txt
           sha256sum Hamomo-SHA256SUMS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'push'
+        if: steps.portable.outcome == 'success'
         with:
           name: Hamomo-desktop
           path: |
@@ -62,18 +85,13 @@ jobs:
           retention-days: 14
   desktop:
     needs: checks
-    if: github.event_name == 'push'
+    if: needs.checks.outputs.targets != ''
+    name: desktop (${{ matrix.platform }})
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-latest
-            platform: Windows-x64
-          - os: macos-15
-            platform: Mac-Apple
-          - os: macos-26-intel
-            platform: Mac-Intel
-    runs-on: ${{ matrix.os }}
+        platform: ${{ fromJSON(needs.checks.outputs.targets) }}
+    runs-on: ${{ matrix.platform == 'Windows-x64' && 'windows-latest' || matrix.platform == 'Mac-Apple' && 'macos-15' || 'macos-26-intel' }}
     timeout-minutes: 7
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

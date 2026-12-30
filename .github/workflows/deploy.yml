@@ -15,6 +15,10 @@ on:
       manifest_sha256:
         description: 'For draft files only, the independently checked SHA-256 of Hamomo-SHA256SUMS.txt.'
         type: string
+      x64_only:
+        description: 'For draft files only, require a successful x64-only manual CI run. No Apple silicon ZIP.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,7 +30,7 @@ jobs:
   package:
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-      !inputs.draft_id && !inputs.checks_id && !inputs.manifest_sha256) ||
+      !inputs.draft_id && !inputs.checks_id && !inputs.manifest_sha256 && !inputs.x64_only) ||
       (github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository)
@@ -95,16 +99,29 @@ jobs:
           DRAFT_ID: ${{ inputs.draft_id }}
           CHECKS_ID: ${{ inputs.checks_id }}
           EXPECTED: ${{ inputs.manifest_sha256 }}
+          X64_ONLY: ${{ inputs.x64_only }}
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           [[ "$DRAFT_ID" =~ ^[0-9]+$ && "$CHECKS_ID" =~ ^[0-9]+$ && "$EXPECTED" =~ ^[a-f0-9]{64}$ ]]
           repo="repos/$GITHUB_REPOSITORY"
-          gh api "$repo/actions/runs/$CHECKS_ID" | jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+          gh api "$repo/actions/runs/$CHECKS_ID" | jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" --arg x64 "$X64_ONLY" '
             .head_sha == $sha and .head_branch == "main" and .head_repository.full_name == $repo and
-            .path == ".github/workflows/ci.yml" and .event == "push" and .conclusion == "success"'
-          tag=$(gh api "$repo/releases/$DRAFT_ID" | jq -er 'select(.draft == true) | .tag_name')
+            .path == ".github/workflows/ci.yml" and .status == "completed" and .conclusion == "success" and
+            (.event == "workflow_dispatch" or (.event == "push" and $x64 == "false"))'
+          case "$X64_ONLY" in
+            true) targets=(Windows-x64 Mac-Intel) ;;
+            false) targets=(Windows-x64 Mac-Apple Mac-Intel) ;;
+            *) exit 1 ;;
+          esac
+          # A successful run must cover exactly the selected native jobs, with no skips.
+          gh api "$repo/actions/runs/$CHECKS_ID/jobs?filter=latest" | jq -e --arg sha "$GITHUB_SHA" --args '
+            .total_count == (.jobs | length) and
+            ([.jobs[].name] | sort) == (["checks"] + ($ARGS.positional | map("desktop (" + . + ")")) | sort) and
+            all(.jobs[]; .head_sha == $sha and .conclusion == "success" and (.runner_id // 0) > 0)
+          ' "${targets[@]}"
+          tag=$(gh api "$repo/releases/$DRAFT_ID" | jq -er 'select(.draft == true and (.assets | length) == 0) | .tag_name')
           [[ "$tag" =~ ^checkpoint/[a-z0-9-]+$ ]]
           tagged=$(gh api "$repo/commits/$(jq -rn --arg tag "$tag" '$tag|@uri')" --jq .sha)
           if [[ "$tagged" != "$GITHUB_SHA" ]]; then
@@ -114,10 +131,11 @@ jobs:
           fi
           cd "$(mktemp -d)"
           gh run download "$CHECKS_ID" --repo "$GITHUB_REPOSITORY" --name Hamomo-desktop
-          files=("Hamomo-Independent-Site-${GITHUB_SHA:0:7}.zip" Hamomo-{Windows-x64,Mac-Apple,Mac-Intel,Linux-x64}.zip)
+          files=("Hamomo-Independent-Site-${GITHUB_SHA:0:7}.zip")
+          for target in "${targets[@]}" Linux-x64; do files+=("Hamomo-$target.zip"); done
           manifest=Hamomo-SHA256SUMS.txt
           for file in "${files[@]}" "$manifest"; do test -f "$file" && test ! -L "$file" || exit 1; done
           printf '%s  %s\n' "$EXPECTED" "$manifest" | sha256sum -c -
           sha256sum "${files[@]}" | cmp - "$manifest"
-          gh api "$repo/releases/$DRAFT_ID" | jq -e --arg tag "$tag" '.draft and .tag_name == $tag'
+          gh api "$repo/releases/$DRAFT_ID" | jq -e --arg tag "$tag" '.draft and .tag_name == $tag and (.assets | length) == 0'
           gh release upload "$tag" --repo "$GITHUB_REPOSITORY" "${files[@]}" "$manifest"

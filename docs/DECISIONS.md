@@ -97,3 +97,7 @@ In the [touch benchmark](BENCHMARKS.md), moving the lens rose from 26.69 to 55.6
 ## 020 · Match the desktop test to its actual CPU
 
 GitHub reported insufficient hosted ARM64 capacity on both attempts for [the galaxy build](https://github.com/lixiaonan354-lang/hamomo/actions/runs/52754800310). No Apple silicon test ran on those attempts. The Apple ZIP now targets GitHub’s standard macOS 15 ARM64 image for verification. The Intel check stays on macOS 26 x64. The test verifies the requested archive, runner CPU and packaged Node runtime before it opens Chromium. This catches an Intel build running through translation. A queued or cancelled job cannot count as a pass. The application, package contents and release permissions stay the same.
+
+## 021 · Publish the exact set of verified desktop builds
+
+GitHub did not assign ARM64 hosts on two macOS images. Keep all four targets for every push. A maintainer can request an independent x64 run on main. The same target list selects the Node archives, native jobs and checksum entries. The draft transfer requires a successful matching run, its exact job set, an independently checked manifest and an empty draft at the expected revision. An unavailable platform cannot be relabelled as tested. The tradeoff is a fresh build to publish a smaller desktop set. The website and its mobile features are identical.

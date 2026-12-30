@@ -1,11 +1,12 @@
-# Hamomo · CARD-14-RELEASE handoff
+# Hamomo · CARD-14-DISTRIBUTION handoff
 
-[The board](TASK_BOARD.md) records the implementation tag and the following board-only commit. [CARD-14](https://github.com/lixiaonan354-lang/hamomo/tree/checkpoint/card-14) contains the live galaxy. This release revision changes the native checks and documentation. The application, self-hosting contracts, archive contents on desktop and browser budgets are unchanged.
+[The board](TASK_BOARD.md) records the implementation tag and the following board-only commit. [CARD-14](https://github.com/lixiaonan354-lang/hamomo/tree/checkpoint/card-14) contains the live galaxy. The release revision added native CPU checks. This distribution revision adds an explicit x64 selection. The application, self-hosting contracts, individual desktop binaries and browser budgets are unchanged.
 
 ## Distribution checks
 
-- The source ZIP includes the board. CI builds one set of four desktop ZIPs on Linux and hands the actual files to the native jobs. Linux runs the extracted app locally. On Windows, macOS 15 for Apple silicon and macOS 26 for Intel, compare the runner architecture and the packaged runtime before the real browser check. See [ADR 020](docs/DECISIONS.md).
-- A job with no runner has not executed any test. On CARD-14, Linux, Windows and Intel Mac passed. GitHub cancelled both Apple silicon attempts before assignment. Check the latest run on main before using a release. Preserve the native checks and the independent SHA-256 comparison when transferring files to a draft. See [Hosting and migration](docs/STANDALONE.md).
+- [ADR 021](docs/DECISIONS.md) describes the manual x64 edition. Use the same `x64_only` selection in both workflows. Unchecked builds include Apple silicon. The three x64 systems still require fresh successful tests. One missing job, changed archive or mismatched revision must block transfer. Publish only the files in a matching draft. The independent site is complete in both editions.
+- The source ZIP includes the board. On a push, CI builds all four desktop ZIPs on Linux and hands the actual files to the native jobs. Linux runs the extracted app locally. On Windows, macOS 15 for Apple silicon and macOS 26 for Intel, compare the runner architecture and the packaged runtime before the real browser check. See [ADR 020](docs/DECISIONS.md).
+- A job with no runner has not executed any test. On CARD-14, Linux, Windows and Intel Mac passed. GitHub cancelled both Apple silicon attempts before assignment. The next revision confirmed the same capacity issue on macOS 15. Check the latest run on main before using a release. Preserve the native checks and the independent SHA-256 comparison when transferring files to a draft. See [Hosting and migration](docs/STANDALONE.md).
 - Locally, the extracted Linux ZIP opened Chromium and wrote a test database. Negative fixtures rejected a mismatched target, runner architecture and bundled runtime. The CARD-14 source ZIP rebuilt without a Git checkout from the local dependency cache. The resulting web assets and offline file matched the main build byte for byte.
 
 ## Entry points
