@@ -4,6 +4,7 @@
 
 <p align="center">从一次页面报错，追到受影响的人群，再试算修复效果。</p>
 <p align="center">
+  <a href="https://github.com/lixiaonan354-lang/hamomo/releases/latest"><b>下载电脑完整版</b></a> &nbsp; · &nbsp;
   <a href="docs/STANDALONE.md"><b>运行完整版</b></a> &nbsp; · &nbsp;
   <a href="https://lixiaonan354-lang.github.io/hamomo/#sky">直接进入银河 ↗</a> &nbsp; · &nbsp;
   <a href="https://lixiaonan354-lang.github.io/hamomo/">15 秒模拟演示 ↗</a> &nbsp; · &nbsp;

@@ -4,6 +4,7 @@
 
 <p align="center">Trace a release risk from a browser failure to a citizen’s experience, then try a fix.</p>
 <p align="center">
+  <a href="https://github.com/lixiaonan354-lang/hamomo/releases/latest"><b>Download · 电脑下载</b></a> &nbsp; · &nbsp;
   <a href="docs/STANDALONE.md#english"><b>Run the full service</b></a> &nbsp; · &nbsp;
   <a href="https://lixiaonan354-lang.github.io/hamomo/#sky">Open the galaxy ↗</a> &nbsp; · &nbsp;
   <a href="https://lixiaonan354-lang.github.io/hamomo/">15-second simulation ↗</a> &nbsp; · &nbsp;

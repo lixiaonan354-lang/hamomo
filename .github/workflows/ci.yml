@@ -5,10 +5,11 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
-      x64_only:
-        description: 'Build and test only Windows x64, Intel Mac and Linux x64 downloads on main.'
-        type: boolean
-        default: false
+      mac_targets:
+        description: 'Mac ZIPs to include alongside Windows x64 and Linux x64.'
+        type: choice
+        options: [both, intel, apple, none]
+        default: both
 permissions:
   contents: read
 jobs:
@@ -44,13 +45,17 @@ jobs:
         id: portable
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
-          X64_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.x64_only }}
+          MAC_TARGETS: ${{ github.event_name == 'workflow_dispatch' && inputs.mac_targets || 'both' }}
         run: |
           set -euo pipefail
           # One selection drives both the archive list and the native test matrix.
-          targets=(Windows-x64)
-          if [[ "$X64_ONLY" != true ]]; then targets+=(Mac-Apple); fi
-          targets+=(Mac-Intel)
+          case "$MAC_TARGETS" in
+            both) targets=(Windows-x64 Mac-Apple Mac-Intel) ;;
+            intel) targets=(Windows-x64 Mac-Intel) ;;
+            apple) targets=(Windows-x64 Mac-Apple) ;;
+            none) targets=(Windows-x64) ;;
+            *) exit 1 ;;
+          esac
           echo "targets=$(jq -cn --args '$ARGS.positional' "${targets[@]}")" >> "$GITHUB_OUTPUT"
           args=()
           archives=()

@@ -101,3 +101,7 @@ GitHub reported insufficient hosted ARM64 capacity on both attempts for [the gal
 ## 021 · Publish the exact set of verified desktop builds
 
 GitHub did not assign ARM64 hosts on two macOS images. Keep all four targets for every push. A maintainer can request an independent x64 run on main. The same target list selects the Node archives, native jobs and checksum entries. The draft transfer requires a successful matching run, its exact job set, an independently checked manifest and an empty draft at the expected revision. An unavailable platform cannot be relabelled as tested. The tradeoff is a fresh build to publish a smaller desktop set. The website and its mobile features are identical.
+
+## 022 · Make desktop downloads independent of unrelated runner queues
+
+Native macOS capacity can delay distribution to Windows and Linux users. On a manual build, maintainers choose both, one or neither Mac architecture. Every edition contains the same full application, Windows and Linux packages and independent site. A push still exercises all four targets. The upload job independently enumerates the same selection and rejects a different target set, an unsuccessful run or a digest mismatch. Its write permission stays confined to a manual transfer into an empty draft. This keeps the desktop downloads small and tested, at the cost of a separate full run for each release selection.

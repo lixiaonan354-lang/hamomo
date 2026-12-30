@@ -1,13 +1,14 @@
-# Hamomo · CARD-14-DISTRIBUTION handoff
+# Hamomo · CARD-15 handoff
 
-[The board](TASK_BOARD.md) records the implementation tag and the following board-only commit. [CARD-14](https://github.com/lixiaonan354-lang/hamomo/tree/checkpoint/card-14) contains the live galaxy. The release revision added native CPU checks. This distribution revision adds an explicit x64 selection. The application, self-hosting contracts, individual desktop binaries and browser budgets are unchanged.
+[Download the latest desktop release](https://github.com/lixiaonan354-lang/hamomo/releases/latest) from a signed-out computer. The [task board](TASK_BOARD.md) records the implementation and annotated checkpoint. The board-only child adds its SHA to the source ZIP. The application, runtime, browser limits, API and TypeScript contracts are unchanged.
 
-## Distribution checks
+## Desktop distribution
 
-- [ADR 021](docs/DECISIONS.md) describes the manual x64 edition. Use the same `x64_only` selection in both workflows. Unchecked builds include Apple silicon. The three x64 systems still require fresh successful tests. One missing job, changed archive or mismatched revision must block transfer. Publish only the files in a matching draft. The independent site is complete in both editions.
-- The source ZIP includes the board. On a push, CI builds all four desktop ZIPs on Linux and hands the actual files to the native jobs. Linux runs the extracted app locally. On Windows, macOS 15 for Apple silicon and macOS 26 for Intel, compare the runner architecture and the packaged runtime before the real browser check. See [ADR 020](docs/DECISIONS.md).
-- A job with no runner has not executed any test. On CARD-14, Linux, Windows and Intel Mac passed. GitHub cancelled both Apple silicon attempts before assignment. The next revision confirmed the same capacity issue on macOS 15. Check the latest run on main before using a release. Preserve the native checks and the independent SHA-256 comparison when transferring files to a draft. See [Hosting and migration](docs/STANDALONE.md).
-- Locally, the extracted Linux ZIP opened Chromium and wrote a test database. Negative fixtures rejected a mismatched target, runner architecture and bundled runtime. The CARD-14 source ZIP rebuilt without a Git checkout from the local dependency cache. The resulting web assets and offline file matched the main build byte for byte.
+- [ADR 022](docs/DECISIONS.md) separates the choice of Mac targets from Windows and Linux. Use the same `mac_targets` in CI and draft transfer. The default `both` includes both Apple silicon and Intel. The equivalent of the earlier x64 option is `intel`. Use `none` for Windows and Linux only. The full independent website is in every edition.
+- Every push still builds all four targets. Each file offered on the release page must pass its native browser test on the published revision. A hosted runner that was never assigned provides no test result. When capacity is unavailable, run a separate selection and label the platforms accurately.
+- On main, check the independent manifest digest, exact successful jobs and native architecture. Transfer only into an empty draft via the manual workflow and compare all asset digests before publication. Verify each public URL signed out. See [packaging and verification](docs/STANDALONE.md).
+- The launchers are unsigned. Extract a single matching ZIP, open the launcher and leave it running. Local history remains under `~/.hamomo`. Chrome, Edge or Chromium must be available. For distribution of a server URL, use the authenticated HTTPS configuration.
+- Local workflow checks exercised 156 selection and transfer cases across all four Mac choices. They included mismatched architectures, unassigned hosts, missing jobs, wrong revisions, malformed inputs, modified archives and draft changes during transfer. Strict types, lint, formatting, 172 unit tests, build and browser smoke tests passed.
 
 ## Entry points
 
@@ -31,4 +32,4 @@
 
 ## Next card
 
-CARD-15 is ready to claim. Verify the preceding tag, task board and clean checkout first. A useful follow-up is a physical-phone pass on an owner-controlled HTTPS host when available. Check prolonged dragging, memory and temperature, Safari background/resume, and a backup restore before relying on that deployment for stored reports.
+CARD-16 is ready to claim after checking the preceding tag and tree. A useful follow-up is to verify downloads on additional native desktops as hosted runners become available. Keep the complete Windows and Linux edition available throughout. Check the latest public assets before sharing a link for a particular Mac CPU.

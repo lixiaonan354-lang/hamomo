@@ -15,10 +15,11 @@ on:
       manifest_sha256:
         description: 'For draft files only, the independently checked SHA-256 of Hamomo-SHA256SUMS.txt.'
         type: string
-      x64_only:
-        description: 'For draft files only, require a successful x64-only manual CI run. No Apple silicon ZIP.'
-        type: boolean
-        default: false
+      mac_targets:
+        description: 'For draft files, match the tested Mac selection. Keep both for Pages.'
+        type: choice
+        options: [both, intel, apple, none]
+        default: both
 
 permissions:
   contents: read
@@ -30,7 +31,7 @@ jobs:
   package:
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-      !inputs.draft_id && !inputs.checks_id && !inputs.manifest_sha256 && !inputs.x64_only) ||
+      !inputs.draft_id && !inputs.checks_id && !inputs.manifest_sha256 && inputs.mac_targets == 'both') ||
       (github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository)
@@ -99,20 +100,22 @@ jobs:
           DRAFT_ID: ${{ inputs.draft_id }}
           CHECKS_ID: ${{ inputs.checks_id }}
           EXPECTED: ${{ inputs.manifest_sha256 }}
-          X64_ONLY: ${{ inputs.x64_only }}
+          MAC_TARGETS: ${{ inputs.mac_targets }}
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           [[ "$DRAFT_ID" =~ ^[0-9]+$ && "$CHECKS_ID" =~ ^[0-9]+$ && "$EXPECTED" =~ ^[a-f0-9]{64}$ ]]
           repo="repos/$GITHUB_REPOSITORY"
-          gh api "$repo/actions/runs/$CHECKS_ID" | jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" --arg x64 "$X64_ONLY" '
+          gh api "$repo/actions/runs/$CHECKS_ID" | jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" --arg mac "$MAC_TARGETS" '
             .head_sha == $sha and .head_branch == "main" and .head_repository.full_name == $repo and
             .path == ".github/workflows/ci.yml" and .status == "completed" and .conclusion == "success" and
-            (.event == "workflow_dispatch" or (.event == "push" and $x64 == "false"))'
-          case "$X64_ONLY" in
-            true) targets=(Windows-x64 Mac-Intel) ;;
-            false) targets=(Windows-x64 Mac-Apple Mac-Intel) ;;
+            (.event == "workflow_dispatch" or (.event == "push" and $mac == "both"))'
+          case "$MAC_TARGETS" in
+            both) targets=(Windows-x64 Mac-Apple Mac-Intel) ;;
+            intel) targets=(Windows-x64 Mac-Intel) ;;
+            apple) targets=(Windows-x64 Mac-Apple) ;;
+            none) targets=(Windows-x64) ;;
             *) exit 1 ;;
           esac
           # A successful run must cover exactly the selected native jobs, with no skips.

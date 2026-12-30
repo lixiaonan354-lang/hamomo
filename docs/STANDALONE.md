@@ -17,7 +17,9 @@
 
 ## 电脑直接运行
 
-从[发布页](https://github.com/lixiaonan354-lang/hamomo/releases)或可信渠道取得与你电脑匹配的 ZIP，核对随包发布的 SHA-256。解压整个目录后再启动，保留里面的文件。运行包内置 Node.js 和前后端，使用本机浏览器执行任务。
+在电脑浏览器打开[最新下载页](https://github.com/lixiaonan354-lang/hamomo/releases/latest)，无需登录 ChatGPT 或 GitHub。按系统下载一个运行包即可。下表列出可构建的系统，本次提供的文件以发布页为准。GitHub 自动提供的 `Source code` 需要另行构建。
+
+运行包内置 Node.js 和完整前后端。核对随包发布的 SHA-256 后，请先将整个文件夹解压到本地磁盘，再启动程序。保留启动窗口，使用本机浏览器执行任务。
 
 | 系统            | 压缩包                   | 解压后启动                    |
 | --------------- | ------------------------ | ----------------------------- |
@@ -127,7 +129,7 @@ With Node 24, npm and Python 3.10+, the commands above build all four ZIPs in `d
 
 ### 核对发布包 / Verify published files
 
-发布页中的 `Hamomo-SHA256SUMS.txt` 列出本次提供的运行包和 `Hamomo-Independent-Site-版本号.zip` 的校验值。如果标题标有 x64，电脑包覆盖 Windows x64、Intel Mac 和 Linux x64。Apple 芯片电脑可以用浏览器访问已部署的独立站。请确认来源可信，在文件所在目录执行适合本机的命令，并把结果与同名文件的记录比对。GitHub 自带的两份源码下载会使用不同的压缩选项。
+发布页中的 `Hamomo-SHA256SUMS.txt` 列出本次提供的运行包和 `Hamomo-Independent-Site-版本号.zip` 的校验值。每次发布都包含 Windows x64 和 Linux x64。Mac 包以发布页标出的芯片架构为准。没有对应安装包时，可以通过浏览器访问自己部署的独立站。请确认来源可信，在文件所在目录执行适合本机的命令，并把结果与同名文件的记录比对。GitHub 自带的两份源码下载会使用不同的压缩选项。
 
 | 系统               | 示例                                                      |
 | ------------------ | --------------------------------------------------------- |
@@ -137,8 +139,8 @@ With Node 24, npm and Python 3.10+, the commands above build all four ZIPs in `d
 
 ### Release checks for maintainers
 
-Pushes to main build all four desktop ZIPs. When publishing only x64 downloads, start **Hamomo CI** manually on main with `x64_only` selected. This makes a separate source archive, Windows x64, Intel Mac and Linux x64 builds, and a manifest covering exactly those four downloads. This selection applies to desktop downloads. Both editions include the entire independent site and the same mobile interface.
+Pushes to main build all four desktop ZIPs. To publish a subset, start **Hamomo CI** manually on main. Select `mac_targets` to include both Mac architectures (`both`), just one (`intel` or `apple`), or neither (`none`). This replaces the former `x64_only` switch, which corresponds to `intel`. Every choice includes the complete independent site, Windows x64, Linux x64 and a manifest covering exactly the requested downloads.
 
-Use **Publish Hamomo showcase** on the same revision with the ID of an empty draft, the successful CI run ID and the independently computed SHA-256 of `Hamomo-SHA256SUMS.txt`. For the x64 edition, also select `x64_only` here. The tag must identify this commit, or its parent when the only change is the board. The job checks the exact set of successful native tests, the manifest and each file before copying them into the unpublished draft. A failed, cancelled or incomplete run is ineligible. Review the draft and name its supported systems before publication. Leave all inputs at their defaults to deploy the static showcase alone.
+Use **Publish Hamomo showcase** on the same revision with the ID of an empty draft, the successful CI run ID and the independently computed SHA-256 of `Hamomo-SHA256SUMS.txt`. Use the same `mac_targets` choice in both workflows. The tag must identify this commit, or its parent when the only change is the board. The job checks the exact set of successful native tests, the manifest and each file before copying them into the unpublished draft. A failed, cancelled or incomplete run is ineligible. Review the draft and name its supported systems before publication. Leave all inputs at their defaults to deploy the static showcase alone.
 
 CI checks that the selected desktop ZIP matches the runner architecture. It also runs the included Node executable and checks its platform and CPU before starting the local site. Apple silicon uses a standard ARM64 macOS runner. Intel Macs use a separate x64 runner. If no machine was assigned, check the job annotations and retry the affected platform. A queue timeout gives no evidence about browser compatibility.
