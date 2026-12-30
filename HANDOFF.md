@@ -1,4 +1,4 @@
-# Hamomo · CARD-13 handoff
+# Hamomo · CARD-13-RELEASE handoff
 
 The [board](TASK_BOARD.md) identifies the implementation by SHA and tag. Start with [部署与迁移 / Hosting and migration](docs/STANDALONE.md), [手机实测步骤](README.zh-CN.md#用手机实测网站) and [security](SECURITY.md). This milestone delivers a runnable site. A verified public origin requires the owner's hosting account and DNS or a platform domain. No user domain, password, test target, database, certificate or private report belongs in this repository.
 
@@ -21,6 +21,12 @@ The [board](TASK_BOARD.md) identifies the implementation by SHA and tag. Start w
 - A newly built non-root Docker image behind local Caddy completed a 10,000-citizen prototype with five real browser profiles, 23 steps and two expected overflow findings. A new volume restored a backup with one mission, ten screenshot artifacts and a personality edit. An old cookie failed after restart. The environment used a build-only CA secret to reach npm and a local certificate authority for the HTTPS checks. The rootless host did not enforce a 512 MiB memory cap.
 - A separate mobile-sized browser submitted a local campus webpage through the signed-in URL form. It selected education, loaded both profiles, recorded eight steps and two screenshots and found the expected overflow. Zero recorded clicks correctly withheld the overall score. No third-party site was targeted.
 - Chromium, WebKit and Firefox covered eight viewport/language combinations each. A QR decode matched the bare HTTPS origin. Selected axe-core WCAG checks found no violations in 16 login and settings states. [Benchmarks](docs/BENCHMARKS.md) include callback rates, memory samples and limitations. The unpacked Linux runtime completed the smoke independently of a system Node installation. See the exact revision's CI for the Windows and macOS checks.
+
+## Distribution checks
+
+- CARD-13-RELEASE changes packaging and verification. The application and its database schema are identical to CARD-13. TypeScript, lint, formatting, the 160 tests and production builds passed again. A separate Ubuntu runner observed a real `536870912`-byte container ceiling during the authenticated two-profile Docker smoke. This measurement and the larger local PSS sample describe different fixtures.
+- The Windows runner lacked the `unzip` shell program. Windows now extracts using .NET. macOS uses the system unzip utility. The same desktop runtime and real Chromium smoke run after extraction. Review the CI result for the exact revision before describing any platform as tested.
+- The short-lived `Hamomo-desktop` artifact includes four ZIPs, a ZIP of the exact source revision and a manifest. The existing publication command has a manual draft-only option. Use the SHA-256 of the independently checked local manifest. The transfer requires successful CI for the exact main revision, an existing draft, a matching tag and verified file digests. Its write permission is isolated from the build and Pages paths. It does not publish the draft. See [distribution](docs/STANDALONE.md#核对发布包--verify-published-files).
 
 ## Next card
 

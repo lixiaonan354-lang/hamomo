@@ -83,3 +83,7 @@ A public browser could capture the page after its load event but before a script
 ## 017 · Run an independent single-owner site
 
 The full application serves a separate 7,161-byte gzip login entry behind HTTPS. An opaque in-memory session protects both the API and already-open streams. This keeps credentials out of static builds and browser workers, at the cost of single-instance operation and sign-in after restart. SQLite volumes and verified snapshots preserve evidence across upgrades. Headless Shell with serial local profiles reduced the sampled peak from 699.26 to 357.46 MiB on one controlled prototype. Precomputed transparency and a smaller canvas raised the desktop login sample from 28.13 to 58.07 frames/s. The suite grew from 153 to 160 tests. See [measurements and limits](BENCHMARKS.md).
+
+## 018 · Verify the files users download
+
+CI tests the ZIPs assembled by one Linux build, including native extraction on Windows and macOS. Windows uses .NET because the standard runner lacked `unzip`. The exact source ZIP and SHA-256 manifest travel with those binaries. A maintainer can transfer them to a matching draft using the existing manual deployment command. Only that explicit transfer has release write access. Its shell checks the independent manifest digest and never executes the downloaded application. This keeps hundreds of megabytes of generated binaries out of Git history and leaves publication under operator control.

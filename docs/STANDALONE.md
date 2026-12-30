@@ -122,3 +122,15 @@ python3 tools/portable/pack.py dist/node --fetch
 ```
 
 With Node 24, npm and Python 3.10+, the commands above build all four ZIPs in `dist/`. Omit `--fetch` if the four official Node archives are already in `dist/node`. The packager verifies the pinned hashes before reading any binary. On a matching host, unpack the result and run `node tests/portable.mjs /path/to/Hamomo` with port 4100 free. The smoke test uses a temporary database and an in-memory HTML page.
+
+### 核对发布包 / Verify published files
+
+发布页中的 `Hamomo-SHA256SUMS.txt` 列出四个运行包和 `Hamomo-Independent-Site-版本号.zip` 的校验值。请确认来源可信，在文件所在目录执行适合本机的命令，并把结果与同名文件的记录比对。GitHub 自带的两份源码下载会使用不同的压缩选项。
+
+| 系统               | 示例                                                      |
+| ------------------ | --------------------------------------------------------- |
+| Windows PowerShell | `Get-FileHash .\Hamomo-Windows-x64.zip -Algorithm SHA256` |
+| macOS              | `shasum -a 256 Hamomo-Mac-Apple.zip`                      |
+| Linux              | `sha256sum Hamomo-Linux-x64.zip`                          |
+
+For maintainers, the existing **Publish Hamomo showcase** manual entry accepts a draft release ID, a successful **Hamomo CI** run ID for the current main commit and the independently verified SHA-256 of the manifest. Providing all three copies the exact five files and manifest to that draft only. It cannot publish the draft or overwrite a file. The tag must identify the current commit, or the preceding implementation when the only change is the board. Leave all three inputs blank to use the original Pages path. The independent site and portable builds work without this distribution step.

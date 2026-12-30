@@ -29,6 +29,8 @@ We measured a local in-memory HTML prototype with an intentional overflow, five 
 
 The image uses Headless Shell. `HAMOMO_LOW_MEMORY=1` runs profiles sequentially and can take longer. Public requests were already serial. These samples cannot measure short spikes, filesystem cache or arbitrary sites. The rootless test daemon exposed a 16 GiB parent cgroup and could not enforce a per-container 512 MiB limit. Run `docker build -t hamomo-site:smoke .` followed by `npm run test:site -- --docker` to check the observed cgroup value and a two-profile fixture on a Docker host with memory controls. A successful run does not establish a general minimum memory requirement.
 
+A separate [Ubuntu CI job](https://github.com/lixiaonan354-lang/hamomo/actions/runs/52726243330/job/163184174907) reported `memory.max = 536870912` bytes and completed the two-profile Docker fixture with that 512 MiB limit, including signed-in task streaming, JPEG access and logout.
+
 ## Visual evidence · CARD-12
 
 After the capture viewer and translated notices, the production bundle contained 223,406 bytes of initial JavaScript and 13,094 bytes of initial CSS after gzip. Initial markup references grew by 419 gzip bytes of JavaScript. Across all routes the JS and CSS totals were 446,278 and 30,659 gzip bytes. The galaxy renderer and art are unchanged from the measurements below. The public capture wait belongs to the browser worker. It adds at most six seconds per profile and does not change navigation timing or the public request ceiling.

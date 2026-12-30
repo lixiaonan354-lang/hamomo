@@ -5,6 +5,16 @@ on:
     branches: [main]
     types: [completed]
   workflow_dispatch:
+    inputs:
+      draft_id:
+        description: 'Optional numeric draft release ID. Leave blank to publish the static demo.'
+        type: string
+      checks_id:
+        description: 'For draft files only, the successful main CI run ID.'
+        type: string
+      manifest_sha256:
+        description: 'For draft files only, the independently checked SHA-256 of Hamomo-SHA256SUMS.txt.'
+        type: string
 
 permissions:
   contents: read
@@ -15,7 +25,8 @@ concurrency:
 jobs:
   package:
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      !inputs.draft_id && !inputs.checks_id && !inputs.manifest_sha256) ||
       (github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository)
@@ -69,3 +80,44 @@ jobs:
     steps:
       - id: publish
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  # Manual transfer into an existing draft only. The normal Pages path has
+  # no access to Release assets. No project or artifact code runs in this job.
+  draft_files:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.draft_id != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Copy only the verified files to the selected unpublished draft
+        env:
+          DRAFT_ID: ${{ inputs.draft_id }}
+          CHECKS_ID: ${{ inputs.checks_id }}
+          EXPECTED: ${{ inputs.manifest_sha256 }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$DRAFT_ID" =~ ^[0-9]+$ && "$CHECKS_ID" =~ ^[0-9]+$ && "$EXPECTED" =~ ^[a-f0-9]{64}$ ]]
+          repo="repos/$GITHUB_REPOSITORY"
+          gh api "$repo/actions/runs/$CHECKS_ID" | jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+            .head_sha == $sha and .head_branch == "main" and .head_repository.full_name == $repo and
+            .path == ".github/workflows/ci.yml" and .event == "push" and .conclusion == "success"'
+          tag=$(gh api "$repo/releases/$DRAFT_ID" | jq -er 'select(.draft == true) | .tag_name')
+          [[ "$tag" =~ ^checkpoint/[a-z0-9-]+$ ]]
+          tagged=$(gh api "$repo/commits/$(jq -rn --arg tag "$tag" '$tag|@uri')" --jq .sha)
+          if [[ "$tagged" != "$GITHUB_SHA" ]]; then
+            # The board commit records the implementation SHA after tagging.
+            gh api "$repo/commits/$GITHUB_SHA" | jq -e --arg tagged "$tagged" '
+              [.parents[].sha] == [$tagged] and [.files[].filename] == ["TASK_BOARD.md"]'
+          fi
+          cd "$(mktemp -d)"
+          gh run download "$CHECKS_ID" --repo "$GITHUB_REPOSITORY" --name Hamomo-desktop
+          files=("Hamomo-Independent-Site-${GITHUB_SHA:0:7}.zip" Hamomo-{Windows-x64,Mac-Apple,Mac-Intel,Linux-x64}.zip)
+          manifest=Hamomo-SHA256SUMS.txt
+          for file in "${files[@]}" "$manifest"; do test -f "$file" && test ! -L "$file" || exit 1; done
+          printf '%s  %s\n' "$EXPECTED" "$manifest" | sha256sum -c -
+          sha256sum "${files[@]}" | cmp - "$manifest"
+          gh api "$repo/releases/$DRAFT_ID" | jq -e --arg tag "$tag" '.draft and .tag_name == $tag'
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" "${files[@]}" "$manifest"
