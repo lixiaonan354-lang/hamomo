@@ -431,7 +431,10 @@ small,
 .portrait button {
   pointer-events: auto;
   border-radius: 50%;
-  display: block;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
 }
 .portrait button:hover {
   transform: scale(1.12);
@@ -442,6 +445,10 @@ small,
   background: var(--accent-soft) url('./citizens.webp') 0 0/300% 300% no-repeat;
   border-radius: 50%;
   vertical-align: middle;
+}
+.avatar.community-face {
+  background-image: url('./community.webp');
+  background-size: 600% 600%;
 }
 .portrait .avatar {
   outline: 3px solid #fffe;
@@ -624,7 +631,7 @@ body:has(dialog[open]) {
   .divider {
     margin: 0 2px;
   }
-  .portrait {
+  .portrait .avatar {
     zoom: 0.83;
   }
 }
@@ -729,7 +736,7 @@ body:has(dialog[open]) {
     left: 51%;
     right: -14px;
   }
-  .portrait {
+  .portrait .avatar {
     zoom: 0.72;
   }
   .portrait:nth-of-type(1),
@@ -774,7 +781,7 @@ body:has(dialog[open]) {
   .nav-tabs button {
     font-size: 10.5px;
   }
-  .portrait {
+  .portrait .avatar {
     zoom: 0.58;
   }
   .hero h1 {
@@ -788,7 +795,9 @@ body:has(dialog[open]) {
     scroll-behavior: auto !important;
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
+    /* Even a fractional duration enables the default "all" transition
+       on previously static boxes and delays their layout on rotation. */
+    transition: none !important;
   }
 }
 .panel {

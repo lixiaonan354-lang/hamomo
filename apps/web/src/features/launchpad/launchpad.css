@@ -553,3 +553,90 @@
   gap: 6px;
   margin-inline: auto;
 }
+
+.version-note {
+  gap: 8px;
+  flex-wrap: wrap;
+  background: color-mix(in srgb, var(--accent-soft) 64%, var(--paper));
+  border-radius: 18px;
+  border: 1px solid var(--accent-line);
+  margin-top: 12px;
+  padding: 5px 18px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--accent-ink);
+}
+.version-note .text-action {
+  font-size: inherit;
+  min-height: 34px;
+  gap: 3px;
+}
+.live-info {
+  display: grid;
+  gap: 17px;
+  background: linear-gradient(
+    146deg,
+    var(--paper),
+    color-mix(in srgb, var(--accent-soft) 60%, var(--paper))
+  );
+}
+.live-info h2 > svg,
+.live-info > div > svg {
+  color: var(--accent-ink);
+}
+.live-info > p {
+  line-height: 1.65;
+  color: var(--secondary);
+  font-size: 14px;
+}
+.live-info > div {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.live-info > div > svg {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.live-info > div b {
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+.live-info small {
+  display: block;
+  line-height: 1.6;
+  margin-top: 2px;
+}
+.live-info button {
+  border-top: 1px solid var(--hair);
+  padding-top: 15px;
+  justify-content: space-between;
+  width: 100%;
+}
+.live-info button[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.watch-info {
+  margin-top: -10px;
+  line-height: 1.65;
+}
+.task-intent b {
+  color: var(--accent-ink);
+}
+.auth-box small + small {
+  margin-top: 3px;
+  display: block;
+}
+@media (max-width: 540px) {
+  .version-note {
+    font-size: 12px;
+    padding: 3px 12px;
+    gap: 2px;
+  }
+  .version-note .row {
+    gap: 5px;
+  }
+  .studio .form-grid:has(option[value='observeShort']) {
+    grid-template-columns: 1fr;
+  }
+}

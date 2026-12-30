@@ -5,16 +5,9 @@ layout(location=0) in vec3 particle;
 layout(location=1) in vec3 light;
 uniform vec2 viewport;
 uniform float scale;
-uniform bool background;
 out vec3 color;
-out vec2 uv;
 out vec4 shape;
 void main() {
- if(background) {
-   uv = vec2(float((gl_VertexID << 1) & 2),float(gl_VertexID & 2));
-   gl_Position=vec4(uv * 2.0 - 1.0, 0., 1.);
-   return;
- }
  float kind = particle.z;
  float size = kind > 2.5 ? 22. : kind > 1.5 ? 12. : kind > .5 ? 5. : 3.;
  float sigma = kind > 2.5 ? 1.25 : kind > 1.5 ? 1.04 : kind > .5 ? .72 : .45;
@@ -25,30 +18,21 @@ void main() {
 }`
 const fragment = `#version 300 es
 precision highp float;
-uniform bool background;
 in vec3 color;
-in vec2 uv;
 in vec4 shape;
 out vec4 pixel;
 void main() {
- if(background){
-   vec2 p=uv-.5;
-   float d=length(vec2(p.x, p.y - p.x * .26)*vec2(1.85,1.76));
-   vec3 base=vec3(16.,15.,36.);
-   vec3 inner=mix(vec3(66.,42.,114.), vec3(44.,35.,85.),clamp(d/.45,0.,1.));
-   pixel=vec4(mix(inner,base,smoothstep(.45,1.,d))/255.,1.);
-   return;
- }
  vec2 q=(gl_PointCoord-.5)*shape.x;
  float d=dot(q,q)*shape.y;
  float halo=shape.z*.21*exp(-d/14.);
  float side=min(abs(q.x),abs(q.y));
  float flare=shape.w*.37*exp(-d/25.-side*side*2.7);
- pixel=vec4(color*(exp(-d*.5)+halo+flare),1.);
+ vec3 emission=color*(exp(-d*.5)+halo+flare);
+ pixel=vec4(emission, max(emission.r,max(emission.g,emission.b)));
 }`
 
 const options: WebGLContextAttributes = {
-  alpha: false,
+  alpha: true,
   antialias: false,
   depth: false,
   stencil: false,
@@ -78,7 +62,6 @@ export class Starlight {
   readonly gl: WebGL2RenderingContext
   private readonly program: WebGLProgram
   private readonly buffer: WebGLBuffer
-  private readonly pass: WebGLUniformLocation | null
   private readonly vertices: Float32Array
   private cursor = 0
   width = 0
@@ -108,7 +91,6 @@ export class Starlight {
       throw Error('shader')
     }
     gl.useProgram(program)
-    this.pass = gl.getUniformLocation(program, 'background')
     this.vertices = new Float32Array(count * 6)
     this.buffer = gl.createBuffer()!
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer)
@@ -143,12 +125,9 @@ export class Starlight {
   }
   flush() {
     const gl = this.gl
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.vertices)
-    gl.disable(gl.BLEND)
-    gl.uniform1i(this.pass, 1)
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.vertices, 0, this.cursor)
     gl.enable(gl.BLEND)
-    gl.uniform1i(this.pass, 0)
     gl.drawArrays(gl.POINTS, 0, this.cursor / 6)
   }
   dispose() {

@@ -42,19 +42,12 @@ export class Radiance {
     canvas.height = height
     const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true })!
     this.context = ctx
-    ctx.fillStyle = '#100f24'
+    const ink = ctx.createLinearGradient(0, 0, width * 0.87, height)
+    ink.addColorStop(0, '#101934')
+    ink.addColorStop(0.45, '#030615')
+    ink.addColorStop(1, '#110d22')
+    ctx.fillStyle = ink
     ctx.fillRect(0, 0, width, height)
-    ctx.save()
-    ctx.translate(width * 0.5, height * 0.5)
-    ctx.rotate(-0.175)
-    ctx.scale(width * 0.54, height * 0.56)
-    const haze = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
-    haze.addColorStop(0, '#422a72')
-    haze.addColorStop(0.45, '#2c2355')
-    haze.addColorStop(1, '#100f2400')
-    ctx.fillStyle = haze
-    ctx.fillRect(-1, -1, 2, 2)
-    ctx.restore()
     this.image = ctx.getImageData(0, 0, width, height)
     this.base = this.image.data.slice()
     this.sprites = [0, 1, 2, 3].map((kind) => kernels(scale, kind, width))
@@ -79,6 +72,28 @@ export class Radiance {
       data[offset + 1] = data[offset + 1]! + g * light
       data[offset + 2] = data[offset + 2]! + b * light
     }
+  }
+  gas(
+    img: HTMLImageElement,
+    cx: number,
+    cy: number,
+    tilt: number,
+    diameter: number,
+    squash: number,
+    angle: number,
+    opacity: number,
+  ) {
+    if (opacity <= 0 || !img.complete || !img.naturalWidth) return
+    const ctx = this.context
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.globalAlpha = opacity * 0.91
+    ctx.translate(cx, cy)
+    ctx.rotate(tilt)
+    ctx.scale(1, squash)
+    ctx.rotate(angle)
+    ctx.drawImage(img, -diameter / 2, -diameter / 2, diameter, diameter)
+    ctx.restore()
   }
   flush() {
     this.context.putImageData(this.image, 0, 0)

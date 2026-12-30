@@ -27,6 +27,9 @@ it('keeps a live mobile draft through outages and only reenables an authorized l
   setLocale('zh-CN')
   let healthy = false
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/personas/personalities') return Response.json({})
+    if (url === '/api/preview' && init?.method === 'POST')
+      return Response.json({ primary: ['shop', 'checkout'], body: ['orders'] })
     if (init?.method === 'POST') throw Error('unrequested submission')
     if (url === '/api/health')
       return healthy
@@ -41,17 +44,37 @@ it('keeps a live mobile draft through outages and only reenables an authorized l
   expect(launch).toBeDisabled()
   expect(container.querySelector('.static-showcase')).toBeNull()
   const input = screen.getByPlaceholderText('https://your-app.com')
-  expect(screen.getByRole('combobox', { name: '测试时长' })).toHaveDisplayValue('快速脉测 · 2 分钟')
+  const publicModes = screen.getByRole('combobox', { name: '测试方式' })
+  expect(publicModes).toHaveDisplayValue('单次检查')
+  expect([...publicModes.querySelectorAll('option')].map((el) => el.textContent)).toEqual([
+    '单次检查',
+    '巡检 + 观察 2 分钟',
+    '巡检 + 观察 15 分钟',
+  ])
+  fireEvent.change(input, { target: { value: 'http://127.0.0.1:5000' } })
+  const localModes = screen.getByRole('combobox', { name: '测试时长' })
+  expect(localModes).toHaveDisplayValue('快速脉测 · 2 分钟')
+  expect([...localModes.querySelectorAll('option')].map((el) => el.value)).toEqual([
+    'rapid',
+    'standard',
+    'soak',
+  ])
   const target = 'https://app.example/checkout'
   fireEvent.change(input, { target: { value: target } })
   const authorization = screen.getByRole('checkbox', { name: /我拥有该目标/ })
+  expect(fetcher.mock.calls.some(([url]) => url === '/api/preview')).toBe(false)
   fireEvent.click(authorization)
   fireEvent.keyDown(input, { key: 'Enter' })
   expect(launch).toBeDisabled()
   healthy = true
   fireEvent.click(retry)
   await waitFor(() => expect(launch).toHaveTextContent('启动任务'))
-  expect(launch).toBeEnabled()
+  await waitFor(() => expect(launch).toBeEnabled())
+  expect(container.querySelector('.match-summary')).toHaveAttribute('data-category', 'shop')
+  const requests = fetcher.mock.calls.filter(([url]) => url === '/api/preview')
+  expect(requests).toHaveLength(1)
+  expect(JSON.parse(String(requests[0]![1]?.body))).toEqual({ url: target, authorized: true })
+  expect(screen.getByRole('combobox', { name: '产品类型' })).toHaveValue('autoChoice')
   expect(input).toHaveValue(target)
   expect(authorization).toBeChecked()
   const mode = screen.getByRole('combobox', { name: '测试方式' })
@@ -60,7 +83,12 @@ it('keeps a live mobile draft through outages and only reenables an authorized l
   fireEvent.change(input, { target: { value: target + '/different' } })
   expect(authorization).not.toBeChecked()
   expect(launch).toBeDisabled()
-  expect(fetcher.mock.calls.every(([, init]) => !init?.method || init.method === 'GET')).toBe(true)
+  expect(
+    fetcher.mock.calls.every(
+      ([url, init]) => !init?.method || init.method === 'GET' || url === '/api/preview',
+    ),
+  ).toBe(true)
+  expect(fetcher.mock.calls.filter(([url]) => url === '/api/preview')).toHaveLength(1)
 })
 it('switches the whole shell in place, persists preferences and respects the theme', async () => {
   vi.stubGlobal('matchMedia', () => ({

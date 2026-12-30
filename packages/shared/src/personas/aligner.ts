@@ -1,5 +1,5 @@
-import { devices, type CitizenPersona, type Profile, type Role } from '../domain'
-import { getCitizens } from './generator'
+import { devices, type CitizenPersona, type Profile, type Role, type GrayTestConfig } from '../domain'
+import { citizensFor } from './personality'
 
 export const audiences: Record<Profile['category'], Role[]> = {
   general: [],
@@ -55,7 +55,7 @@ export type Targeting = Omit<Profile, 'cohortSize' | 'squadSize'>
 
 // Relevance lies on a quarter-point grid. A stable bucket pass preserves the
 // original pool order for ties. Rank once when the criteria change, slice on resize.
-export function rankAudience(profile: Targeting, pool = getCitizens()) {
+export function rankAudience(profile: Targeting, pool = citizensFor(profile)) {
   const buckets: CitizenPersona[][] = []
   for (const p of pool) {
     const score = relevance(p, profile) * 4
@@ -69,7 +69,7 @@ export function rankAudience(profile: Targeting, pool = getCitizens()) {
   return ranked
 }
 
-export function align(profile: Profile, pool = getCitizens()) {
+export function align(profile: Profile, pool = citizensFor(profile)) {
   const societyCohort = rankAudience(profile, pool).slice(0, profile.cohortSize)
   const chosen = new Set<CitizenPersona>()
   const edgeCount = profile.squadSize >= 10 ? 2 : 1
@@ -104,3 +104,6 @@ export function align(profile: Profile, pool = getCitizens()) {
   }
 }
 export type Alignment = ReturnType<typeof align>
+export function alignTest(config: GrayTestConfig) {
+  return align(config.profile, citizensFor(config.profile, config.personalities))
+}

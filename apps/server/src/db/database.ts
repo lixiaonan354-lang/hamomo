@@ -9,6 +9,9 @@ export function openDatabase(filename = ':memory:') {
  PRAGMA busy_timeout=3000;
  PRAGMA journal_size_limit=8388608;
  PRAGMA wal_autocheckpoint=512;
+ CREATE TABLE IF NOT EXISTS personalities (
+  citizen TEXT PRIMARY KEY, settings TEXT NOT NULL
+ ) STRICT;
  CREATE TABLE IF NOT EXISTS cohorts (
   name TEXT PRIMARY KEY, profile TEXT NOT NULL, updated INTEGER NOT NULL
  ) STRICT;`)

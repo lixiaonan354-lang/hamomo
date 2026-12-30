@@ -7,7 +7,7 @@
   display: flex;
   flex-direction: column;
   color: white;
-  background: #100f24;
+  background: #030611;
   box-shadow: var(--shadow);
   border: 1px solid #27234b;
   overflow: hidden;
@@ -275,38 +275,6 @@
 .star-expand:hover {
   background: #ffffff22;
 }
-.observatory.dialog {
-  width: min(96vw, 1650px);
-  background: #100f24;
-  color: #fff;
-  max-height: 96dvh;
-  border: 1px solid #ffffff20;
-}
-.observatory::backdrop {
-  background: rgb(5 4 17/0.85);
-}
-.observatory .dialog-inner {
-  gap: 0;
-  padding: 0;
-}
-.observatory .dialog-head {
-  padding: 18px 24px 0;
-  margin: 0;
-}
-.observatory .dialog-head .icon-button {
-  color: white;
-}
-.observatory .dialog-head .icon-button:hover {
-  background: #ffffff12;
-}
-.observatory .star-card {
-  border: 0;
-  box-shadow: none;
-}
-.observatory .cosmos {
-  height: min(65dvh, 55vw);
-  flex: auto;
-}
 @media (max-width: 600px) {
   .star-footer {
     padding: 4px 16px 12px;
@@ -318,8 +286,5 @@
   }
   .star-expand {
     margin-left: auto;
-  }
-  .observatory .cosmos {
-    height: min(57dvh, 105vw);
   }
 }

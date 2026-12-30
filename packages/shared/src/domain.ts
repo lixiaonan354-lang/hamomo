@@ -84,11 +84,25 @@ export const CitizenPersonaSchema = z.object({
   language: z.enum(locales),
 })
 export type CitizenPersona = z.infer<typeof CitizenPersonaSchema>
+export const PersonalitySchema = z.strictObject({
+  big5: z.record(z.enum(traits), z.int().min(0).max(100)),
+  patienceSeconds: z.int().min(3).max(60),
+  bugSensitivity: grade,
+  clutterTolerance: grade,
+  motionTolerance: grade,
+})
+export const PersonalityEditsSchema = z.record(
+  z.string().regex(/^HM-(?:0(?!0000)\d{4}|10000)$/),
+  PersonalitySchema,
+)
+export type Personality = z.infer<typeof PersonalitySchema>
+export type PersonalityEdits = z.infer<typeof PersonalityEditsSchema>
 export const MAX_CITIZENS = 10000
 export const MAX_EXPLORERS = 20
 export const ProfileSchema = z
   .strictObject({
     category: z.enum(categories),
+    adaptive: z.boolean().optional(),
     minAge: z.int().min(18).max(85).default(18),
     maxAge: z.int().min(18).max(85).default(85),
     roles: z.array(z.enum(roles)).max(roles.length).default([]),
@@ -104,7 +118,9 @@ export const GrayTestConfigSchema = z.strictObject({
   mode: z.enum(['url', 'local', 'api', 'static']),
   target: text,
   profile: ProfileSchema,
+  personalities: PersonalityEditsSchema.optional(),
   duration: z.enum(['demo', 'rapid', 'standard', 'soak']),
+  observe: z.literal(true).optional(),
   sensitivity: z.enum(sensitivities),
   mix: z.enum(['real', 'weak', 'spike']),
   authorized: z.boolean().default(false),
@@ -210,6 +226,12 @@ export const ExperienceSchema = z.object({
   weakDrop: score,
 })
 export type Experience = z.infer<typeof ExperienceSchema>
+export const ReadSampleSchema = z.strictObject({
+  at: z.int().nonnegative(),
+  status: z.int().min(0).max(599),
+  ms: value.optional(),
+})
+export type ReadSample = z.infer<typeof ReadSampleSchema>
 export const ReportSnapshotSchema = z.object({
   id: text,
   config: GrayTestConfigSchema,
@@ -222,6 +244,8 @@ export const ReportSnapshotSchema = z.object({
   suggestion: ModelSuggestionSchema.optional(),
   experience: ExperienceSchema.optional(),
   explorers: z.array(ExplorerStepSchema),
+  pilotId: z.string().optional(),
+  observations: z.array(ReadSampleSchema).max(3).optional(),
   progress: score,
   notices: z.array(z.string()),
   updatedAt: value,

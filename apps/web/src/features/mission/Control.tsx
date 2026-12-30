@@ -1,3 +1,4 @@
+import { Observations } from './Observations'
 import { Avatar, portraitIndex } from '../../design/Hero'
 import { Telemetry } from './Chart'
 import { Filmstrip, Findings } from './Evidence'
@@ -6,7 +7,7 @@ import { useCalm } from '../../design/motion'
 import { useMemo } from 'react'
 import { ArrowRight, Check, CircleStop, LoaderCircle } from 'lucide-react'
 import {
-  align,
+  alignTest,
   citizenById,
   displayName,
   isTerminal,
@@ -20,7 +21,7 @@ import { CrowdFaces } from '../launchpad/Launchpad'
 import { messageKey } from './useMissions'
 import './mission.css'
 function AlignmentPreview({ s }: { s: ReportSnapshot }) {
-  const cohort = useMemo(() => align(s.config.profile).societyCohort, [s.config.profile])
+  const cohort = useMemo(() => alignTest(s.config).societyCohort, [s.config])
   return (
     <div className="star-card preview-stars">
       <Starfield
@@ -44,6 +45,8 @@ export default function MissionControl({
   const { t, locale } = useCopy()
   const finished = isTerminal(s.stage)
   const skipped = s.notices.some((code) => code === 'publicReadOnly' || code === 'loadSkipped')
+  const naming = (key: typeof s.stage) =>
+    key === 'load_testing' && s.config.observe ? t('observePhase') : t(key)
   const calm = useCalm()
   const arrival = Math.floor(Math.max(0, s.posts.length - 1) / 14) * 14
   const post = finished ? (s.posts.find((p) => p.bugId) ?? s.posts[0]) : s.posts[arrival]
@@ -69,6 +72,11 @@ export default function MissionControl({
                   ? t('static')
                   : s.config.target}
             </h2>
+            {s.pilotId && (
+              <small role="status">
+                {t('refinedAudience')} · {t(s.config.profile.category)}
+              </small>
+            )}
           </div>
           <div className="row">
             <CrowdFaces count={s.config.profile.cohortSize} />
@@ -89,13 +97,13 @@ export default function MissionControl({
           )}
         </div>
         <div className="row spread mission-progress">
-          <strong>{t(s.stage)}</strong>
+          <strong>{naming(s.stage)}</strong>
           <span>{s.progress}%</span>
         </div>
         <div
           className="progress-track"
           role="progressbar"
-          aria-label={t(s.stage)}
+          aria-label={naming(s.stage)}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={s.progress}
@@ -104,7 +112,7 @@ export default function MissionControl({
         </div>
         <ol className="stages">
           {stages.slice(1, 6).map((key, i) => {
-            if (key === 'load_testing' && skipped)
+            if (key === 'load_testing' && skipped && !s.config.observe)
               return (
                 <li key={key}>
                   <span>—</span>
@@ -121,7 +129,7 @@ export default function MissionControl({
                 ) : (
                   <span>{i + 1}</span>
                 )}
-                {t(key)}
+                {naming(key)}
               </li>
             )
           })}
@@ -138,6 +146,7 @@ export default function MissionControl({
           </p>
         ))}
       </GlassSurface>
+      <Observations s={s} />
       {s.stage === 'queued' || s.stage === 'aligning_crowd' ? (
         <AlignmentPreview s={s} />
       ) : (

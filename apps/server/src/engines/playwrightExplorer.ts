@@ -6,6 +6,7 @@ import { ProxyFailure, type Transport } from '../security/transport'
 import { advise } from '../services/advisor'
 import { clean, recordFinding, suppressCaptures } from './evidence'
 import { auditDom, screenStats } from './domAudit'
+import { refineAudience } from './refineAudience'
 import { exercise } from './interaction'
 import { viewports, speed, ua } from './profiles'
 
@@ -158,6 +159,7 @@ async function explore(
   }
   let page: Page | undefined
   let shot: string | undefined
+  let navigated = false
   try {
     await intercept(sub, client, signal, p, controller)
     page = await sub.newPage()
@@ -212,11 +214,14 @@ async function explore(
       waitUntil: 'domcontentloaded',
       timeout: 12000,
     })
+    navigated = true
     await page.waitForLoadState('load', { timeout: 3500 }).catch(() => {})
     // Let Chromium commit the initial UI before testing late-mounted controls.
     await page.waitForTimeout(120)
     signal.throwIfAborted()
     const before = await auditDom(page)
+    if (index === 0 && !client.local && documentResponse?.ok() && before.loaded && before.content)
+      await refineAudience(job, page)
     if (before.overflow)
       push({
         kind: 'overflow',
@@ -292,7 +297,8 @@ async function explore(
     })
   } catch (e) {
     if (job.signal.aborted) throw e
-    if (!observations.length)
+    if (navigated) job.emit({ type: 'notice', code: 'auditInterrupted' })
+    else if (!observations.length)
       push({
         kind: 'http',
         detail:
@@ -321,14 +327,15 @@ export async function playwrightExplorer(job: Job, client: Transport, launch = l
   job.signal.addEventListener('abort', close, { once: true })
   let index = 0,
     done = 0
-  const squad = job.alignment.representativeSquad
+  // A public run has one worker. Only the unvisited seats may change after the pilot.
+  const squad = () => job.alignment.representativeSquad
   const worker = async () => {
-    while (index < squad.length) {
+    while (index < squad().length) {
       job.signal.throwIfAborted()
       if (!client.local && client.remaining <= 8) break
       const i = index++
-      await explore(job, client, browser, squad[i]!, i)
-      job.emit({ type: 'progress', value: Math.round(5 + (25 * ++done) / squad.length) })
+      await explore(job, client, browser, squad()[i]!, i)
+      job.emit({ type: 'progress', value: Math.round(5 + (25 * ++done) / squad().length) })
     }
   }
   try {

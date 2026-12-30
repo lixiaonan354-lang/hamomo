@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 export const apiBase = import.meta.env.VITE_API_BASE ?? '/api'
-type Connection = 'showcase' | 'checking' | 'ready' | 'offline'
+export type Connection = 'showcase' | 'checking' | 'ready' | 'offline'
 
 // Only a static build can enter showcase mode. Losing access to a live server
 // must never change the meaning of a launch or send another submission.

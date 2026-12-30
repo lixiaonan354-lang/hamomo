@@ -1,0 +1,136 @@
+.mind-editor {
+  display: grid;
+  gap: 12px;
+}
+.mind-editor .mind-meta {
+  gap: 10px;
+}
+.mind-editor small {
+  line-height: 1.55;
+}
+.mind-editor textarea.control {
+  resize: vertical;
+  min-height: 96px;
+  line-height: 1.5;
+  padding: 13px;
+  font-size: 16px;
+}
+.mind-editor .analyze-mind {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border-color: var(--accent-line);
+}
+.mind-editor .mind-feedback {
+  color: var(--green);
+  font-size: 13px;
+  margin: 0;
+}
+.mind-sliders {
+  display: grid;
+  gap: 3px;
+  border: none;
+  min-width: 0;
+  padding: 0;
+}
+.mind-sliders > div {
+  padding: 7px 12px 0;
+  border-radius: 15px;
+  transition: background-color 0.18s;
+}
+.mind-sliders .range {
+  gap: 0;
+}
+.mind-sliders input[type='range'] {
+  height: 44px;
+  margin: 0;
+  background-color: transparent;
+  background-size: 100% 6px;
+  background-repeat: no-repeat;
+  background-position: center;
+  scroll-margin-block: 48px 90px;
+  touch-action: pan-y pinch-zoom;
+}
+.mind-sliders .tuned {
+  background: var(--accent-soft);
+}
+.mind-sliders b {
+  font-feature-settings: 'tnum';
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--secondary);
+}
+.mind-sliders .tuned b {
+  color: var(--accent-ink);
+}
+.mind-editor .mind-actions {
+  gap: 8px;
+  position: sticky;
+  bottom: 4px;
+  border: 1px solid var(--hair);
+  padding: 9px;
+  background: var(--surface);
+  backdrop-filter: blur(18px);
+  box-shadow: var(--lift);
+  border-radius: 20px;
+  z-index: 2;
+}
+.mind-actions .btn {
+  padding-inline: 12px;
+  min-height: 44px;
+}
+.mind-actions .primary {
+  flex: 1;
+}
+.mind-actions .restore-mind {
+  padding-inline: 6px;
+  font-size: 12px;
+  border: none;
+  background: none;
+  color: var(--accent-ink);
+}
+@media (max-width: 520px) {
+  .mind-actions .restore-mind svg {
+    display: none;
+  }
+  .mind-actions {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 380px) {
+  .mind-actions .btn {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .mind-actions .btn svg {
+    display: none;
+  }
+}
+
+.profile-intent {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 10px 13px;
+}
+.profile-intent b {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--fg);
+}
+.mind-deltas {
+  font-size: 13px;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+.mind-deltas summary {
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+.mind-deltas .row {
+  font-variant-numeric: tabular-nums;
+  padding-top: 9px;
+}

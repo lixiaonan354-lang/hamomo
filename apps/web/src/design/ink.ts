@@ -41,15 +41,15 @@ export class Ink {
     this.image = this.ctx.createImageData(w, h)
     this.base = new Uint8ClampedArray(w * h * 4)
     const spectrum = [
-      [71, 161, 255],
-      [83, 114, 249],
-      [112, 71, 255],
-      [169, 77, 247],
-      [247, 99, 164],
-      [255, 149, 71],
+      [108, 153, 255],
+      [171, 173, 255],
+      [194, 215, 255],
+      [255, 231, 249],
+      [151, 211, 255],
+      [237, 179, 255],
     ]
     this.fade = new Float32Array(w)
-    const feather = canvas.clientWidth < 370 ? 0.43 : 0.24
+    const feather = canvas.clientWidth < 370 ? 0.38 : 0.23
     for (let x = 0; x < w; x++) {
       const t = x / w,
         pos = t * (spectrum.length - 1)
@@ -57,13 +57,13 @@ export class Ink {
         a = spectrum[low]!,
         b = spectrum[low + 1]!
       const f = pos - low
-      const opacity = Math.min(1, t / feather, (1 - t) / 0.16)
+      const opacity = Math.min(1, t / feather, (1 - t) / 0.025)
       this.fade[x] = opacity * opacity * (3 - 2 * opacity)
       for (let c = 0; c < 3; c++) this.base[x * 4 + c] = a[c]! + (b[c]! - a[c]!) * f
     }
     const row = this.base.subarray(0, 4 * w)
     for (let y = 1; y < h; y++) this.base.set(row, y * 4 * w)
-    this.atlas = [0.43, 0.57, 0.69, 0.85, 1.03, 1.32, 1.75, 2.25, 2.6].map((r, i) =>
+    this.atlas = [0.43, 0.57, 0.69, 0.85, 1.03, 1.19, 1.5, 2, 2.23].map((r, i) =>
       build(scale, r, i === 8),
     )
   }

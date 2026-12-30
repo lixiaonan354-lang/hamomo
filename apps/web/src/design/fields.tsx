@@ -70,7 +70,7 @@ export function Slider({
         value={value}
         onChange={(e) => onChange(e.target.valueAsNumber)}
         style={{
-          background:
+          backgroundImage:
             'linear-gradient(90deg, var(--accent) ' +
             (100 * (value - min)) / Math.max(1, max - min) +
             '%,var(--line) 0)',

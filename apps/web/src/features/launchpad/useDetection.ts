@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type GrayTestConfig, type Profile } from '@hamomo/shared'
 import { fileKeywords, locationKeywords, recommend } from '@hamomo/shared/audience'
 import type { Inspection, Material } from './material'
@@ -11,6 +11,8 @@ type Input = {
   source: string
   address: string
   authorized: boolean
+  previewEnabled: boolean
+  prior?: { address: string; data: Inspection }
   description: string
   attachments: File[]
   spec: string
@@ -27,6 +29,7 @@ const isSignals = (a: unknown) =>
 export function sameTarget(a: Profile, b: Profile) {
   return (
     a.category === b.category &&
+    a.adaptive === b.adaptive &&
     a.roles.join() === b.roles.join() &&
     a.devices.join() === b.devices.join() &&
     a.minAge === b.minAge &&
@@ -38,6 +41,8 @@ export function useDetection({
   source,
   address,
   authorized,
+  previewEnabled,
+  prior,
   description,
   attachments,
   spec,
@@ -50,51 +55,74 @@ export function useDetection({
   const active = useRef<AbortController | undefined>(undefined)
   const [revision, retry] = useState(0)
   const key = [mode, authorized, address].join('|')
-  const current = page?.key === key ? page : undefined
+  const [cached, setCached] = useState(prior)
+  const retrieved = mode === 'url' && address === cached?.address ? cached?.data : undefined
+  const current = page?.key === key ? page : retrieved ? { key, data: retrieved } : undefined
+  const pendingRead = Boolean(
+    previewEnabled && mode === 'url' && authorized && auto && address && !current,
+  )
+  useEffect(() => {
+    if (cached && (mode !== 'url' || address !== cached.address)) setCached(undefined)
+  }, [mode, address, cached])
   useEffect(() => {
     setPage(undefined)
     return () => active.current?.abort()
   }, [key])
 
-  async function readPage() {
-    if (!address || current?.pending) return
-    active.current?.abort()
-    const controller = new AbortController()
-    active.current = controller
-    setPage({ key, pending: true })
-    try {
-      const url = new URL(address)
-      url.search = ''
-      url.hash = ''
-      const response = await fetch(apiBase + '/preview', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ url: url.href, authorized }),
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
-      })
-      const data = await response.json()
-      if (controller.signal.aborted) return
-      if (!response.ok) {
-        const error = messageKey(data.error)
-        setPage({
-          key,
-          error: [
-            'previewBusy',
-            'blockedTarget',
-            'authorization',
-            'invalidTarget',
-            'proxyFailed',
-          ].includes(error)
-            ? error
-            : 'previewFailed',
+  const readPage = useCallback(
+    async function readPage() {
+      if (!address || !previewEnabled) return
+      active.current?.abort()
+      const controller = new AbortController()
+      active.current = controller
+      setPage({ key, pending: true })
+      try {
+        const url = new URL(address)
+        url.search = ''
+        url.hash = ''
+        const response = await fetch(apiBase + '/preview', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ url: url.href, authorized }),
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
         })
-      } else if (isSignals(data.primary) && isSignals(data.body)) {
-        setPage({ key, data: { primary: data.primary, body: data.body } })
-      } else throw Error()
-    } catch {
-      if (!controller.signal.aborted) setPage({ key, error: 'previewFailed' })
-    }
-  }
+        const data = await response.json()
+        if (controller.signal.aborted) return
+        if (!response.ok) {
+          const error = messageKey(data.error)
+          setPage({
+            key,
+            error: [
+              'previewBusy',
+              'blockedTarget',
+              'authorization',
+              'invalidTarget',
+              'proxyFailed',
+            ].includes(error)
+              ? error
+              : 'previewFailed',
+          })
+        } else if (isSignals(data.primary) && isSignals(data.body)) {
+          const signals = { primary: data.primary, body: data.body }
+          setPage({ key, data: signals })
+          if (mode === 'url') setCached({ address, data: signals })
+        } else throw Error()
+      } catch {
+        if (!controller.signal.aborted) setPage({ key, error: 'previewFailed' })
+      }
+    },
+    [address, authorized, previewEnabled, key, mode],
+  )
+  useEffect(() => {
+    if (!pendingRead) return
+    const handle = window.setTimeout(() => void readPage(), 280)
+    return () => window.clearTimeout(handle)
+  }, [pendingRead, readPage])
+  useEffect(() => {
+    if (previewEnabled) return
+    active.current?.abort()
+    setPage((p) => (p?.pending ? undefined : p))
+  }, [previewEnabled])
 
   const input = useMemo<Material | undefined>(() => {
     if (mode === 'api' && spec.trim()) return { kind: 'api', text: spec }
@@ -129,7 +157,7 @@ export function useDetection({
     }
   }, [input, revision])
 
-  const pending = Boolean((input && !result) || current?.pending)
+  const pending = Boolean((input && !result) || current?.pending || pendingRead)
   const provided = Boolean(
     address ||
     description.trim() ||
@@ -147,6 +175,10 @@ export function useDetection({
   const next: Profile = {
     ...profile,
     category: suggestion.category ?? 'general',
+    adaptive:
+      suggestion.category || (auto && mode === 'url' && authorized && previewEnabled)
+        ? true
+        : undefined,
     roles: suggestion.roles,
     devices: suggestion.devices,
     minAge: suggestion.minAge,
@@ -177,6 +209,7 @@ export function useDetection({
 
   return {
     detected,
+    cached,
     pending,
     suggestion,
     provided,

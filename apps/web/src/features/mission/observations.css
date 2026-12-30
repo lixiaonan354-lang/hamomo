@@ -1,0 +1,36 @@
+.watch-card {
+  display: grid;
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.watch-samples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.watch-samples > div {
+  background: var(--soft);
+  border-radius: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 15px;
+}
+.watch-samples .good {
+  color: var(--green);
+}
+.watch-samples .bad {
+  color: var(--red);
+}
+@media (max-width: 560px) {
+  .watch-samples {
+    gap: 6px;
+  }
+  .watch-samples > div {
+    padding: 10px 7px;
+    font-size: 13px;
+  }
+  .watch-samples small {
+    font-size: 11px;
+  }
+}

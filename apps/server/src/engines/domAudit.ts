@@ -28,7 +28,9 @@ export async function auditDom(page: Page) {
     const controls = nodes
       .filter((el) => el.matches('input:not([type="hidden"]),textarea,select,button'))
       .slice(0, 500)
-    const named = (el: Element) => {
+    // Keep callbacks anonymous. Development transpilers may inject a Node-only
+    // name helper into a named lambda serialized by Playwright.
+    const labelledCount = [...images, ...controls].filter((el) => {
       if (el.getAttribute('aria-label')?.trim() || el.getAttribute('title')?.trim()) return true
       const labelled = el
         .getAttribute('aria-labelledby')
@@ -48,9 +50,8 @@ export async function auditDom(page: Page) {
         el instanceof HTMLButtonElement &&
         Boolean(el.textContent?.trim() || el.querySelector('img[alt]')?.getAttribute('alt')?.trim())
       )
-    }
-    const unlabelled =
-      images.filter((el) => !named(el)).length + controls.filter((el) => !named(el)).length
+    }).length
+    const unlabelled = images.length + controls.length - labelledCount
     let contrast = 0
     // Consider opaque foreground/background pairs only. Transparent overlays need visual review.
     for (const el of nodes.slice(0, 300)) {

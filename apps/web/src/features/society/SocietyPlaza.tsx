@@ -14,6 +14,7 @@ import {
   aesthetics,
   axes,
   citizenById,
+  reportCitizen,
   describe,
   devices,
   displayName,
@@ -82,18 +83,20 @@ export function Journey({ s, person }: { s: ReportSnapshot; person: CitizenPerso
 }
 const colors = { delighted: 'green', constructive: '', frustrated: 'amber', alert: 'red' }
 function Post({
+  config,
   post,
   language,
   open,
   showIssue,
 }: {
+  config: ReportSnapshot['config']
   post: SocietyPost
   language: Locale
   open: (p: CitizenPersona) => void
   showIssue: (id: string) => void
 }) {
   const { t, locale } = useCopy()
-  const p = citizenById(post.citizenId)
+  const p = reportCitizen(post.citizenId, config)
   if (!p) return null
   const hue = (p.surnameIndex * 97 + p.nameIndex * 8) % 360
   const strongest = traits.reduce((max, key) => (p.big5[max] >= p.big5[key] ? max : key))
@@ -328,6 +331,7 @@ export default function SocietyPlaza({
             <article className="glass thread" key={thread[0]!.id}>
               {thread.map((post) => (
                 <Post
+                  config={s.config}
                   key={post.id}
                   post={post}
                   language={language ?? locale}
@@ -343,7 +347,7 @@ export default function SocietyPlaza({
             </button>
           )}
         </div>
-        <Insights experience={s.experience} profile={s.config.profile} />
+        <Insights experience={s.experience} config={s.config} />
       </div>
       {person && (
         <Dossier person={person} onClose={() => setPerson(undefined)}>

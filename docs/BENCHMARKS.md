@@ -1,8 +1,70 @@
 # Hamomo performance measurements
 
-Measured on 29 December 2026 UTC on a Linux x64 cloud development machine with four available logical CPUs. Node.js 24.22.3, headless Chromium 156.0.8078.79. The default production build was served by Vite Preview under `/hamomo/`. Browser language was Simplified Chinese. Frame timing, HTTP performance and profile generation are separate experiments.
+## Full-screen galaxy · CARD-11
 
-## Current build · OPT-PASS-V1
+Measured on 30 December 2026 UTC on Linux x64 with four logical CPUs, Node 24.22.3 and headless Chromium 156.0.8078.79. The production bundle ran under `/hamomo/` in Simplified Chinese. See [how to reproduce the tests](#run-it-yourself).
+
+The [benchmark](../tests/benchmark.mjs) samples `requestAnimationFrame` for four seconds per surface after loading the font and allowing 570 ms for setup. The embedded map changes group each second. Full screen uses the rotating 10,000-person spiral. The connection test selects `HM-00006` and tracks the transparent layer with six animated beams. Once the selection settles, the background can be reused. These runs used the Canvas 2D fallback. The P95 callback measures JavaScript time for animation callbacks that drew on the indicated canvas. Frame timing includes the rest of the page. These measurements cannot predict physical display timing, battery life or every phone's performance.
+
+| Surface         | CSS viewport · DPR | Backing buffer | Frames/s | P95 interval | P95 draw callback | Intervals over 22 ms |
+| --------------- | ------------------ | -------------- | -------: | -----------: | ----------------: | -------------------: |
+| Launchpad       | 1380 × 930 · 1     | 908 × 239      |    60.00 |      16.8 ms |            1.2 ms |                    0 |
+| Regrouping      | 1380 × 930 · 1     | 847 × 390      |    60.00 |      16.7 ms |            2.6 ms |                    0 |
+| Full screen     | 1380 × 930 · 1     | 1133 × 764     |    57.26 |      16.8 ms |            4.2 ms |                    7 |
+| Six connections | 1380 × 930 · 1     | 1380 × 930     |    59.51 |      16.8 ms |            0.8 ms |                    1 |
+| Live chart      | 1380 × 930 · 1     | 693 × 185      |    59.26 |      16.7 ms |            0.4 ms |                    2 |
+| Launchpad       | 1380 × 930 · 2     | 1419 × 374     |    58.76 |      16.7 ms |            1.7 ms |                    3 |
+| Regrouping      | 1380 × 930 · 2     | 1371 × 631     |    58.26 |      16.8 ms |            6.3 ms |                    7 |
+| Full screen     | 1380 × 930 · 2     | 1133 × 764     |    58.51 |      16.8 ms |            4.6 ms |                    6 |
+| Six connections | 1380 × 930 · 2     | 1467 × 989     |    59.26 |      16.8 ms |            0.7 ms |                    3 |
+| Launchpad       | 390 × 836 · 3      | 486 × 374      |    59.75 |      16.8 ms |            1.1 ms |                    1 |
+| Regrouping      | 390 × 836 · 3      | 712 × 780      |    57.27 |      16.8 ms |            5.7 ms |                    8 |
+| Full screen     | 390 × 836 · 3      | 516 × 1105     |    58.76 |      16.7 ms |            4.7 ms |                    2 |
+| Six connections | 390 × 836 · 3      | 644 × 1379     |    58.76 |      16.7 ms |            0.5 ms |                    3 |
+
+The desktop panorama had seven intervals over 22 ms at 1×. This is why the table includes slow intervals alongside average frame rates. The renderer caps pixel counts per layer and reduces the star buffer when sustained delays are detected. Selecting a profile leaves the contact layer active. Pausing and enabling reduced motion both stop continuous redraws.
+
+### Continuous touch input
+
+A separate Chromium check used a 390 × 844 CSS viewport at 3× scale, the full application and the Canvas 2D renderer. With all 10,000 people visible at the start, we sent one- and two-finger input with the Chromium DevTools Protocol. Each gesture ran for about 5.7 seconds in two trials. The pinch changed the half-span from 37 to 127 CSS pixels and back, three times, and the visible magnification moved from 1× to 3.4×. A combined gesture also shifted the midpoint horizontally and vertically. No gesture opened a profile by mistake.
+
+| Gesture                | FPS, trial 1 / 2 | P95 interval, trial 1 / 2 | Intervals above 35 ms, trial 1 / 2 |
+| ---------------------- | ---------------: | ------------------------: | ---------------------------------: |
+| Pinch                  |    58.09 / 59.65 |            16.8 / 16.8 ms |                              4 / 0 |
+| Pan                    |    59.83 / 59.13 |            16.8 / 16.7 ms |                              0 / 1 |
+| Pan and pinch together |    59.30 / 59.83 |            16.8 / 16.8 ms |                              0 / 0 |
+
+The gesture trials are separate from `npm run benchmark`. [The end-to-end suite](../tests/e2e.mjs) verifies pinch scaling, contact selection and small-screen bounds without setting a machine-dependent FPS threshold.
+
+### Population and bytes
+
+| Operation                        |   Median |      P95 |
+| -------------------------------- | -------: | -------: |
+| Generate 10,000 profiles         | 16.10 ms | 28.50 ms |
+| Align the campus audience        |  4.67 ms |  8.06 ms |
+| Slice a previously ranked cohort |  4.37 µs |  7.53 µs |
+
+The generation and alignment figures use twenty timed repetitions after a first run. Slicing uses 120 samples and excludes UI work. HTML-referenced JS and CSS total 222,987 and 13,094 bytes respectively after gzip. All JS and CSS total 445,047 and 30,252 gzip bytes. Assets other than JS and CSS, including portraits, background textures and the font, total 1,016,002 bytes as shipped.
+
+### Comparison with fff407e
+
+The preceding revision was built separately using the same lockfile and measured on the same host. Timings vary across runs. During an earlier CARD-11 pass, the phone-size panorama and network both measured 60.00 fps. For the final build, the same surfaces measured 58.76 fps. Both passes used synthetic profiles and emulated displays.
+
+| Measurement                                 |           fff407e |           CARD-11 |
+| ------------------------------------------- | ----------------: | ----------------: |
+| Launchpad callback P95, phone size          |            3.5 ms |            1.1 ms |
+| Launchpad callback P95, desktop 1× / 2×     |     10.6 / 8.1 ms |      1.2 / 1.7 ms |
+| Embedded galaxy regrouping, phone size      |         60.00 fps |         57.27 fps |
+| Embedded galaxy regrouping, desktop 1× / 2× | 56.02 / 57.76 fps | 60.00 / 58.26 fps |
+| Median generation of 10,000 profiles        |           9.35 ms |          16.10 ms |
+| Initial JS and CSS, gzip combined           |     220,701 bytes |     236,081 bytes |
+| Other assets in the build                   |     240,270 bytes |   1,016,002 bytes |
+
+The Launchpad takes less callback time, while the taller embedded galaxy on a phone now updates more pixels (712 × 780 versus 712 × 550) and regrouped a little more slowly in this trial. The generator is unchanged and cached at runtime. The scene adds art and code. The public bundle includes the still textures for dust and faces. Star positions, picking, beams, camera motion and particle effects run live.
+
+## Historical measurements · OPT-PASS-V1
+
+Measured on 29 December 2026 UTC on a Linux x64 cloud development machine with four available logical CPUs. Node.js 24.22.3, headless Chromium 156.0.8078.79. The default production build was served by Vite Preview under `/hamomo/`. Browser language was Simplified Chinese. Frame timing, HTTP performance and profile generation are separate experiments.
 
 The comparison uses the same four-CPU environment, production assets and demo data. The reference is the mobile follow-up at `589111c`. These are individual runs. Absolute times vary with scheduling, JIT compilation, power mode and garbage collection. The seeded population generator is unchanged.
 
@@ -59,8 +121,6 @@ npm run benchmark -- --load
 The last command repeats the first set of measurements and also launches the loopback test. To avoid CPU contention, stop other builds and tests before measuring. Output consists of JSON records. The optional load fixture picks ephemeral loopback ports for both the server and target. It accepts no external target URL. No model provider is involved.
 
 ## Tagged v1.0.0 reference measurements
-
-### Tagged v1.0.0 reference measurements
 
 ### Population and alignment
 

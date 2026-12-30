@@ -5,6 +5,7 @@ import { Rejected } from '../security/targetGuard'
 import { ProxyFailure, Transport } from '../security/transport'
 import { playwrightExplorer } from './playwrightExplorer'
 import { loadSwarm } from './loadSwarm'
+import { observeWebsite } from './observeWebsite'
 import { societySimulator } from './societySimulator'
 import { clean, recordFinding } from './evidence'
 
@@ -63,7 +64,7 @@ export function realRunner(options: { loadSeconds?: number } = {}): Runner {
       emit,
       input: { config },
     } = job
-    const client = new Transport(job.validated, job.input.headers)
+    const client = new Transport(job.validated, job.input.headers, config.observe ? 3 : 0)
     emit({ type: 'progress', value: 5 })
     signal.throwIfAborted()
     emit({ type: 'stage_change', stage: 'exploring_ui' })
@@ -76,7 +77,8 @@ export function realRunner(options: { loadSeconds?: number } = {}): Runner {
     emit({ type: 'stage_change', stage: 'load_testing' })
     const elapsed = Math.ceil((Date.now() - job.report().createdAt) / 1000)
     const seconds = options.loadSeconds ?? Math.max(3, totalSeconds(config) - elapsed - 2)
-    await loadSwarm(job, client, seconds)
+    if (config.observe) await observeWebsite(job, client)
+    else await loadSwarm(job, client, seconds)
     signal.throwIfAborted()
     emit({ type: 'stage_change', stage: 'simulating_society' })
     await societySimulator(job)

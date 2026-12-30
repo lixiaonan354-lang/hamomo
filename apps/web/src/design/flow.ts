@@ -2,18 +2,26 @@ import { observeCanvas } from './motion'
 import { seeded } from '@hamomo/shared'
 import { Ink } from './ink'
 
-// Filaments, sparks and drifting particles share one analytic pair of surfaces.
-export function flow(canvas: HTMLCanvasElement, still: boolean) {
+// A smaller independent preview. It uses the same logarithmic orbit as the
+// interactive map, without loading the directory, controls or 10,000 profiles.
+export function flow(canvas: HTMLCanvasElement, gas: HTMLImageElement, still: boolean) {
   if (!canvas.getContext('2d', { willReadFrequently: true })) return
   const rand = seeded(4231)
-  const specks = Array.from({ length: 680 }, (_, index) => ({
-    x: rand(),
-    z: rand(),
-    layer: index % 2,
-    level: index % 77 === 0 ? 8 : Math.floor(rand() ** 3 * 6) + 2,
-    dy: (rand() - 0.5) * rand() ** 1.6,
-    phase: rand() * Math.PI * 2,
-  }))
+  const field = Array.from({ length: 2700 }, (_, i) => {
+    const r = rand() ** 0.72
+    const a =
+      ((i % 3) * 2 * Math.PI) / 3 +
+      4.65 * Math.log(1 + 3 * r) +
+      (rand() - 0.5) * (i % 5 === 0 ? 6.28 : 0.55)
+    const power = rand()
+    return {
+      x: Math.cos(a) * r,
+      y: Math.sin(a) * r,
+      z: rand() - 0.5,
+      level: power > 0.986 ? 8 : power > 0.945 ? 5 : power > 0.78 ? 2 : 0,
+      light: 0.32 + power * 0.64,
+    }
+  })
   let screen: Ink | undefined
   let w = 0,
     h = 0,
@@ -25,86 +33,40 @@ export function flow(canvas: HTMLCanvasElement, still: boolean) {
     pointerY = 0.5,
     tilt = 0.5,
     touch = 0.5,
-    field = 0,
-    target = 0
+    target = 0,
+    force = 0
   function paint(now: number) {
     if (!visible || !screen || !w || !h || document.hidden) return
-    const dt = Math.max(0, Math.min(40, now - last)) * 0.001
+    const dt = still ? 0 : Math.min(0.04, (now - last) * 0.001)
     last = now
-    if (!still) {
-      clock += dt
-      const ease = 1 - Math.exp(-dt * 6)
-      tilt += (pointerX - tilt) * ease
-      touch += (pointerY - touch) * ease
-      field += (target - field) * ease
-    }
+    clock += dt
+    const ease = 1 - Math.exp(-dt * 6)
+    tilt += (pointerX - tilt) * ease
+    touch += (pointerY - touch) * ease
+    force += (target - force) * ease
+    const small = w < 410
+    const radius = small ? Math.min(w * 0.62, h * 0.94) : Math.min(w * 0.48, h * 1.76)
+    const centerX = w * (small ? 0.626 : 0.565) + (tilt - 0.5) * 11
+    const centerY = h * 0.49 + (touch - 0.5) * 10
+    const turn = clock * 0.043,
+      angle = small ? -0.82 : -0.32
+    const co = Math.cos(turn),
+      si = Math.sin(turn),
+      c = Math.cos(angle),
+      s = Math.sin(angle)
+    const stretch = (small ? 0.57 : 0.55) + (touch - 0.5) * 0.08
+    const scale = (radius * 2) / 512
+    gas.style.transform = `translate3d(${centerX - 256}px,${centerY - 256}px,0) rotate(${angle}rad) scale(${scale},${scale * stretch}) rotate(${turn}rad)`
     screen.clear()
-    const swell = Math.sin(clock * 0.57) * 0.28 + (tilt - 0.5) * 0.57
-    const roll = Math.cos(clock * 0.4) * 0.96
-    const height = (t: number, z: number, k: number) => {
-      const depth = z - 0.5
-      const phase = t * 8.7 - 1.1 + k * 1.43 - 0.65 * roll + depth * (2.7 - k * 0.9) + swell
-      const distance = (t - tilt) * 6
-      const pull = (field * (touch - 0.5) * 0.28) / (1 + distance * distance)
-      return (
-        h *
-        (0.53 +
-          0.177 * Math.sin(phase) +
-          depth * 0.29 +
-          0.085 * Math.sin(t * 14.1 + z * 3.1 + k + swell * 2) -
-          k * 0.035 +
-          pull)
-      )
-    }
-    const small = w < 430
-    const columns = Math.ceil(w / (small ? 4.4 : 4.9))
-    const rows = small ? 12 : 22
-    const fade = small ? 0.8 : 1
-    for (let k = 0; k < 2; k++) {
-      for (let row = 0; row < rows; row++) {
-        const z = row / (rows - 1),
-          depth = z * z
-        const shift = (clock * (1 + z * 0.44) * 2.6 + row * 0.27) % 1
-        const front = ((clock * 0.16 + 0.14 * z + k * 0.48) % 1.45) - 0.22
-        if (row % 4 === 0) {
-          const step = 1.15 / screen.scale
-          for (let x = 0; x < w; x += step) {
-            const t = x / w
-            screen.dot(x, height(t, z, k), 0, (k ? 0.083 : 0.11) * fade)
-          }
-        }
-        for (let col = 0; col < columns; col++) {
-          const t = (col + shift) / columns
-          const x = t * w,
-            y = height(t, z, k)
-          const dist = (t - front) * 12
-          const light = 1 / (1 + dist * dist)
-          const level = Math.min(
-            4,
-            Math.floor(
-              1.4 + depth * 2.2 + 0.9 * Math.sin(t * 11.1 + z * 1.7 - clock * 0.87 + k) + light * 0.78,
-            ),
-          )
-          screen.dot(x, y, level, (0.37 + depth * 0.36 + light * 0.21) * fade)
-        }
-      }
-    }
-    for (let j = 0; j < specks.length; j++) {
-      if (small && j % 3 === 0) continue
-      const p = specks[j]!
-      const t = (p.x + clock * 0.017 * (1 + p.z)) % 1
-      const y = height(t, p.z, p.layer) + p.dy * h + Math.sin(clock * 0.7 + p.phase) * 3
-      const alpha = 0.39 + 0.3 * Math.cos(p.phase + clock * 1.15)
-      screen.dot(t * w, y, small && p.level > 5 ? p.level - 2 : p.level, alpha * fade)
-    }
-    for (let i = 0; i < (small ? 4 : 11); i++) {
-      const z = (i * 0.618) % 1,
-        k = i % 2
-      for (let n = 0; n <= 7; n++) {
-        const x = ((i * 0.372 + clock * (0.073 + 0.029 * z)) % 1) * w - n * 2.1
-        if (x < 0) break
-        screen.dot(x, height(x / w, z, k), n === 0 ? 6 : n < 3 ? 3 : 2, (1 - n / 8) * 0.65)
-      }
+    for (let i = 0; i < field.length; i++) {
+      if (small && i % 2 === 1) continue
+      const star = field[i]!
+      const x = (star.x * co - star.y * si) * radius
+      const y = (star.y * co + star.x * si) * radius * stretch + star.z * 18
+      const px = centerX + c * x - s * y + star.z * (tilt - 0.5) * force * 19
+      const py = centerY + s * x + c * y + star.z * (touch - 0.5) * force * 19
+      const sparkle = star.level >= 2 ? Math.sin(clock * 2.1 + i * 17.38) * 0.24 : 0
+      screen.dot(px, py, star.level, star.light + sparkle)
     }
     screen.flush()
     if (!still) handle = requestAnimationFrame(paint)

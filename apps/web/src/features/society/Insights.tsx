@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ChartNoAxesColumn, ChartPie, Palette, Radar as RadarIcon } from 'lucide-react'
 import {
   aesthetics,
-  align,
+  alignTest,
   axes,
   describe,
   devices,
@@ -10,7 +10,7 @@ import {
   roles,
   funnelStages,
   type Experience,
-  type Profile,
+  type GrayTestConfig,
   type PersonaWord,
 } from '@hamomo/shared'
 import { Select } from '../../design/fields'
@@ -38,9 +38,9 @@ function Bar({ ratio }: { ratio: number }) {
     </div>
   )
 }
-function Portrait({ profile }: { profile: Profile }) {
+function Portrait({ config }: { config: GrayTestConfig }) {
   const { t, locale } = useCopy()
-  const data = useMemo(() => align(profile).breakdown, [profile])
+  const data = useMemo(() => alignTest(config).breakdown, [config])
   const [dimension, setDimension] = useState<(typeof charts)[number]>('age')
   const entries = Object.entries(data[dimension]).sort(([a, m], [b, n]) =>
     dimension === 'age' || dimension === 'patience' ? parseInt(a) - parseInt(b) : n - m,
@@ -82,7 +82,13 @@ function Portrait({ profile }: { profile: Profile }) {
   )
 }
 
-export function Insights({ experience: e, profile }: { experience: Experience; profile: Profile }) {
+export function Insights({
+  experience: e,
+  config,
+}: {
+  experience: Experience
+  config: GrayTestConfig
+}) {
   const { t, locale } = useCopy()
   const [segment, setSegment] = useState<(typeof groupOptions)[number]>('all')
   const group = e.segments[segment] ?? e.overall
@@ -189,7 +195,7 @@ export function Insights({ experience: e, profile }: { experience: Experience; p
           })}
         </div>
       </GlassSurface>
-      <Portrait profile={profile} />
+      <Portrait config={config} />
     </aside>
   )
 }

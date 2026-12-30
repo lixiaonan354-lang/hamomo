@@ -60,7 +60,9 @@ export function buildApp(
     if (req.headers['sec-fetch-site'] === 'cross-site') return reply.code(403).send({ error: 'origin' })
     if (
       req.method === 'POST' &&
-      (req.url.split('?')[0] === '/api/missions' || req.url.split('?')[0] === '/api/preview') &&
+      (req.url.split('?')[0] === '/api/missions' ||
+        req.url.split('?')[0] === '/api/preview' ||
+        req.url.startsWith('/api/personas/')) &&
       !req.headers['content-type']?.startsWith('application/json')
     )
       return reply.code(415).send({ error: 'invalidRequest' })

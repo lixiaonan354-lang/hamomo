@@ -1,5 +1,5 @@
 import {
-  align,
+  alignTest,
   axes,
   bestStyle,
   cleanUrl,
@@ -33,7 +33,7 @@ function selectedQuote(p: Reaction, locale: Locale) {
   return { author: person ? displayName(person, locale) : '—', text: redact(p.message[locale]) }
 }
 function portrait(s: ReportSnapshot, locale: Locale) {
-  const data = align(s.config.profile).breakdown
+  const data = alignTest(s.config).breakdown
   const t = copyFor(locale)
   const sections = {
     age: 'age',
@@ -123,9 +123,12 @@ export function createReport({ s, plans, selected, mode, locale }: ExportOptions
         s.config.duration === 'demo' ? 'scenario' : info.scorable ? 'observed' : 'insufficient',
     },
     browserRuns: browserRuns(s),
+    observations: s.observations,
     verdict: { baseline: fmt(baseline), projection: fmt(projection), coverage: info },
     audience: {
       count: s.config.profile.cohortSize,
+      category: s.config.profile.category,
+      refinedAfterFirstVisit: Boolean(s.pilotId),
       breakdown: portrait(s, locale),
       scores: experience?.overall.scores,
       nps: experience?.overall.nps,
@@ -184,6 +187,7 @@ export function reportSections(r: Report) {
     rows: [string, string][]
   }
   const rows: Section['rows'] = [
+    [t('category'), t(a.category) + (a.refinedAfterFirstVisit ? ' · ' + t('refinedAudience') : '')],
     [t('approach'), c.scorable ? mission.type + ' · ' + t(mission.sensitivity) : mission.type],
     [t('date'), new Date(mission.started).toLocaleString(language, { timeZone: 'UTC' }) + ' UTC'],
   ]
@@ -205,6 +209,11 @@ export function reportSections(r: Report) {
       if (c.maxLayoutShift !== undefined) rows.push([t('maxShift'), n(c.maxLayoutShift)])
     }
   }
+  for (const sample of r.observations ?? [])
+    rows.push([
+      t('observePhase') + ' · ' + new Date(sample.at).toISOString(),
+      sample.status ? 'HTTP ' + sample.status + ' · ' + n(sample.ms, ' ms') : t('noWebResponse'),
+    ])
   rows.push([t('baseline'), format(baseline)])
   if (c.scorable) {
     rows.push(

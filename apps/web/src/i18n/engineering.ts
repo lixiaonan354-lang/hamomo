@@ -40,6 +40,11 @@ export const engineering = {
     '没有成功完成的检查。请核对地址、网络和访问权限后重试。本次不生成人群体验评分。',
     '成功した確認はありません。アドレス、接続、権限を確認して再実行してください。体験スコアは生成しません。',
   ],
+  auditInterrupted: [
+    'A browser opened the page but its inspection was interrupted. This is not counted as a site defect.',
+    '浏览器已打开页面，但有一轮检查中断。此情况不计为网站缺陷。',
+    'ページを開きましたが、点検が中断されました。サイトの不具合としては計上しません。',
+  ],
   publicReadOnly: [
     'Public site. Only read-only checks ran. No load traffic was sent.',
     '公网只读检查，已跳过负载测试。',

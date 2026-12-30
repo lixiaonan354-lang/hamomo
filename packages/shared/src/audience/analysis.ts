@@ -7,7 +7,7 @@ const marker: WordList<Category> = {
   education:
     'campus|school|university|classroom|curriculum|timetable|course|courses|e learning|elearning|education|lms|大学|校园|校園|课表|教务|课程|在线学习|在线教育|教育|学校|授業|時間割|キャンパス|講義|学習',
   shop: 'ecommerce|e commerce|storefront|shopping|shop|store|checkout|cart|basket|marketplace|电商|商城|购物|商品|结算|下单|网店|购物车|ストア|オンラインショップ|カート|通販|注文|購入',
-  saas: 'saas|crm|erp|b2b|workspace|workspaces|dashboard|invoicing|team management|project management|analytics|云服务|工作台|团队协作|项目管理|客户管理|数据看板|仪表盘|業務管理|ダッシュボード|チーム管理|顧客管理',
+  saas: 'saas|crm|erp|b2b|workspace|workspaces|dashboard|invoicing|team management|project management|testing platform|browser testing|collaboration software|analytics|云服务|工作台|团队协作|项目管理|项目协作|测试平台|客户管理|数据看板|仪表盘|業務管理|テストプラットフォーム|ダッシュボード|チーム管理|顧客管理',
   community:
     'community|social network|forum|forums|social feed|discussion board|社区|论坛|社交|同城交友|コミュニティ|掲示板|ソーシャル|フォーラム',
   ai: 'artificial intelligence|ai assistant|ai chat|ai agent|ai agents|ai tools|ai助手|ai应用|ai聊天|ai工具|aiアシスタント|chatbot|llm|copilot|generative ai|completions|embeddings|machine learning|生成式|人工智能|智能助手|大模型|文生图|智能问答|生成ai|チャットボット|機械学習|画像生成',

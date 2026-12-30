@@ -1,0 +1,128 @@
+.cosmos {
+  background: #000;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 1;
+  min-height: 390px;
+  contain: paint;
+}
+.cosmos .nebula {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  width: 1024px;
+  height: 1024px;
+  pointer-events: none;
+  transform-origin: center;
+  opacity: 0;
+  will-change: transform;
+}
+.cosmos .stars,
+.cosmos .lens {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.cosmos .stars {
+  will-change: transform;
+}
+.cosmos .sky-veil {
+  position: absolute;
+  inset: -15%;
+  opacity: 0;
+  width: 130%;
+  height: 130%;
+  object-fit: cover;
+  max-width: none;
+  pointer-events: none;
+  transform-origin: center;
+}
+.cosmos .lens,
+.cosmos .star-tip,
+.cosmos .star-label {
+  pointer-events: none;
+}
+.cosmos .stars:active {
+  cursor: grabbing !important;
+}
+.cosmos.navigable,
+.cosmos.navigable .stars {
+  touch-action: none;
+  overscroll-behavior: none;
+}
+.cosmos .star-label {
+  pointer-events: none;
+  border: 1px solid #fff1;
+  border-radius: 10px;
+  background: #080e21ad;
+  backdrop-filter: blur(10px);
+  padding: 4px 8px;
+}
+.cosmos .star-tip {
+  max-width: 205px;
+  background: linear-gradient(110deg, #252941dd, #101526e0);
+  box-shadow:
+    inset 0 0 0 1px #fff2,
+    0 9px 24px #080b1f33;
+  backdrop-filter: blur(16px);
+  border-radius: 18px;
+  color: #d4ddff;
+  z-index: 1;
+}
+.cosmos .star-tip strong {
+  color: #fff;
+}
+.star-card {
+  background-color: #030611;
+}
+.cosmos:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(130deg, #405be62a, #15183800 53%, #7f54fb1f);
+  z-index: 0;
+}
+.cosmos .nebula {
+  z-index: -1;
+}
+.cosmos:not(:has(.star-label)) .nebula {
+  opacity: 1;
+}
+
+.star-card .cosmos:not(.navigable)::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background: linear-gradient(#030611, transparent 12%, transparent 88%, #030611);
+}
+.star-card .star-footer {
+  background: #030611;
+}
+.star-card .star-expand {
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 50%;
+}
+
+.cosmos:has(.stars[data-renderer='canvas2d'])::before {
+  display: none;
+}
+.cosmos:has(.stars[data-renderer='canvas2d']) :is(.star-label, .star-tip) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.observatory:has(.stars[data-renderer='canvas2d']) .sky-chrome {
+  background: none;
+}
+.cosmos .nebula:has(~ [data-renderer='canvas2d']) {
+  display: none;
+}

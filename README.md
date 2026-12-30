@@ -19,7 +19,15 @@
 
 [![Launchpad with two runnable scenarios](docs/images/launch.jpg)](https://lixiaonan354-lang.github.io/hamomo/)
 
-## Try it in 15 seconds
+## Pick a starting point
+
+| Goal                             | Entry                                                                                    | Coverage                                                                                                 |
+| -------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Check a website from your phone  | [Full service through a private HTTPS gateway](#test-a-website-from-a-phone)             | Browser sessions, screenshots, recorded steps and optional timed observations                            |
+| Test a local project             | Run `docker compose up --build` in the repository root and visit `http://127.0.0.1:4100` | Prototypes, APIs and local services. Load tests are restricted to server loopback                        |
+| Explore the star map and reports | [GitHub Pages](https://lixiaonan354-lang.github.io/hamomo/) or the offline file          | 10,000 synthetic profiles, personality editing and two 15-second scenarios. Entered targets stay offline |
+
+## Try the 15-second simulation
 
 <img src="docs/images/demo-qr.png" width="145" align="right" alt="QR code for the public demo">
 
@@ -28,6 +36,16 @@ Open [Hamomo](https://lixiaonan354-lang.github.io/hamomo/) or scan the code. Cho
 The public demo runs entirely in the browser. It uses labeled, synthetic telemetry and two fictional products. No account, API key or installation is required. Real browser tests run in the local edition.
 
 <br clear="right">
+
+## Explore the star map
+
+![An individual citizen and six reciprocal connections](docs/images/orbits.jpg)
+
+- Select **Open star map** on the Launchpad. Drag to pan, pinch or scroll to zoom. The arrow keys and `+` or `−` work too. Tap the zoom reading or press `0` to recenter. Pause motion at any time.
+- Each star has one synthetic profile. Search for `6` or `HM-00006` to follow six reciprocal links. Tap a face to visit that person or the crosshair to fit the group. Citizen `17` has no links. The map uses fixed synthetic group memberships and collects no visitor identities.
+- Tap **Edit personality**, enter “Quiet, very curious, hates clutter and waits at most 5 seconds”, then **Analyze text**. Check the highlighted values, adjust sliders and save. Restore the defaults at any time. The sparkle icon has hints and replays for three discoveries.
+
+The full service analyzes text server-side with transparent English, Chinese and Japanese rules. The demo runs the same rules in your browser. Only confirmed values persist. These include the Big Five, patience, sensitivity to defects, tolerance of clutter and tolerance of motion. Manual settings take priority over task adjustments. Changes apply to future tests. Historical reports keep their original values.
 
 ## Choose the audience before starting
 
@@ -39,7 +57,9 @@ On a phone, the public demo puts the audience slider above the scenario cards. T
 2. Enter `2357` and use `+`, `−` or the arrow keys to adjust one person at a time. Values from 1 to 10,000 are valid. Paste grouped or full-width digits. Press `Esc` to discard an invalid draft. The two demo cards keep the chosen count and use their own fictional scenario profiles.
 3. Use **Edit audience** to change roles, devices and age. Manual edits take precedence until you turn **Auto apply** back on. These are ranking preferences. Additional profiles fill the requested size when the matching group is smaller.
 
-The preview uses a fixed English, Chinese and Japanese vocabulary and leaves uncertain categories open. It can inspect a description, a URL host and path, an HTML or ZIP entry point, or supported API definitions locally. Image previews use filenames and thumbnails only. In the local edition, **Read page once** optionally requests a single inert HTML preview. A public URL requires authorization first. Client-rendered content may need a short product description.
+Entering a URL matches its host and path locally. On the full service, **Auto** performs one inert HTML preview after public authorization. It omits query parameters, login information and custom headers. Add a description to refine the category and target audience. Task adjustments change each citizen’s focus. A manual category takes priority.
+
+If the HTML lacks clues, the first successful browser render during inspection can refine the remaining audience. A clear match updates the report without repeating navigation. Otherwise the category stays general. The preview uses a fixed English, Chinese and Japanese vocabulary and can inspect local HTML, a ZIP entry point or supported API definitions. Image previews use filenames and thumbnails only.
 
 ## What does the score mean?
 
@@ -69,8 +89,8 @@ Open the full service through an authenticated, owner-only HTTPS gateway. The ph
 
 1. Look for **Live tests available** under **New mission**.
 2. Choose **Website** and paste the final HTTPS URL after redirects. Confirm permission only for a site you own or are authorized to test.
-3. For an optional audience suggestion, tap **Read page once**. This reads the page without starting a mission.
-4. Choose a cohort size. Keep **Test mode** set to **Single inspection**, then tap **Launch mission**.
+3. Leave **Auto** selected to preview the audience after authorization. Review the suggestion or choose a category manually.
+4. Choose **Single inspection**, **Inspect + watch 2 min** or **Inspect + watch 15 min** under **Test mode**. Set the cohort size and tap **Launch mission**.
 5. Open **Verdict & Fixes** to check page loads, HTTP status, recorded steps and screenshots. A successful page load alone cannot confirm a login or checkout flow.
 
 **If you lose the connection**, keep the page open and wait for a retry or tap **Reconnect**. The form keeps your URL and cohort size in memory. Reconnecting never submits a task. Check **Mission history** before starting another run if the network dropped after you tapped launch.
@@ -102,7 +122,7 @@ flowchart TD
 | HTTP    | Requests, failures, QPS, latency percentiles, transfer rate, warm-up, steady and spike phases  | 1–10,000 virtual users describe the demand curve. Real workers and requests are capped separately.         |
 | Society | Seeded profiles, group comparisons, projected NPS, five experience axes and threaded reactions | Predictions from the recorded signals. No human panel or observed retention is implied.                    |
 
-Loopback targets support a two-minute Rapid Pulse, a 15-minute standard run and a bounded local soak. Budgets, cancellation and failure protection can end a phase early. Public checks and static uploads skip the load phase. The 15-second sandbox accelerates twenty illustrative samples.
+Loopback targets support a two-minute Rapid Pulse, a 15-minute standard run and a bounded local soak. Budgets, cancellation and failure protection can end a phase early. For public websites, optional observations follow the browser inspection. Hamomo reads the same URL at the beginning, midpoint and end of the selected interval. Each sample records time, status and elapsed request time when available. Public checks and static uploads skip the load phase. The 15-second sandbox accelerates twenty illustrative samples.
 
 ## Gallery
 
@@ -122,12 +142,13 @@ Use `1`–`4` for the four workspaces, `T` for theme, `H` for mission history, `
 
 | Measurement                  | Linux x64, Chromium 156                             |
 | ---------------------------- | --------------------------------------------------- |
-| Generate 10,000 profiles     | 10.13 ms median, 67.59 ms P95                       |
-| Align Campus AI              | 4.52 ms median                                      |
-| 10k galaxy during regrouping | 58.76–59.51 frames/s across three emulated displays |
-| Live chart                   | 59.01 frames/s, 16.8 ms P95 frame interval          |
-| Two-minute local run         | 3,010 load requests, 34.0 peak QPS                  |
-| Initial JavaScript and CSS   | 200.6 KiB and 10.1 KiB, gzip                        |
+| Generate 10,000 profiles     | 16.10 ms median, 28.50 ms P95                       |
+| Align Campus AI              | 4.67 ms median                                      |
+| 10k galaxy during regrouping | 57.27–60.00 frames/s across three emulated displays |
+| Live chart                   | 59.26 frames/s, 16.7 ms P95 frame interval          |
+| Full screen · 10,000 stars   | 57.26–58.76 frames/s across the same displays       |
+| Six animated connections     | 58.76–59.51 frames/s                                |
+| Initial JavaScript and CSS   | 217.8 KiB and 12.8 KiB, gzip                        |
 
 Measurements and reproduction instructions are in [Benchmarks](docs/BENCHMARKS.md). Frame rates vary by device, browser and power mode.
 
@@ -135,7 +156,7 @@ Measurements and reproduction instructions are in [Benchmarks](docs/BENCHMARKS.m
 
 Use only trusted, disposable targets you own or have permission to test. Keep the live edition on loopback. It is a single-operator tool with no multi-user authentication. Public hosting should contain only the static demo.
 
-- Public testing requires an ownership declaration. Only default HTTP(S) ports, same-origin reads, one in-flight request, one request per second and 45 requests total are allowed. No custom headers, POST, load phase or soak runs. An explicitly requested one-page preview is separate from the mission budget.
+- Public testing requires an ownership declaration. Only default HTTP(S) ports, same-origin reads, one in-flight request, one request per second and 45 requests total are allowed. No custom headers, POST, load phase or soak runs. Timed observations reserve three of those 45 requests. The authorized preview has a separate one-page budget.
 - DNS answers are checked before a connection is pinned. Private network ranges, metadata endpoints and redirects are excluded. Explicit loopback targets have a separate policy and a shared ceiling of eight HTTP workers and 36 starts per second.
 - API checks use supplied GET or HEAD operations. A sample JSON POST runs once only on loopback with read-only mode disabled. Samples are excluded from the load phase. Malformed inputs are tested against in-process fixtures only.
 - The default advisor runs locally. Optional OpenAI, Gemini, Anthropic and local Ollama adapters receive selected categorical and numeric signals only when configured for live runs. Never enter production credentials. Inspect logs, screenshots and exported snippets before sharing.

@@ -34,7 +34,6 @@ import {
 import {
   MAX_CITIZENS,
   categories,
-  durations,
   modes,
   sensitivities,
   scenarioConfig,
@@ -73,6 +72,7 @@ export type StudioDraft = {
   attachments: File[]
   description: string
   auto: boolean
+  preview?: ReturnType<typeof useDetection>['cached']
 }
 function defaultOptions() {
   const sensitivity = sensitivities.find((v) => v === preference('sensitivity'))
@@ -86,6 +86,7 @@ type Props = {
   setProfile: (p: Profile) => void
   advisor: Advisor
   inspect: () => void
+  onMap: () => void
   history: () => void
   extra?: (countValid: boolean) => ReactNode
 }
@@ -120,6 +121,7 @@ export function Launchpad({
   setProfile,
   advisor,
   inspect,
+  onMap,
   history,
   extra,
 }: Props) {
@@ -148,6 +150,8 @@ export function Launchpad({
   const countDraft = useState<string>()
   const [drag, setDrag] = useState(false)
   const [preset, setPreset] = useState<GrayTestConfig['duration']>()
+  const [watch, setWatch] = useState<'rapid' | 'observeShort' | 'observeLong'>('rapid')
+  const [practice, setPractice] = useState(false)
   const [hours, setHours] = useState(2)
   const [authorized, authorize] = useState(false)
   const [options, setOptions] = useState(defaultOptions)
@@ -157,14 +161,30 @@ export function Launchpad({
   const file = useRef<HTMLInputElement>(null)
   const url = toUrl(urls[mode].trim())
   const remote = url && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-  const noLoad = !!remote || mode === 'static'
-  const duration = showcase || preset === 'demo' ? 'demo' : noLoad ? 'rapid' : (preset ?? 'rapid')
+  const canObserve = mode === 'url' && !showcase && (!url || !!remote)
+  const noLoad = canObserve || !!remote || mode === 'static'
+  const duration = showcase
+    ? 'demo'
+    : canObserve && watch === 'observeLong'
+      ? 'standard'
+      : noLoad
+        ? 'rapid'
+        : (preset ?? 'rapid')
+  const previewEnabled = Boolean(
+    missions.connected &&
+    !showcase &&
+    url &&
+    (mode === 'url' || mode === 'local') &&
+    (!remote || (mode === 'url' && authorized)),
+  )
   const demo = duration === 'demo'
   const analysis = useDetection({
     mode,
     source,
     address: url?.href ?? '',
     authorized,
+    previewEnabled,
+    prior: initial?.preview,
     description,
     attachments,
     spec,
@@ -181,9 +201,10 @@ export function Launchpad({
       spec,
       attachments,
       description,
-      auto: auto && analysis.origin !== 'sourcePage',
+      auto,
+      preview: analysis.cached,
     }
-  }, [cache, mode, urls, source, spec, attachments, description, auto, analysis.origin])
+  }, [cache, mode, urls, source, spec, attachments, description, auto, analysis.cached])
   useEffect(
     () => () => {
       importId.current++
@@ -227,6 +248,7 @@ export function Launchpad({
           target: textDemo ? 'https://simulation.example/' : (url?.href ?? 'prototype'),
           readOnly: remote ? true : options.readOnly,
           duration,
+          observe: canObserve && watch !== 'rapid' ? true : undefined,
           authorized,
           sensitivity: options.sensitivity,
           soakHours: hours,
@@ -502,25 +524,24 @@ export function Launchpad({
               {t('authConfirm')}
             </label>
             <small>{t('authInfo')}</small>
+            {mode === 'url' && auto && <small>{t('autoConsent')}</small>}
           </div>
         )}
         <AudiencePreview
           analysis={analysis}
+          onMap={onMap}
           auto={auto}
-          onAuto={setAuto}
+          onAuto={(next) => {
+            setAuto(next)
+            if (!next) setProfile({ ...profile, adaptive: undefined })
+          }}
           description={description}
           onDescribe={(value) => {
             clear()
             setDescription(value)
           }}
           edit={() => setAdvanced(true)}
-          readAllowed={
-            missions.connected &&
-            !demo &&
-            !!url &&
-            (mode === 'url' || mode === 'local') &&
-            (!remote || (mode === 'url' && authorized))
-          }
+          readAllowed={previewEnabled}
           images={
             mode === 'static' ? attachments.filter((f) => /\.(?:png|webp|jpe?g)$/i.test(f.name)) : []
           }
@@ -529,19 +550,38 @@ export function Launchpad({
           <Select
             icon={<Layers size={17} />}
             label={t('category')}
-            value={profile.category}
-            values={categories}
-            format={(k) => t(k)}
+            value={auto ? 'autoChoice' : profile.category}
+            values={['autoChoice', ...categories] as const}
+            format={(k) =>
+              k === 'autoChoice' && auto && profile.category !== 'general'
+                ? t(k) + ' · ' + t(profile.category)
+                : t(k)
+            }
             onChange={(category) => {
+              if (category === 'autoChoice') return setAuto(true)
               setAuto(false)
-              setProfile({ ...profile, category, roles: [] })
+              setProfile({
+                ...profile,
+                category,
+                adaptive: undefined,
+                roles: [],
+                ...(auto ? { devices: [], minAge: 18, maxAge: 85 } : {}),
+              })
             }}
           />
           <Select
             icon={<Clock3 size={17} />}
             label={t(noLoad || showcase ? 'testMethod' : 'duration')}
-            value={duration}
-            values={showcase ? (['demo'] as const) : noLoad ? (['demo', 'rapid'] as const) : durations}
+            value={canObserve ? watch : duration}
+            values={
+              showcase
+                ? (['demo'] as const)
+                : canObserve
+                  ? (['rapid', 'observeShort', 'observeLong'] as const)
+                  : noLoad
+                    ? (['rapid'] as const)
+                    : (['rapid', 'standard', 'soak'] as const)
+            }
             format={(key) =>
               t(
                 key === 'rapid' && noLoad
@@ -552,11 +592,14 @@ export function Launchpad({
               )
             }
             onChange={(v) => {
-              setPreset(v)
+              if (v === 'observeShort' || v === 'observeLong' || (canObserve && v === 'rapid'))
+                setWatch(v)
+              else if (v !== 'demo') setPreset(v)
               clear()
             }}
           />
         </div>
+        {canObserve && watch !== 'rapid' && <small className="watch-info">{t('observeInfo')}</small>}
         {duration === 'soak' && (
           <Slider min={1} max={8} label={t('hours')} value={hours} onChange={setHours} />
         )}
@@ -616,43 +659,76 @@ export function Launchpad({
         </div>
       </GlassSurface>
       <aside className="intake-rail stack">
-        <GlassSurface className="showcase panel">
-          <div className="row spread">
+        {!showcase && (
+          <GlassSurface className="live-info panel">
             <h2 className="row">
-              <Sparkles size={20} />
-              {t(showcase ? 'showroom' : 'demoTitle')}
+              <Globe2 size={20} />
+              {t('livePanel')}
             </h2>
-            <span className="duration-badge">
-              <Clock3 size={13} />
-              {t('seconds', { n: 15 })}
-            </span>
-          </div>
-          {demoFirst && count}
-          {scenarios.map((scenario) => (
-            <SpringCard
-              key={scenario}
-              className={'scenario ' + scenario}
-              disabled={awaitingServer || missions.sending || validating || !countValid}
-              onClick={() => {
-                void start({
-                  config: {
-                    ...scenarioConfig(scenario, profile.cohortSize),
-                    sensitivity: options.sensitivity,
-                    virtualUsers: options.virtualUsers,
-                  },
-                })
-              }}
+            <p>{t('livePanelInfo')}</p>
+            <div>
+              <ShieldCheck size={18} />
+              <div>
+                <b>{t('publicWatch')}</b>
+                <small>{t('watchRange')}</small>
+              </div>
+            </div>
+            <div>
+              <Laptop size={18} />
+              <div>
+                <b>{t('localWatch')}</b>
+                <small>{t('localRange')}</small>
+              </div>
+            </div>
+            <button
+              className="text-action"
+              aria-expanded={practice}
+              onClick={() => setPractice(!practice)}
             >
-              <strong>{t(scenario)}</strong>
-              <span>{t(scenario === 'campus' ? 'campusLine' : 'checkoutLine')}</span>
-              <b>
-                <Play size={11} fill="currentColor" />
-                {t(showcase ? 'playShowcase' : 'playDemo')}
-              </b>
-            </SpringCard>
-          ))}
-          {extra?.(countValid)}
-        </GlassSurface>
+              {t('practice')}
+              <ChevronRight size={16} />
+            </button>
+          </GlassSurface>
+        )}
+        {(showcase || practice) && (
+          <GlassSurface className="showcase panel">
+            <div className="row spread">
+              <h2 className="row">
+                <Sparkles size={20} />
+                {t(showcase ? 'showroom' : 'demoTitle')}
+              </h2>
+              <span className="duration-badge">
+                <Clock3 size={13} />
+                {t('seconds', { n: 15 })}
+              </span>
+            </div>
+            {demoFirst && count}
+            {scenarios.map((scenario) => (
+              <SpringCard
+                key={scenario}
+                className={'scenario ' + scenario}
+                disabled={awaitingServer || missions.sending || validating || !countValid}
+                onClick={() => {
+                  void start({
+                    config: {
+                      ...scenarioConfig(scenario, profile.cohortSize),
+                      sensitivity: options.sensitivity,
+                      virtualUsers: options.virtualUsers,
+                    },
+                  })
+                }}
+              >
+                <strong>{t(scenario)}</strong>
+                <span>{t(scenario === 'campus' ? 'campusLine' : 'checkoutLine')}</span>
+                <b>
+                  <Play size={11} fill="currentColor" />
+                  {t(showcase ? 'playShowcase' : 'playDemo')}
+                </b>
+              </SpringCard>
+            ))}
+            {extra?.(countValid)}
+          </GlassSurface>
+        )}
         <button className="history-link glass row spread" onClick={history}>
           <span className="row">
             <History size={18} />
@@ -676,8 +752,10 @@ export function Launchpad({
             preference('sensitivity', value.sensitivity)
           }}
           setProfile={(value) => {
-            if (!sameTarget(profile, value)) setAuto(false)
-            setProfile(value)
+            if (!sameTarget(profile, value)) {
+              setAuto(false)
+              setProfile({ ...value, adaptive: undefined })
+            } else setProfile(value)
           }}
           onClose={() => setAdvanced(false)}
         />

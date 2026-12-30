@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import {
+  contextualize,
+  citizenById,
   biography,
   describe,
   displayName,
@@ -11,16 +13,27 @@ import { Dialog } from '../../design/primitives'
 import { Avatar, portraitIndex } from '../../design/Hero'
 import { Radar } from '../../design/Radar'
 import { languageNames, useCopy } from '../../i18n'
+import { PersonalityEditor } from './PersonalityEditor'
+import { PeopleContext } from './people'
 export function Dossier({
-  person: p,
+  person,
+  editable = false,
+  editFirst = false,
   onClose,
   children,
 }: {
   person: CitizenPersona
+  editable?: boolean
+  editFirst?: boolean
   onClose: () => void
   children?: ReactNode
 }) {
   const { locale, t } = useCopy()
+  const store = useContext(PeopleContext)
+  const p =
+    editable && store
+      ? contextualize(citizenById(person.id) ?? person, store.profile, store.edits)
+      : person
   const rows = [
     [t('role'), describe(p.role, locale)],
     [t('style'), describe(p.aestheticPreference, locale)],
@@ -47,6 +60,11 @@ export function Dossier({
           {p.outlier && <span className="pill amber">{t('outlier')}</span>}
         </div>
       </div>
+      {editable ? (
+        <PersonalityEditor key={p.id} person={p} initial={editFirst} />
+      ) : (
+        <small>{t('mindHistory')}</small>
+      )}
       {children}
       <section>
         <h3>{t('story')}</h3>

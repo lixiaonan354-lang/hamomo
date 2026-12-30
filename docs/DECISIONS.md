@@ -69,3 +69,9 @@ The production service marker selects the full client before its first health re
 ## 014 · Verify the public test mode by its visible name
 
 One internal preset covers timed loopback checks and a single public inspection. The launchpad test now asserts the selected display text before and after entering a public URL and reconnecting. This keeps the mobile instructions aligned with the interface while retaining the shared submission contract.
+
+## 015 · Keep a citizen's identity stable across missions
+
+A seeded, reciprocal graph gives the galaxy real edges within the simulated population. Isolated citizens keep zero edges. The renderer draws only the selected citizen's neighborhood. The server translates a description into bounded numerical traits with local multilingual rules, discards the text and snapshots confirmed changes for each mission. Automatic targeting may refine an uncertain website classification once from the first successful render. Explicit choices and prior reports remain intact. This limits language coverage but makes the inputs inspectable and keeps synthetic preferences outside the measured score. Optional timed public observations use the existing read-only request budget and remain separate from load telemetry.
+
+Compared with `fff407e`, the phone-size Launchpad draw callback P95 fell from 3.5 to 1.1 ms while the larger embedded map regrouped at 57.27 versus 60.00 fps. Initial JS and CSS increased by 15.0 KiB gzip. The suite grew from 132 to 147 tests. See [measurements and limits](BENCHMARKS.md).

@@ -100,6 +100,11 @@ export interface Validated {
 export async function validateSubmission(input: Submission, resolver?: Resolver): Promise<Validated> {
   const { config: c } = input
   const demo = c.duration === 'demo'
+  if (
+    c.personalities ||
+    (c.observe && (demo || c.mode !== 'url' || c.duration === 'soak' || !c.readOnly))
+  )
+    throw new Rejected('invalidRequest')
   if (c.scenario && !demo) throw new Rejected('invalidTarget')
   if (input.source && (c.mode !== 'local' || !validSource(input.source)))
     throw new Rejected('invalidSource')
@@ -126,6 +131,7 @@ export async function validateSubmission(input: Submission, resolver?: Resolver)
   const url = parseTarget(c.target)
   if (c.mode === 'local' && !localHost(url)) throw new Rejected('localOnly')
   const target = demo ? undefined : await targetGuard(c.target, c.authorized, resolver)
+  if (c.observe && (!target || target.local)) throw new Rejected('invalidRequest')
   if (
     target &&
     !target.local &&

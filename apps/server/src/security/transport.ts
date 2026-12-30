@@ -73,11 +73,15 @@ export class Transport {
   constructor(
     readonly validated: Validated,
     private readonly headers?: Record<string, string>,
+    private heldForObservation: 0 | 3 = 0,
   ) {
     this.url = validated.target?.url ?? new URL(validated.assets?.entry ?? '/', staticOrigin)
   }
   get remaining() {
-    return (this.validated.target?.requestBudget ?? 0) - this.used
+    return (this.validated.target?.requestBudget ?? 0) - this.used - this.heldForObservation
+  }
+  releaseObservationBudget() {
+    this.heldForObservation = 0
   }
   get local() {
     return this.validated.target?.local ?? true

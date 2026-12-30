@@ -10,6 +10,7 @@ import {
   type Stage,
   type GrayTestConfig,
 } from '@hamomo/shared'
+import { usePeopleStore } from '../society/people'
 import { apiBase, useBackend } from '../../api'
 import { catalog, preference, type MessageKey } from '../../i18n'
 
@@ -18,6 +19,7 @@ export type MissionRow = {
   stage: Stage
   createdAt: number
   bugs: number
+  observe?: boolean | number | null
   target: string
   scenario?: GrayTestConfig['scenario']
   duration: GrayTestConfig['duration']
@@ -30,6 +32,7 @@ export function rowOf(s: ReportSnapshot): MissionRow {
     target: s.config.target,
     scenario: s.config.scenario,
     duration: s.config.duration,
+    observe: s.config.observe,
     bugs: s.bugs.length,
   }
 }
@@ -58,6 +61,7 @@ const serviceLabels = {
 } as const
 export function useMissions() {
   const { connection, retryConnection } = useBackend()
+  const people = usePeopleStore(connection)
   const connected = connection === 'ready'
   const [snapshot, setSnapshot] = useState<ReportSnapshot>()
   const [initialReports] = useState(() => (connection === 'showcase' ? stored() : []))
@@ -198,6 +202,7 @@ export function useMissions() {
         local.current = controller
         const config = {
           ...input.config,
+          personalities: Object.keys(people.edits).length ? people.edits : undefined,
           target: input.config.mode === 'static' ? 'prototype' : new URL(input.config.target).origin,
         }
         const id =
@@ -310,6 +315,7 @@ export function useMissions() {
     }
   }
   return {
+    people,
     connected,
     connection,
     serviceLabel: serviceLabels[connection],

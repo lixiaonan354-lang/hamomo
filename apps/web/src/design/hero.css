@@ -1,0 +1,193 @@
+.hero.portal-hero {
+  position: relative;
+  border-radius: 28px;
+  margin: var(--gap) 0;
+  padding: 34px clamp(22px, 3.1vw, 50px);
+  background: linear-gradient(128deg, #151a36 2%, #0d1027 41%, #030818 74%);
+  box-shadow:
+    0 9px 30px #2524490c,
+    inset 0 1px 1px #dbeaff28;
+  overflow: hidden;
+  color: #fff;
+  container-type: inline-size;
+}
+.portal-hero .hero-content {
+  max-width: 57%;
+  position: relative;
+  pointer-events: none;
+}
+.portal-hero .hero-content h1 {
+  color: white;
+  letter-spacing: -0.04em;
+  font-weight: 670;
+}
+.portal-hero .hero-content p {
+  color: #d5dcf9;
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+.portal-hero .hero-art {
+  inset: 0 0 0 25%;
+  background: transparent;
+  z-index: 0;
+}
+.portal-hero .hero-entry {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  pointer-events: auto;
+  background: #000;
+  mask-image: linear-gradient(to right, transparent, #000 39%);
+  transition: none;
+}
+.portal-hero .hero-entry:active:not(:disabled) {
+  transform: none;
+}
+.portal-hero .hero-entry:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(142deg, #4767d735, #5f54ff10 60%, #d582de24);
+}
+.hero-entry .portal-nebula {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 512px;
+  height: 512px;
+  max-width: none;
+  transform-origin: center;
+  will-change: transform;
+}
+.portal-hero .wave {
+  position: relative;
+  opacity: 1;
+}
+.portal-hero .hero-content .text-action {
+  pointer-events: auto;
+  color: #19203d;
+  background: #f6f8ff;
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-radius: 30px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 17px 0 19px;
+  box-shadow: 0 3px 18px #090c222e;
+}
+.portal-hero .hero-content .text-action:hover {
+  background: #fff;
+  box-shadow: 0 4px 24px #bbc9ff38;
+}
+.portal-hero .portrait .avatar {
+  outline: 1px solid #eff8ffae;
+  box-shadow:
+    0 0 0 5px #dcecff19,
+    0 0 20px #dbe8ff4b,
+    0 5px 12px #04061744;
+}
+.portal-hero .portrait button:focus-visible,
+.portal-hero .hero-entry:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -7px;
+}
+@media (max-width: 980px) {
+  .portal-hero .hero-art {
+    left: 33%;
+  }
+  .portal-hero .hero-content {
+    max-width: 62%;
+  }
+}
+@media (max-width: 759px) {
+  .hero.portal-hero {
+    padding: 22px 20px;
+    border-radius: 23px;
+  }
+  .portal-hero .hero-art {
+    left: 32%;
+  }
+  .portal-hero .hero-content h1 {
+    font-size: clamp(27px, 7vw, 36px);
+  }
+  .portal-hero .hero-content p {
+    font-size: clamp(13px, 3.4vw, 15px);
+    margin: 9px 0 16px;
+    line-height: 1.45;
+  }
+  .portal-hero .hero-content .text-action {
+    font-size: 13px;
+    min-height: 39px;
+    gap: 7px;
+    padding: 0 14px;
+  }
+  .portal-hero .portrait:nth-of-type(1),
+  .portal-hero .portrait:nth-of-type(5) {
+    display: none;
+  }
+  .portal-hero .portrait:nth-of-type(2) {
+    left: 49% !important;
+    top: 29% !important;
+  }
+  .portal-hero .portrait:nth-of-type(3) {
+    left: 57% !important;
+    top: 75% !important;
+  }
+  .portal-hero .portrait:nth-of-type(4) {
+    left: 84% !important;
+    top: 39% !important;
+  }
+}
+@media (max-width: 420px) {
+  .portal-hero .hero-content {
+    max-width: 72%;
+  }
+  .portal-hero .hero-content p {
+    font-size: 13px;
+  }
+  .hero.portal-hero:lang(en) {
+    padding-inline: 16px;
+  }
+  .portal-hero:lang(en) .hero-content p {
+    font-size: 12px;
+  }
+  .portal-hero:lang(ja) .hero-content p {
+    font-size: 12px;
+  }
+  .portal-hero .hero-entry {
+    mask-image: linear-gradient(to right, transparent, #000 52%);
+  }
+  .portal-hero .portrait:nth-of-type(2) {
+    top: 21% !important;
+  }
+}
+@media (max-width: 360px) {
+  .hero.portal-hero {
+    padding-inline: 16px;
+    min-height: 170px;
+  }
+  .portal-hero .hero-content p {
+    font-size: 12px;
+  }
+  .portal-hero .hero-content h1 {
+    font-size: 26px;
+  }
+  .portal-hero .portrait:nth-of-type(2) {
+    left: 55% !important;
+  }
+  .portal-hero .portrait:nth-of-type(3) {
+    left: 64% !important;
+  }
+}
+.hero-entry .hero-clip {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+}

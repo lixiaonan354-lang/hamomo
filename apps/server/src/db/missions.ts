@@ -53,7 +53,7 @@ export class MissionStore {
       .prepare(
         `SELECT id,created AS createdAt,stage,
  json_extract(body,'$.config.target') AS target,json_extract(body,'$.config.scenario') AS scenario,
- json_extract(body,'$.config.duration') AS duration, json_array_length(body,'$.bugs') AS bugs FROM missions ORDER BY created DESC, rowid DESC LIMIT 30`,
+ json_extract(body,'$.config.duration') AS duration,json_extract(body,'$.config.observe') AS observe, json_array_length(body,'$.bugs') AS bugs FROM missions ORDER BY created DESC, rowid DESC LIMIT 30`,
       )
       .all()
     return rows

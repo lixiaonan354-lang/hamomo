@@ -42,6 +42,7 @@ const Guide = lazy(() => import('./features/showcase/Guide'))
 const MissionControl = lazy(() => import('./features/mission/Control'))
 const Verdict = lazy(() => import('./features/verdict/Verdict'))
 const SocietyPlaza = lazy(() => import('./features/society/SocietyPlaza'))
+const Observatory = lazy(() => import('./features/society/Observatory'))
 const Society = lazy(() => import('./features/society/Society'))
 export const pages = ['launch', 'society', 'mission', 'verdict'] as const
 export type Page = (typeof pages)[number]
@@ -147,6 +148,7 @@ function Empty({
         className="btn primary"
         disabled={missions.sending}
         onClick={async () => {
+          if (!missions.active && missions.connection !== 'showcase') return navigate('launch')
           if (
             missions.active ||
             (await missions.launch({ config: scenarioConfig('campus', cohortSize) }))
@@ -155,7 +157,13 @@ function Empty({
         }}
       >
         <Play size={15} fill="currentColor" />
-        {t(missions.active ? 'resumeMission' : 'demoQuick')}
+        {t(
+          missions.active
+            ? 'resumeMission'
+            : missions.connection === 'showcase'
+              ? 'demoQuick'
+              : 'newMission',
+        )}
       </button>
       {missions.alert && (
         <p role="alert" className="error">
@@ -171,12 +179,15 @@ function Empty({
     </GlassSurface>
   )
 }
+import { Access } from './features/launchpad/Access'
+import { PeopleContext } from './features/society/people'
 export function App() {
   const { t, locale } = useCopy()
   const [profile, setProfile] = useState(() => ProfileSchema.parse({ category: 'general' }))
   const draft = useRef<StudioDraft | undefined>(undefined)
   const [advisor, setAdvisor] = useState<Advisor>({ provider: 'zero' })
   const [history, setHistory] = useState(false)
+  const [sky, showSky] = useState<'allPool' | 'aligned'>()
   const missions = useMissions()
   const inspect = () => navigate('mission')
   const [person, setPerson] = useState<CitizenPersona>()
@@ -276,261 +287,267 @@ export function App() {
   const calm = useCalm()
   const themeLabel = t(dark ? 'light' : 'dark')
   return (
-    <MotionConfig reducedMotion={calm ? 'always' : 'never'}>
-      <header className="topbar">
-        <div className="bar-content">
-          <a href="#launch" className="brand">
-            <img alt="" width="39" height="39" src={mark} />
-            <span>Hamomo</span>
-            <span className="hanzi">灰模</span>
-          </a>
-          <nav aria-label={t('nav')}>
-            <FluidTabs
-              className="nav-tabs"
-              label={t('nav')}
-              items={pages.map((value) => {
-                const Icon = icons[value]
-                return {
-                  value,
-                  label: (
-                    <>
-                      <Icon size={17} />
-                      {t(value)}
-                    </>
-                  ),
-                }
-              })}
-              value={page}
-              onChange={navigate}
-            />
-          </nav>
-          <div className="row tools">
-            <LanguagePicker />
-            <span className="divider" />
-            <button
-              className="icon-button"
-              title={themeLabel}
-              aria-label={themeLabel}
-              onClick={() => theme(!dark)}
-            >
-              {dark ? <Sun /> : <Moon />}
-            </button>
-            <button
-              className="icon-button"
-              title={t('settings')}
-              aria-label={t('settings')}
-              onClick={() => setSettings(true)}
-            >
-              <Settings />
-            </button>
-          </div>
-        </div>
-      </header>
-      {missions.active && missions.snapshot && (
-        <LivePill s={missions.snapshot} inspect={inspect} stop={() => void missions.stop()} />
-      )}
-      <main className={'shell ' + (missions.active ? 'running' : '')}>
-        {page === 'launch' ? (
-          <Hero
-            count={profile.cohortSize}
-            onExplore={() => {
-              navigate('society')
-              setPlaza('universe')
-            }}
-            portrait={(idx, child) => {
-              const p = starters.find(
-                (c) => portraitIndex(c) === idx && (idx === 6 ? c.age >= 61 : c.age < 35),
-              )!
-              return (
-                <button
-                  aria-label={displayName(p, locale)}
-                  title={displayName(p, locale)}
-                  onClick={() => setPerson(p)}
-                >
-                  {child}
-                </button>
-              )
-            }}
-          />
-        ) : (
-          <div className="page-head">
-            <h1>{t(page)}</h1>
-            {page === 'society' && missions.snapshot?.experience && (
+    <PeopleContext.Provider value={{ ...missions.people, profile }}>
+      <MotionConfig reducedMotion={calm ? 'always' : 'never'}>
+        <header className="topbar">
+          <div className="bar-content">
+            <a href="#launch" className="brand">
+              <img alt="" width="39" height="39" src={mark} />
+              <span>Hamomo</span>
+              <span className="hanzi">灰模</span>
+            </a>
+            <nav aria-label={t('nav')}>
               <FluidTabs
-                className="explore-mode"
-                label={t('society')}
-                items={(['plaza', 'universe'] as const).map((value) => ({ value, label: t(value) }))}
-                value={plaza}
-                onChange={(v) => {
-                  setGuide(undefined)
-                  setPlaza(v)
-                }}
+                className="nav-tabs"
+                label={t('nav')}
+                items={pages.map((value) => {
+                  const Icon = icons[value]
+                  return {
+                    value,
+                    label: (
+                      <>
+                        <Icon size={17} />
+                        {t(value)}
+                      </>
+                    ),
+                  }
+                })}
+                value={page}
+                onChange={navigate}
               />
-            )}
-            {page === 'mission' && (
-              <button className="btn" onClick={() => setHistory(true)}>
-                <History size={16} />
-                {t('history')}
+            </nav>
+            <div className="row tools">
+              <LanguagePicker />
+              <span className="divider" />
+              <button
+                className="icon-button"
+                title={themeLabel}
+                aria-label={themeLabel}
+                onClick={() => theme(!dark)}
+              >
+                {dark ? <Sun /> : <Moon />}
               </button>
-            )}
+              <button
+                className="icon-button"
+                title={t('settings')}
+                aria-label={t('settings')}
+                onClick={() => setSettings(true)}
+              >
+                <Settings />
+              </button>
+            </div>
           </div>
+        </header>
+        {missions.active && missions.snapshot && (
+          <LivePill s={missions.snapshot} inspect={inspect} stop={() => void missions.stop()} />
         )}
-        {missions.disconnected && (
-          <div className="glass row spread stream-retry" role="status">
-            <span>{t('interrupted')}</span>
-            <button className="btn" onClick={missions.reconnect}>
-              {t('reconnect')}
-            </button>
-          </div>
-        )}
-        {page === 'mission' && missions.alert && (
-          <p className="error" role="alert">
-            {t(missions.alert)}
-          </p>
-        )}
-        <Suspense fallback={<Loading />}>
+        <main className={'shell ' + (missions.active ? 'running' : '')}>
+          {page === 'launch' && missions.connection === 'showcase' && <Access />}
           {page === 'launch' ? (
-            <Launchpad
-              cache={draft}
-              missions={missions}
-              profile={profile}
-              setProfile={setProfile}
-              advisor={advisor}
-              inspect={inspect}
-              history={() => setHistory(true)}
-              extra={(countValid) => (
-                <button
-                  className="tour-start row"
-                  disabled={missions.active || missions.sending || !countValid}
-                  onClick={() => void changeStep(1)}
-                >
-                  <Compass size={17} />
-                  {t('tour')}
-                  <span>{t('oneMinute')}</span>
-                  <ArrowRight size={15} />
+            <Hero
+              count={profile.cohortSize}
+              onExplore={() => showSky('allPool')}
+              portrait={(idx, child) => {
+                const p = starters.find(
+                  (c) => portraitIndex(c) === idx && (idx === 6 ? c.age >= 61 : c.age < 35),
+                )!
+                return (
+                  <button
+                    aria-label={displayName(p, locale)}
+                    title={displayName(p, locale)}
+                    onClick={() => setPerson(p)}
+                  >
+                    {child}
+                  </button>
+                )
+              }}
+            />
+          ) : (
+            <div className="page-head">
+              <h1>{t(page)}</h1>
+              {page === 'society' && missions.snapshot?.experience && (
+                <FluidTabs
+                  className="explore-mode"
+                  label={t('society')}
+                  items={(['plaza', 'universe'] as const).map((value) => ({ value, label: t(value) }))}
+                  value={plaza}
+                  onChange={(v) => {
+                    setGuide(undefined)
+                    setPlaza(v)
+                  }}
+                />
+              )}
+              {page === 'mission' && (
+                <button className="btn" onClick={() => setHistory(true)}>
+                  <History size={16} />
+                  {t('history')}
                 </button>
               )}
-            />
-          ) : page === 'society' && missions.snapshot?.experience && plaza === 'plaza' ? (
-            <SocietyPlaza
-              key={missions.snapshot.id}
-              s={missions.snapshot}
-              review={review}
-              focusPost={thread}
-            />
-          ) : page === 'society' ? (
-            <Society
-              connected={missions.connected}
-              searchRequest={searchRequest}
-              profile={profile}
-              onChange={(next) => {
-                if (
-                  draft.current &&
-                  (next.category !== profile.category ||
-                    next.roles !== profile.roles ||
-                    next.devices !== profile.devices ||
-                    next.minAge !== profile.minAge ||
-                    next.maxAge !== profile.maxAge)
-                )
-                  draft.current.auto = false
-                setProfile(next)
-              }}
-            />
-          ) : page === 'mission' && missions.snapshot ? (
-            <MissionControl
-              s={missions.snapshot}
-              stop={() => void missions.stop()}
-              review={review}
-              plaza={() => navigate('society')}
-            />
-          ) : page === 'verdict' && missions.snapshot?.stage === 'completed' ? (
-            <Verdict
-              key={missions.snapshot.id}
-              s={missions.snapshot}
-              focusIssue={issue}
-              selection={selection}
-              showPost={(id) => {
-                navigate('society')
-                setThread(id)
-              }}
-            />
-          ) : (
-            <Empty
-              page={page}
-              navigate={navigate}
-              missions={missions}
-              cohortSize={profile.cohortSize}
-            />
+            </div>
           )}
-        </Suspense>
-        {person && <Dossier person={person} onClose={() => setPerson(undefined)} />}
-        <div className="idle-indicator">
-          <DynamicStatusPill>
-            {t(missions.connected ? 'ready' : missions.serviceLabel)}
-          </DynamicStatusPill>
-          <button
-            className="shortcut-hint row"
-            onClick={() => showKeys(true)}
-            title={t('shortcuts')}
-            aria-label={t('shortcuts')}
-          >
-            <Keyboard size={16} /> <kbd>?</kbd>
-          </button>
-        </div>
-      </main>
-      {guide && (
-        <Suspense fallback={null}>
-          <Guide
-            step={guide.step}
-            played={guide.played}
-            s={missions.snapshot}
-            busy={missions.sending}
-            close={() => setGuide(undefined)}
-            change={(step) => void changeStep(step)}
-          />
-        </Suspense>
-      )}
-      {keys && <Shortcuts close={() => showKeys(false)} />}
-      {history && (
-        <HistoryDrawer missions={missions} onClose={() => setHistory(false)} inspect={inspect} />
-      )}
-      {settings && (
-        <Dialog title={t('settings')} onClose={() => setSettings(false)}>
-          <div className="row spread appearance">
-            <span>{t('appearance')}</span>
-            <FluidTabs
-              items={[
-                { value: 'light', label: t('light') },
-                { value: 'dark', label: t('dark') },
-              ]}
-              value={dark ? 'dark' : 'light'}
-              onChange={(v) => theme(v === 'dark')}
-              label={t('appearance')}
-            />
-          </div>
-          <div className="row spread">
-            <span>{t('language')}</span>
-            <LanguagePicker />
-          </div>
-          {missions.connected ? (
-            <AISettings
-              advisor={advisor}
-              onSave={(v) => {
-                setAdvisor(v)
-                setSettings(false)
-              }}
-            />
-          ) : (
-            <div className="stack options">
-              <h3>{t('intelligence')}</h3>
-              <p className="small">{t('showcasePrivacy')}</p>
-              <button className="btn primary" onClick={() => setSettings(false)}>
-                {t('save')}
+          {missions.disconnected && (
+            <div className="glass row spread stream-retry" role="status">
+              <span>{t('interrupted')}</span>
+              <button className="btn" onClick={missions.reconnect}>
+                {t('reconnect')}
               </button>
             </div>
           )}
-        </Dialog>
-      )}
-    </MotionConfig>
+          {page === 'mission' && missions.alert && (
+            <p className="error" role="alert">
+              {t(missions.alert)}
+            </p>
+          )}
+          <Suspense fallback={<Loading />}>
+            {page === 'launch' ? (
+              <Launchpad
+                onMap={() => showSky('aligned')}
+                cache={draft}
+                missions={missions}
+                profile={profile}
+                setProfile={setProfile}
+                advisor={advisor}
+                inspect={inspect}
+                history={() => setHistory(true)}
+                extra={(countValid) => (
+                  <button
+                    className="tour-start row"
+                    disabled={missions.active || missions.sending || !countValid}
+                    onClick={() => void changeStep(1)}
+                  >
+                    <Compass size={17} />
+                    {t('tour')}
+                    <span>{t('oneMinute')}</span>
+                    <ArrowRight size={15} />
+                  </button>
+                )}
+              />
+            ) : page === 'society' && missions.snapshot?.experience && plaza === 'plaza' ? (
+              <SocietyPlaza
+                key={missions.snapshot.id}
+                s={missions.snapshot}
+                review={review}
+                focusPost={thread}
+              />
+            ) : page === 'society' ? (
+              <Society
+                connected={missions.connected}
+                searchRequest={searchRequest}
+                profile={profile}
+                onChange={(next) => {
+                  if (
+                    draft.current &&
+                    (next.category !== profile.category ||
+                      next.roles !== profile.roles ||
+                      next.devices !== profile.devices ||
+                      next.minAge !== profile.minAge ||
+                      next.maxAge !== profile.maxAge)
+                  )
+                    draft.current.auto = false
+                  setProfile(next)
+                }}
+              />
+            ) : page === 'mission' && missions.snapshot ? (
+              <MissionControl
+                s={missions.snapshot}
+                stop={() => void missions.stop()}
+                review={review}
+                plaza={() => navigate('society')}
+              />
+            ) : page === 'verdict' && missions.snapshot?.stage === 'completed' ? (
+              <Verdict
+                key={missions.snapshot.id}
+                s={missions.snapshot}
+                focusIssue={issue}
+                selection={selection}
+                showPost={(id) => {
+                  navigate('society')
+                  setThread(id)
+                }}
+              />
+            ) : (
+              <Empty
+                page={page}
+                navigate={navigate}
+                missions={missions}
+                cohortSize={profile.cohortSize}
+              />
+            )}
+          </Suspense>
+          {person && <Dossier editable person={person} onClose={() => setPerson(undefined)} />}
+          <div className="idle-indicator">
+            <DynamicStatusPill>
+              {t(missions.connected ? 'ready' : missions.serviceLabel)}
+            </DynamicStatusPill>
+            <button
+              className="shortcut-hint row"
+              onClick={() => showKeys(true)}
+              title={t('shortcuts')}
+              aria-label={t('shortcuts')}
+            >
+              <Keyboard size={16} /> <kbd>?</kbd>
+            </button>
+          </div>
+        </main>
+        {guide && (
+          <Suspense fallback={null}>
+            <Guide
+              step={guide.step}
+              played={guide.played}
+              s={missions.snapshot}
+              busy={missions.sending}
+              close={() => setGuide(undefined)}
+              change={(step) => void changeStep(step)}
+            />
+          </Suspense>
+        )}
+        {sky && (
+          <Suspense fallback={null}>
+            <Observatory group={sky} close={() => showSky(undefined)} />
+          </Suspense>
+        )}
+        {keys && <Shortcuts close={() => showKeys(false)} />}
+        {history && (
+          <HistoryDrawer missions={missions} onClose={() => setHistory(false)} inspect={inspect} />
+        )}
+        {settings && (
+          <Dialog title={t('settings')} onClose={() => setSettings(false)}>
+            <div className="row spread appearance">
+              <span>{t('appearance')}</span>
+              <FluidTabs
+                items={[
+                  { value: 'light', label: t('light') },
+                  { value: 'dark', label: t('dark') },
+                ]}
+                value={dark ? 'dark' : 'light'}
+                onChange={(v) => theme(v === 'dark')}
+                label={t('appearance')}
+              />
+            </div>
+            <div className="row spread">
+              <span>{t('language')}</span>
+              <LanguagePicker />
+            </div>
+            {missions.connected ? (
+              <AISettings
+                advisor={advisor}
+                onSave={(v) => {
+                  setAdvisor(v)
+                  setSettings(false)
+                }}
+              />
+            ) : (
+              <div className="stack options">
+                <h3>{t('intelligence')}</h3>
+                <p className="small">{t('showcasePrivacy')}</p>
+                <button className="btn primary" onClick={() => setSettings(false)}>
+                  {t('save')}
+                </button>
+              </div>
+            )}
+          </Dialog>
+        )}
+      </MotionConfig>
+    </PeopleContext.Provider>
   )
 }

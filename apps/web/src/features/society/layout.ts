@@ -28,25 +28,31 @@ function geometry(pool: CitizenPersona[], mode: Mode) {
     const c = count ? center(k, count) : { x: 0.5, y: 0.5 }
     centers[i * 2] = c.x
     centers[i * 2 + 1] = c.y
-    const radius = Math.pow(random(), count ? 0.72 : 0.9)
+    // The same logarithmic spiral as the emitting gas. Thicker, diffuse
+    // outer arms and a halo of independent stars keep the silhouette soft.
+    const radius = 0.009 + 0.976 * Math.pow(random(), count ? 0.64 : 0.76)
+    const scatter = random() + random() + random() - 1.5
     const angle =
-      (i % 5) * ((2 * Math.PI) / 5) +
-      radius * (count ? 3.5 : 5.15) +
-      (random() - 0.5) * (count ? 1.28 : i % 4 === 1 ? 3.4 : 0.37)
-    const spreadX = count ? 0.14 : 0.45,
-      spreadY = count ? 0.156 : 0.385
-    const dx = Math.cos(angle) * radius * spreadX
-    const dy = Math.sin(angle) * radius * spreadY
-    points[i * 2] = c.x + dx + (random() - 0.5) * 0.026
-    points[i * 2 + 1] = c.y + dy + (random() - 0.5) * 0.048 - (count ? 0 : 0.34 * dx)
-    const warm = Math.max(0, 1 - radius * 2.4)
-    const spiral = [
-      125 + warm * 130 + Math.sin(angle) * 41,
-      102 + radius * 54 + warm * 86,
-      248 - warm * 66,
-    ]
-    const rgb = mode === 'aligned' ? [255, 169, 95] : count || i % 5 === 0 ? colors[k]! : spiral
-    for (let c = 0; c < 3; c++) lights[i * 3 + c] = rgb[c]!
+      ((i % 3) * Math.PI * 2) / 3 +
+      4.65 * Math.log(1 + 3 * radius) +
+      (i % 10 < 6 ? scatter * (0.5 + 0.22 * radius) : random() * Math.PI * 2)
+    points[i * 2] = c.x + Math.cos(angle) * radius * (count ? 0.144 : 0.5)
+    points[i * 2 + 1] = c.y + Math.sin(angle) * radius * (count ? 0.155 : 0.5)
+    const warm = Math.max(0, 1 - radius * 3.3)
+    const hue = random()
+    const spiral =
+      hue > 0.935
+        ? [255, 168 + 62 * warm, 113]
+        : hue > 0.82
+          ? [226, 164, 249]
+          : hue > 0.59
+            ? [185, 216, 255]
+            : hue > 0.37
+              ? [126, 185, 255]
+              : [171, 154, 255]
+    const rgb = count ? colors[k]! : mode === 'aligned' && i % 3 === 0 ? [255, 196, 139] : spiral
+    const core = [255, 226, 179]
+    for (let a = 0; a < 3; a++) lights[i * 3 + a] = rgb[a]! * (1 - warm) + warm * core[a]!
   }
   return { points, centers, lights }
 }

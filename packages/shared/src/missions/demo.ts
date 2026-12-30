@@ -1,5 +1,5 @@
 import type { BugFinding, GrayTestConfig, LoadMetrics, Stage, SocietyPost } from '../domain'
-import { align } from '../personas/aligner'
+import { alignTest } from '../personas/aligner'
 import { experience } from '../society/scores'
 import { community } from '../society/feed'
 import { generatePlans } from '../simulator/advisor'
@@ -75,7 +75,7 @@ export async function runDemo(
   const demoUrl = shop ? 'https://indie.example/checkout' : 'https://campus.example/study'
   const bugs = simulatedBugs(demoUrl, shop)
   shift('aligning_crowd')
-  const { representativeSquad: squad, societyCohort } = align(config.profile)
+  const { representativeSquad: squad, societyCohort } = alignTest(config)
   const started = Date.now()
   for (let i = 1; i <= 100; i++) {
     await pause(Math.max(0, i * ms - (Date.now() - started)), signal)

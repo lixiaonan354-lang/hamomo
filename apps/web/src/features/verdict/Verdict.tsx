@@ -26,6 +26,7 @@ const move = (el: HTMLElement | null) => {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   el?.scrollIntoView?.({ block: 'start', behavior: calm ? 'instant' : 'smooth' })
 }
+import { Observations } from '../mission/Observations'
 export default function Verdict({
   s,
   focusIssue,
@@ -137,6 +138,12 @@ export default function Verdict({
           </button>
         </div>
       </div>
+      <Observations s={s} />
+      {s.pilotId && (
+        <small>
+          {t('refinedAudience')} · {t(s.config.profile.category)}
+        </small>
+      )}
       {s.config.duration !== 'demo' && <Coverage s={s} baseline={baseline} />}
       {c.scorable && (
         <div className="stack verdict-hero" ref={hero}>

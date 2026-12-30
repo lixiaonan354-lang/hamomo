@@ -94,6 +94,151 @@ async function checkLaunchpadCopy(p) {
   }
 }
 
+async function starfield() {
+  const p = await tab({
+    locale: 'zh-CN',
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: 'reduce',
+  })
+  const el = (selector) => p.locator(selector)
+  async function enter() {
+    if (p.url() !== url) await p.goto(url)
+    await el('.portal-hero .text-action').tap()
+    await el('.observatory .stars[data-renderer]').waitFor()
+    if ((await el('.observatory .stars').getAttribute('data-renderer')) === 'canvas2d') {
+      assert.equal(
+        await el('.sky-tools').evaluate((node) => window.getComputedStyle(node).backdropFilter),
+        'none',
+      )
+    }
+    await settle(p)
+  }
+  const find = async (id) => {
+    await el('.sky-find').tap()
+    await el('.sky-search input').fill(id)
+    await el('.sky-search li button').first().tap()
+    await el('.star-panel .sky-bio').waitFor()
+    assert.ok((await el('.sky-bio').innerText()).includes(id))
+  }
+  await p.goto(url)
+  const heroButtons = el('.portal-hero .portrait button:visible')
+  await heroButtons.first().waitFor()
+  const portraits = await heroButtons.evaluateAll((buttons) =>
+    buttons.map((button) => {
+      const rect = button.getBoundingClientRect()
+      return Math.min(rect.width, rect.height)
+    }),
+  )
+  assert.ok(portraits.length > 0 && portraits.every((size) => size >= 44))
+  await enter()
+  const cdp = await p.context().newCDPSession(p)
+  const pinch = (type, span) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type: 'touch' + type,
+      touchPoints: span
+        ? [
+            { id: 1, x: 195 - span, y: 413 },
+            { id: 2, x: 195 + span, y: 413 },
+          ]
+        : [],
+    })
+  await pinch('Start', 35)
+  await pinch('Move', 71)
+  await pinch('Move', 117)
+  await pinch('End')
+  await settle(p)
+  const magnification = await el('.sky-home').innerText()
+  assert.ok(parseFloat(magnification) > 3)
+  assert.ok((await el('.sky-home').getAttribute('aria-label')).includes(magnification))
+  assert.equal(await el('.star-panel').count(), 0)
+  await el('.sky-home').tap()
+  await settle(p)
+  await el('.observatory .stars').tap()
+  await el('.sky-bio').waitFor()
+  await find('HM-00006')
+  const peer = el('[data-peer]').first()
+  assert.equal(await el('[data-peer]').count(), 6)
+  for (const [width, height] of [
+    [568, 320],
+    [320, 568],
+    [390, 844],
+  ]) {
+    await p.setViewportSize({ width, height })
+    await settle(p)
+    const fits = await el('.star-panel').evaluate((node) => {
+      const box = node.getBoundingClientRect()
+      return (
+        box.left >= 0 &&
+        box.right <= window.innerWidth + 1 &&
+        box.bottom <= window.innerHeight + 1 &&
+        node.scrollWidth <= node.clientWidth + 1 &&
+        node.scrollHeight <= node.clientHeight + 1
+      )
+    })
+    assert.ok(fits, 'Complete inspector at ' + width + '×' + height)
+  }
+  const linked = await peer.getAttribute('data-peer')
+  await peer.tap()
+  await settle(p)
+  assert.ok((await el('.sky-bio').innerText()).includes(linked))
+  assert.equal(await el('[data-peer="HM-00006"]').count(), 1)
+  await find('HM-00017')
+  assert.equal(await el('[data-peer]').count(), 0)
+  await find('HM-00001')
+  await el('.sky-home').tap()
+  await el('.sky-zoom-out').tap()
+  await el('.sky-zoom-out').tap()
+  await el('.sky-zoom-out').tap()
+  await el('.sky-secrets').tap()
+  await el('.secrets-body').getByText('3 / 3').waitFor()
+  await el('.sky-pop .sky-button').tap()
+  await find('HM-10000')
+  await el('.sky-edit').tap()
+  const text = el('.mind-editor textarea')
+  const controls = el('.mind-sliders input')
+  await controls.first().waitFor()
+  assert.equal(await controls.count(), 9)
+  assert.ok(
+    await controls.evaluateAll((sliders) =>
+      sliders.every((s) => s.getBoundingClientRect().height >= 44),
+    ),
+  )
+  await text.fill('非常细心，内向，最多等五秒。')
+  const save = el('.mind-actions .primary')
+  assert.equal(await save.isDisabled(), true)
+  await el('.analyze-mind').tap()
+  await el('.mind-feedback').waitFor()
+  assert.equal(await el('.mind-sliders .tuned').count(), 3)
+  const openness = controls.first()
+  await openness.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const rect = await openness.boundingBox()
+  assert.ok(rect)
+  // Land above and below the thin visible rail, inside the full touch area.
+  await openness.tap({ position: { x: 5, y: 5 } })
+  assert.equal(await openness.inputValue(), await openness.getAttribute('min'))
+  await openness.tap({ position: { x: rect.width - 5, y: rect.height - 5 } })
+  assert.equal(await openness.inputValue(), await openness.getAttribute('max'))
+  await save.tap()
+  await el('.mind-meta .pill').getByText('手动设定').waitFor()
+  await p.reload()
+  await enter()
+  await find('HM-10000')
+  assert.match(await el('.sky-bio').innerText(), /手动设定/)
+  await el('.sky-edit').tap()
+  assert.equal(await openness.inputValue(), await openness.getAttribute('max'))
+  await el('.restore-mind').tap()
+  await el('.mind-meta .pill').getByText('原始性格').waitFor()
+  await p.keyboard.press('Escape')
+  await el('.sky-back').tap()
+  await el('.observatory').waitFor({ state: 'detached' })
+  await p.close()
+  console.log(
+    'PASS · Two-finger zoom, star picking, reciprocal and isolated contacts, three secrets, personality save/reload/reset',
+  )
+}
+
 async function touchCohort() {
   const phone = { width: 390, height: 844 }
   const p = await tab({
@@ -237,7 +382,9 @@ async function targeting() {
   const product = el('.studio .form-grid select')
   const matched = (category) =>
     p.waitForFunction(
-      (expected) => document.querySelector('.studio .form-grid select')?.value === expected,
+      (expected) =>
+        document.querySelector('.studio .form-grid select')?.value === 'autoChoice' &&
+        document.querySelector('.studio .match-summary')?.dataset.category === expected,
       category,
     )
   await number.fill('２，３５７')
@@ -341,7 +488,12 @@ async function campus() {
   await canvas.hover()
   await el('.star-tip').waitFor()
   await canvas.click()
+  await el('.observatory .star-panel').waitFor()
+  await el('.sky-profile').click()
   await el('.dossier .radar').waitFor()
+  await p.keyboard.press('Escape')
+  await el('.dossier').waitFor({ state: 'detached' })
+  await el('.observatory').waitFor()
   await p.keyboard.press('Escape')
   assert.equal(await el('dialog').count(), 0)
   await p.getByRole('searchbox').fill('HM-03000')
@@ -506,10 +658,12 @@ async function offline() {
   await p.setContent(await readFile('dist/Hamomo.html', 'utf8'))
   await p.locator('.target-tabs button').nth(2).click()
   await p.locator('textarea.code').fill('openapi: 3.0.0\npaths:\n  /cart:\n    get: {}')
-  await p.waitForFunction(() => document.querySelector('.studio .form-grid select')?.value === 'shop')
+  await p.waitForFunction(
+    () => document.querySelector('.studio .match-summary')?.dataset.category === 'shop',
+  )
   await p.locator('.target-tabs button').first().click()
   await p.locator('.campus').click()
-  await p.locator('.preview-stars canvas').waitFor()
+  await p.locator('.preview-stars canvas[data-renderer]').waitFor()
   await p.locator('.mission-top .btn.primary').waitFor({ timeout: 24000 })
   await p.locator('.mission-post').click()
   await p.locator('.issue-link').first().click()
@@ -522,6 +676,7 @@ async function offline() {
   console.log('PASS · Standalone HTML, networking disabled, no external files, Chinese report')
 }
 try {
+  await starfield()
   await touchCohort()
   await Promise.all([campus(), targeting()])
   await Promise.all([checkout(), offline()])

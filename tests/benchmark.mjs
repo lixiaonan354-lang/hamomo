@@ -84,7 +84,7 @@ const run = async (page, selector) => {
   await page.waitForTimeout(570)
   return page.evaluate(async (selector) => {
     const canvas = document.querySelector(selector)
-    const buttons = document.querySelectorAll('.star-tabs button')
+    const buttons = canvas.closest('.observatory') ? [] : document.querySelectorAll('.star-tabs button')
     const stamps = []
     const costs = []
     const ts = () => performance.now()
@@ -170,9 +170,18 @@ try {
     await page.goto(url)
     const wave = await run(page, '.wave')
     await page.locator('.nav-tabs button').nth(1).click()
-    const galaxy = await run(page, '.cosmos canvas')
+    const galaxy = await run(page, '.cosmos canvas.stars')
     assert.ok(galaxy.draws > 0 && wave.draws > 0)
-    console.log(JSON.stringify({ width, height, dpr, wave, galaxy }))
+    await page.locator('.star-expand').click()
+    const panorama = await run(page, '.observatory canvas.stars')
+    await page.locator('.sky-find').click()
+    await page.locator('.sky-search input').fill('HM-00006')
+    await page.locator('.sky-search li button').first().click()
+    await page.locator('.star-panel').waitFor()
+    const beams = await run(page, '.observatory canvas.lens')
+    assert.ok(panorama.draws > 0 && beams.draws > 0)
+    console.log(JSON.stringify({ width, height, dpr, wave, galaxy, panorama, beams }))
+    await page.locator('.sky-back').click()
     if (width === 1380 && dpr === 1) {
       await page.locator('.nav-tabs button').first().click()
       await page.locator('.campus').click()

@@ -1,6 +1,23 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, LoaderCircle, ScanLine, SlidersHorizontal, Sparkles, X } from 'lucide-react'
-import { audiences, describe, MAX_CITIZENS, rankAudience, type Profile } from '@hamomo/shared'
+import {
+  Orbit,
+  ChevronDown,
+  LoaderCircle,
+  ScanLine,
+  SlidersHorizontal,
+  Sparkles,
+  X,
+} from 'lucide-react'
+import { usePeople } from '../society/people'
+import { goals } from '../society/PersonalityEditor'
+import {
+  citizensFor,
+  audiences,
+  describe,
+  MAX_CITIZENS,
+  rankAudience,
+  type Profile,
+} from '@hamomo/shared'
 import { useCopy } from '../../i18n'
 import type { Analysis } from './useDetection'
 import './preview.css'
@@ -22,20 +39,24 @@ function Thumbnail({ file }: { file: File }) {
 
 export function MatchSummary({ profile }: { profile: Profile }) {
   const { t, locale } = useCopy()
-  const { category, minAge, maxAge, roles, devices, aesthetic, cohortSize } = profile
+  const { category, minAge, maxAge, roles, devices, aesthetic, cohortSize, adaptive } = profile
+  const { edits } = usePeople()
   const priority = roles.length ? roles : audiences[category]
   // One prefix sum per target. Moving a count slider is a single lookup.
   const totals = useMemo(() => {
     if (!priority.length) return
-    const ranked = rankAudience({ category, minAge, maxAge, roles, devices, aesthetic })
+    const ranked = rankAudience(
+      { category, minAge, maxAge, roles, devices, aesthetic, adaptive },
+      citizensFor({ category, adaptive }, edits),
+    )
     const sums = new Uint16Array(ranked.length + 1)
     for (const [index, person] of ranked.entries())
       sums[index + 1] = sums[index]! + Number(priority.includes(person.role))
     return sums
-  }, [priority, category, minAge, maxAge, roles, devices, aesthetic])
+  }, [priority, category, minAge, maxAge, roles, devices, aesthetic, adaptive, edits])
   const hits = totals?.[cohortSize] ?? 0
   return (
-    <div className="match-summary">
+    <div className="match-summary" data-category={category}>
       <div className="row flex-wrap match-chips">
         {priority.length ? (
           priority.map((item) => <span key={item}>{describe(item, locale)}</span>)
@@ -47,6 +68,14 @@ export function MatchSummary({ profile }: { profile: Profile }) {
           {devices.length ? devices.map((v) => describe(v, locale)).join(' / ') : t('deviceAny')}
         </small>
       </div>
+      {adaptive && category !== 'general' && (
+        <small className="task-intent">
+          <b>{t(goals[category])}</b> · {t('adaptiveHint')}
+        </small>
+      )}
+      {Object.keys(edits).length > 0 && (
+        <small>{t('adaptedCount', { n: Object.keys(edits).length })}</small>
+      )}
       {totals && (
         <>
           <span className="match-rail" aria-hidden="true">
@@ -64,6 +93,7 @@ export function MatchSummary({ profile }: { profile: Profile }) {
 
 type Props = {
   analysis: Analysis
+  onMap: () => void
   auto: boolean
   onAuto: (v: boolean) => void
   edit: () => void
@@ -75,6 +105,7 @@ type Props = {
 
 export function AudiencePreview({
   analysis: a,
+  onMap,
   auto,
   onAuto,
   edit,
@@ -145,7 +176,7 @@ export function AudiencePreview({
             {t('detectExample')}
           </button>
         )}
-        {readAllowed && (
+        {readAllowed && (!auto || a.origin !== 'sourcePage' || a.pageError) && (
           <button className="text-action" disabled={pending} onClick={() => void a.readPage()}>
             <ScanLine size={15} />
             {t(a.pageError ? 'previewRetry' : 'analyzeUrl')}
@@ -186,8 +217,14 @@ export function AudiencePreview({
                   {t('editAudience')}
                 </button>
               </div>
-              {!rec.category && auto && <small>{t('detectUnknown')}</small>}
+              {!rec.category && auto && (
+                <small>{t(a.detected.adaptive ? 'refineOnVisit' : 'detectUnknown')}</small>
+              )}
               <MatchSummary profile={a.detected} />
+              <button className="row text-action preview-sky" onClick={onMap}>
+                <Orbit size={16} />
+                {t('seeAligned')}
+              </button>
               <details>
                 <summary>
                   {t('matchedTerms')}

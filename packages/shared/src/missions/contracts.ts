@@ -3,6 +3,7 @@ import {
   GrayTestConfigSchema,
   type GrayTestConfig,
   type ReportSnapshot,
+  type ReadSample,
   type BugFinding,
   type LoadMetrics,
   type SocietyPost,
@@ -88,10 +89,12 @@ export const SubmissionSchema = z.strictObject({
 })
 export type Submission = z.infer<typeof SubmissionSchema>
 export type MissionEvent =
+  | { type: 'audience_refined'; profile: GrayTestConfig['profile']; pilotId: string }
   | { type: 'stage_change'; stage: Stage }
   | { type: 'explorer_step'; step: ExplorerStep }
   | { type: 'bug_detected'; bug: BugFinding }
   | { type: 'load_tick'; metrics: LoadMetrics }
+  | { type: 'observation'; sample: ReadSample }
   | { type: 'experience'; experience: NonNullable<ReportSnapshot['experience']> }
   | { type: 'society_post'; post: SocietyPost }
   | { type: 'progress'; value: number }
@@ -143,12 +146,16 @@ export function advance(report: ReportSnapshot, e: MissionEvent): ReportSnapshot
   if (isTerminal(report.stage)) return report
   const s = { ...report, updatedAt: Date.now() }
   switch (e.type) {
+    case 'audience_refined':
+      return { ...s, pilotId: e.pilotId, config: { ...s.config, profile: e.profile } }
     case 'stage_change':
       return transition(s, e.stage)
     case 'progress':
       return { ...s, progress: Math.max(s.progress, Math.min(99, e.value)) }
     case 'explorer_step':
       return { ...s, explorers: [...s.explorers, e.step].slice(-180) }
+    case 'observation':
+      return { ...s, observations: [...(s.observations ?? []), e.sample].slice(0, 3) }
     case 'bug_detected':
       return s.bugs.length >= 80 || s.bugs.some((b) => b.id === e.bug.id)
         ? s

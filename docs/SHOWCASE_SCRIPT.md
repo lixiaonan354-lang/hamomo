@@ -6,7 +6,7 @@ Open the [static demo](https://lixiaonan354-lang.github.io/hamomo/) in a fresh b
 
 | Time    | On screen                                                                                                           | Suggested narration                                                                      |
 | ------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 0–4 s   | Hold on the light Launchpad. Move across the flowing portrait wave.                                                 | “What might a student experience on a crowded commute?”                                  |
+| 0–4 s   | Hold on the light Launchpad. Follow the portraits orbiting the spiral.                                              | “What might a student experience on a crowded commute?”                                  |
 | 4–9 s   | Enter 10k Society. Expand the galaxy and change the grouping from visual taste to network. Let each cluster settle. | “Each point is a different profile, with its own device, connection and patience.”       |
 | 9–15 s  | Return to the spiral, pick a star and reveal its profile. Close the inspector and return to the Launchpad.          | “Here’s one person in that crowd. We can follow the same profile through the test.”      |
 | 15–22 s | Launch Campus AI. Hold on cohort alignment, the status pill and the first browser cards.                            | “For this demo, sample browser steps stand in for a local Chromium run.”                 |
@@ -15,9 +15,17 @@ Open the [static demo](https://lixiaonan354-lang.github.io/hamomo/) in a fresh b
 | 39–46 s | Open QA-01. Hold on the measured width mismatch, copy the CSS and turn on its simulation.                           | “A narrow display loses part of the lesson grid. Here is a concrete change to retest.”   |
 | 46–53 s | Move to the readiness dial. Compare the baseline and quick wins. Highlight remaining blockers.                      | “Predict the effect before scheduling work. The original measurements are preserved.”    |
 | 53–58 s | Switch language, open Export and reveal the printable report.                                                       | “Share the evidence, a proposed fix and a verification step in the reader's language.”   |
-| 58–60 s | Return to the Launchpad in the dark theme. Rest on the wave.                                                        | “Fix it, then rerun the test.”                                                           |
+| 58–60 s | Return to the Launchpad in the dark theme. Rest on the galaxy.                                                      | “Fix it, then rerun the test.”                                                           |
 
 The built-in four-step Guided tour offers a shorter route through the same concepts. It waits for the presenter and advances through live stages as the demo runs. For a phone demonstration, use the [QR code](images/demo-qr.png).
+
+## Explore a citizen on a phone
+
+Start with all 10,000 citizens. Open the galaxy from the Launchpad, pinch to zoom and search for `6`. Wait for six beams, tap a neighbor and follow the connection back. Search for `17` to see a solitary profile. The sparkle menu keeps discoveries and provides hints. Tap the compass to return to the overview.
+
+In the full service, edit a profile and enter “Quiet, very curious, waits at most 5 seconds.” Analyze the description, review the highlighted traits and save. Reopen the same ID, verify the change and restore the default. On the static showcase, changes stay in the browser.
+
+For a live walkthrough, enter an authorized public website, leave product type on automatic and confirm permission. Inspect the evidence for the audience choice, then launch a single inspection or add a two- or fifteen-minute observation. A timed observation checks the same URL at the beginning, midpoint and end. Show successful loads, actual timestamps and missing evidence before discussing the synthetic audience.
 
 ## Optional audience and evidence demonstration
 

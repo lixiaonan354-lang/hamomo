@@ -49,7 +49,15 @@ export function HistoryDrawer({
             </strong>
             <small>
               {new Date(row.createdAt).toLocaleString(locale)} ·{' '}
-              {t(row.id === missions.snapshot?.id ? missions.snapshot.stage : row.stage)}
+              {t(
+                row.id === missions.snapshot?.id
+                  ? missions.snapshot.stage === 'load_testing' && missions.snapshot.config.observe
+                    ? 'observePhase'
+                    : missions.snapshot.stage
+                  : row.stage === 'load_testing' && row.observe
+                    ? 'observePhase'
+                    : row.stage,
+              )}
             </small>
           </span>
           <ChevronRight size={16} />
@@ -82,7 +90,7 @@ export function LivePill({
     <div className="live-position">
       <DynamicStatusPill active>
         <button className="row" onClick={inspect} aria-label={t('inspect')}>
-          <span>{t(s.stage)}</span>
+          <span>{t(s.stage === 'load_testing' && s.config.observe ? 'observePhase' : s.stage)}</span>
           <span className="row" title={t(cohort ? 'cohort' : load ? 'usersModeled' : 'squad')}>
             <Users size={14} />
             {testers}

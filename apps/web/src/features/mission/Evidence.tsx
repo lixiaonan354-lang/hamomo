@@ -13,6 +13,7 @@ import {
   Smartphone,
 } from 'lucide-react'
 import {
+  reportCitizen,
   citizenById,
   describe,
   displayName,
@@ -172,7 +173,12 @@ export function Filmstrip({ s }: { s: ReportSnapshot }) {
       </div>
       <div className="filmstrip" ref={rail}>
         {Array.from(latest.values()).map((step) => {
-          const p = citizenById(step.citizenId)
+          const p = reportCitizen(
+            step.citizenId,
+            step.citizenId === s.pilotId
+              ? { ...s.config, profile: { ...s.config.profile, category: 'general' } }
+              : s.config,
+          )
           if (!p) return null
           const bugs = s.bugs.filter((b) => b.citizenId === p.id).length
           const Device = ['ios', 'android'].includes(p.device) ? Smartphone : Monitor

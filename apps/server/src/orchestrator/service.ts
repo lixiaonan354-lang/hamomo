@@ -4,7 +4,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import {
   advance,
   cleanUrl,
-  align,
+  alignTest,
   isTerminal,
   makeReport,
   runDemo,
@@ -15,6 +15,7 @@ import {
   type Alignment,
 } from '@hamomo/shared'
 import { MissionStore } from '../db/missions'
+import { readEdits } from '../db/personalities'
 import { Rejected, validateSubmission, type Validated } from '../security/targetGuard'
 
 export type Job = {
@@ -39,7 +40,7 @@ export class MissionService {
   private starting = 0
   private closing = false
   constructor(
-    db: DatabaseSync,
+    private readonly db: DatabaseSync,
     private readonly runner?: Runner,
     private readonly demoMs = 15000,
   ) {
@@ -72,6 +73,10 @@ export class MissionService {
       const validated = await validateSubmission(input)
       if (this.closing) throw new Rejected('busy')
       const config = { ...input.config }
+      // Settings come exclusively from this workspace, never a client-supplied snapshot.
+      delete config.personalities
+      const edits = readEdits(this.db)
+      if (Object.keys(edits).length) config.personalities = edits
       if (config.mode === 'static') config.target = 'prototype'
       else {
         config.target = scrub(input, cleanUrl(config.target))
@@ -112,7 +117,7 @@ export class MissionService {
         await runDemo(active.snapshot.config, emit, signal, this.demoMs)
       else {
         emit({ type: 'stage_change', stage: 'aligning_crowd' })
-        const alignment = align(input.config.profile)
+        const alignment = alignTest(active.snapshot.config)
         if (!this.runner) throw new Rejected('liveUnavailable')
         await this.runner({
           input,

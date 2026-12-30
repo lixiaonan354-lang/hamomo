@@ -8,7 +8,6 @@ import {
   Scan,
   Users,
   Maximize2,
-  Minimize2,
 } from 'lucide-react'
 import {
   aesthetics,
@@ -18,7 +17,7 @@ import {
   describe,
   devices,
   displayName,
-  getCitizens,
+  citizensFor,
   networks,
   ProfileSchema,
   roles,
@@ -35,6 +34,8 @@ import { Avatar, portraitIndex } from '../../design/Hero'
 import { apiBase } from '../../api'
 import { modes, type Mode } from './layout'
 import { Starfield } from './Starfield'
+import { usePeople } from './people'
+import Observatory from './Observatory'
 import { Dossier } from './Dossier'
 
 type Saved = { name: string; profile: Profile }
@@ -76,7 +77,7 @@ export default function Society({
   onChange?: (profile: Profile) => void
 }) {
   const { t, locale } = useCopy()
-  const [wide, setWide] = useState(false)
+  const [wide, setWide] = useState<{ initial?: string }>()
   const [mode, setMode] = useState<Mode>(profile.cohortSize < MAX_CITIZENS ? 'aligned' : 'allPool')
   const [target, setTarget] = useState(profile)
   const [selected, setSelected] = useState<CitizenPersona>()
@@ -119,12 +120,20 @@ export default function Society({
     })
     return () => cancelAnimationFrame(handle)
   }, [searchRequest])
-  const pool = getCitizens()
+  const { edits } = usePeople()
+  const { adaptive } = target
+  const pool = useMemo(
+    () => citizensFor({ category: target.category, adaptive }, edits),
+    [target.category, adaptive, edits],
+  )
   const { category, roles: targetRoles, devices: targetDevices, minAge, maxAge, aesthetic } = target
   const ranked = useMemo(
     () =>
-      rankAudience({ category, roles: targetRoles, devices: targetDevices, minAge, maxAge, aesthetic }),
-    [category, targetRoles, targetDevices, minAge, maxAge, aesthetic],
+      rankAudience(
+        { category, roles: targetRoles, devices: targetDevices, minAge, maxAge, aesthetic },
+        pool,
+      ),
+    [category, targetRoles, targetDevices, minAge, maxAge, aesthetic, pool],
   )
   const aligned = useMemo(() => ranked.slice(0, target.cohortSize), [ranked, target.cohortSize])
   const searching = Boolean(needle)
@@ -207,7 +216,7 @@ export default function Society({
     setQuery('')
     setPage(0)
   }
-  const sky = (immersive: boolean) => (
+  const sky = (
     <section className="star-card">
       <FluidTabs
         className="star-tabs"
@@ -219,7 +228,12 @@ export default function Society({
         }}
         label={t('universe')}
       />
-      <Starfield mode={mode} selected={filtered} onPick={setSelected} />
+      <Starfield
+        mode={mode}
+        selected={filtered}
+        onPick={(p) => setWide({ initial: p.id })}
+        onEmpty={() => setWide({})}
+      />
       <div className="row spread star-footer">
         <span className="row">
           <Users size={16} />
@@ -231,12 +245,12 @@ export default function Society({
         </span>
         <button
           type="button"
-          onClick={() => setWide(!immersive)}
+          onClick={() => setWide({})}
           className="row star-expand"
-          aria-label={t(immersive ? 'collapseSky' : 'expandSky')}
-          title={t(immersive ? 'collapseSky' : 'expandSky')}
+          aria-label={t('expandSky')}
+          title={t('expandSky')}
         >
-          {immersive ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+          <Maximize2 size={16} />
         </button>
       </div>
     </section>
@@ -244,7 +258,7 @@ export default function Society({
   return (
     <div className="society stack">
       <div className="society-grid">
-        {sky(false)}
+        {sky}
         <GlassSurface className="panel audience stack">
           <div className="row spread">
             <h2>{t('alignAudience')}</h2>
@@ -262,7 +276,7 @@ export default function Society({
             label={t('category')}
             values={categories}
             value={target.category}
-            onChange={(category) => change({ ...target, category, roles: [] })}
+            onChange={(category) => change({ ...target, category, adaptive: undefined, roles: [] })}
             format={(k) => t(k)}
           />
           <Select
@@ -417,12 +431,8 @@ export default function Society({
           </div>
         )}
       </GlassSurface>
-      {wide && (
-        <Dialog className="observatory" title={t('universe')} onClose={() => setWide(false)}>
-          {sky(true)}
-        </Dialog>
-      )}
-      {selected && <Dossier person={selected} onClose={() => setSelected(undefined)} />}
+      {wide && <Observatory group={mode} initial={wide.initial} close={() => setWide(undefined)} />}
+      {selected && <Dossier editable person={selected} onClose={() => setSelected(undefined)} />}
       {saving && (
         <Dialog title={t('savePreset')} onClose={() => setSaving(false)}>
           <label className="field">
