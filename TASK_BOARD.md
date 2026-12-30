@@ -27,4 +27,4 @@
 | CARD-10       | L    | Mobile connection state, bounded recovery and draft preservation                                      | Done  | `e2b7aa4378e0571055146d54c6495ef4137b1f8c` | `checkpoint/card-10`       |
 | CARD-10-COPY  | L    | Document and verify the single-inspection label for public URLs                                       | Done  | `9bc1753b13f91143d2b81b48319129e6c4d014bc` | `checkpoint/card-10-copy`  |
 | CARD-11       | H    | Full-screen citizen galaxy, editable personalities, adaptive targeting and timed website observations | Done  | `79456911528bac5cd192ffe5b4503c5d7099d2fb` | `checkpoint/card-11`       |
-| CARD-12       | H    | Wait for visual assets within the public request budget and inspect masked screenshots in reports     | Done  | `checkpoint/card-12^{commit}`              | `checkpoint/card-12`       |
+| CARD-12       | H    | Wait for visual assets within the public request budget and inspect masked screenshots in reports     | Done  | `687c76bdffcc7aab2fff138ba3239abb7d67593f` | `checkpoint/card-12`       |
