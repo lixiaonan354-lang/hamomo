@@ -30,3 +30,4 @@
 | CARD-12         | H    | Wait for visual assets within the public request budget and inspect masked screenshots in reports        | Done  | `687c76bdffcc7aab2fff138ba3239abb7d67593f` | `checkpoint/card-12`         |
 | CARD-13         | H    | [Independent HTTPS site, verified backups, mobile sign-in and portable desktop apps](docs/STANDALONE.md) | Done  | `9494428010e537aeacd8d53e2e77a156da5e0c37` | `checkpoint/card-13`         |
 | CARD-13-RELEASE | H    | Native ZIP checks and manual transfer of verified files to a draft release                               | Done  | `8e3a213b6e3da4d48f01bb655fb8773dfb756fa1` | `checkpoint/card-13-release` |
+| CARD-14         | H    | [Interactive galaxy, continuous panning, four discoveries and adaptive rendering](docs/BENCHMARKS.md)    | Done  | `6806ad36092057cf52112988a560c55993afcedf` | `checkpoint/card-14`         |
